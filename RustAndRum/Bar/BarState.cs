@@ -1,0 +1,376 @@
+using System.Text;
+
+namespace RustAndRum.Bar;
+
+/// <summary>
+/// How far the building has come. The numbers are saved: add new stages at the end.
+/// </summary>
+public enum BarStage
+{
+    /// <summary>
+    /// Its owner still has it.
+    /// </summary>
+    ForSale,
+
+    /// <summary>
+    /// The player's, and a wreck.
+    /// </summary>
+    Wreck,
+
+    /// <summary>
+    /// The metal shack, open.
+    /// </summary>
+    Dive,
+
+    /// <summary>
+    /// The two floors, open.
+    /// </summary>
+    House,
+}
+
+/// <summary>
+/// The answer to something asked of the ledger.
+/// </summary>
+public enum BarAnswer
+{
+    Done,
+
+    /// <summary>
+    /// Not for sale at this stage, or not known.
+    /// </summary>
+    NotNow,
+
+    AlreadyDone,
+
+    /// <summary>
+    /// The crew is on something else.
+    /// </summary>
+    Busy,
+
+    /// <summary>
+    /// Another upgrade has to be done first.
+    /// </summary>
+    NeedsAnother,
+
+    NeedsRenown,
+
+    TooDear,
+}
+
+/// <summary>
+/// The bar's books: its stage, upgrades, renown, till and the work going on. No engine types, so that every rule can be tested by itself.
+/// </summary>
+public sealed class BarState
+{
+    public const int WreckPrice = 2_500, DivePrice = 10_000, HousePrice = 75_000;
+    public const double DiveHours = 24, HouseHours = 48;
+
+    /// <summary>
+    /// The renown the counter, seating and outside pages open at, and the House.
+    /// </summary>
+    public const int PagesRenown = 8, HouseRenown = 30;
+
+    /// <summary>
+    /// The till stops filling at so many days of takings, and upgrades never add more than so many percent.
+    /// </summary>
+    public const int TillDays = 7, MostTillPercent = 25;
+
+    /// <summary>
+    /// The job of making the building itself, as <see cref="Work"/> names it.
+    /// </summary>
+    public const string RaiseDive = "stage:dive", RaiseHouse = "stage:house";
+
+    const int Format = 1;
+
+    readonly HashSet<string> _done = new(StringComparer.Ordinal);
+
+    public BarStage Stage { get; private set; }
+
+    /// <summary>
+    /// The upgrade or building work the crew is on, or "".
+    /// </summary>
+    public string Work { get; private set; } = "";
+
+    /// <summary>
+    /// The game hours the work began and ends at.
+    /// </summary>
+    public double WorkFrom { get; private set; }
+
+    public double WorkUntil { get; private set; }
+
+    public int Renown { get; private set; }
+
+    public int Till { get; private set; }
+
+    /// <summary>
+    /// The game hour the bar first opened at; negative before.
+    /// </summary>
+    public double OpenedAt { get; private set; } = -1;
+
+    /// <summary>
+    /// The game hour the running day of business ends at.
+    /// </summary>
+    public double NextDay { get; private set; }
+
+    /// <summary>
+    /// The ids of the upgrades done.
+    /// </summary>
+    public IReadOnlySet<string> Done => _done;
+
+    public bool Working => Work.Length > 0;
+
+    /// <summary>
+    /// Whether guests can come in: the Dive or the House, and not while the House goes up.
+    /// </summary>
+    public bool Open => Stage is BarStage.Dive or BarStage.House && Work != RaiseHouse;
+
+    /// <summary>
+    /// Whether the counter, seating and outside are all done up: the ledger is then a tidy book.
+    /// </summary>
+    public bool Tidy => Upgrades.Slots.All(slot => Chosen(slot).Length > 0);
+
+    /// <summary>
+    /// The id of the choice made for <paramref name="slot"/>, or "".
+    /// </summary>
+    public string Chosen(string slot) => Upgrades.For(slot).FirstOrDefault(u => _done.Contains(u.Id))?.Id ?? "";
+
+    /// <summary>
+    /// A day's takings in cats.
+    /// </summary>
+    public int Takings
+    {
+        get
+        {
+            int stage = Stage switch { BarStage.Dive => 100, BarStage.House => 400, _ => 0 };
+            int more = Math.Min(MostTillPercent, _done.Sum(id => Upgrades.Find(id)?.TillPercent ?? 0));
+            return stage + stage * more / 100;
+        }
+    }
+
+    /// <summary>
+    /// The days since the bar opened, the first being 1; 0 before.
+    /// </summary>
+    public int Day(double now) => OpenedAt < 0 ? 0 : 1 + (int)Math.Max(0, (now - OpenedAt) / 24);
+
+    /// <summary>
+    /// How much of the work is done, 0 to 1.
+    /// </summary>
+    public double WorkShare(double now) =>
+        Working && WorkUntil > WorkFrom ? Math.Clamp((now - WorkFrom) / (WorkUntil - WorkFrom), 0, 1) : 0;
+
+    #region What the player asks
+
+    /// <summary>
+    /// Whether the wreck can be bought with <paramref name="cats"/>, and buys it.
+    /// </summary>
+    public BarAnswer Buy(ref long cats)
+    {
+        if (Stage != BarStage.ForSale) return BarAnswer.NotNow;
+        if (!Pay(ref cats, WreckPrice)) return BarAnswer.TooDear;
+
+        Stage = BarStage.Wreck;
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Starts turning the wreck into the Dive.
+    /// </summary>
+    public BarAnswer StartDive(ref long cats, double now)
+    {
+        if (Stage != BarStage.Wreck) return BarAnswer.NotNow;
+        if (Working) return BarAnswer.Busy;
+        if (!Pay(ref cats, DivePrice)) return BarAnswer.TooDear;
+
+        Begin(RaiseDive, now, DiveHours);
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Starts turning the Dive into the House.
+    /// </summary>
+    public BarAnswer StartHouse(ref long cats, double now)
+    {
+        if (Stage != BarStage.Dive) return BarAnswer.NotNow;
+        if (Working) return BarAnswer.Busy;
+        if (Renown < HouseRenown) return BarAnswer.NeedsRenown;
+        if (!Pay(ref cats, HousePrice)) return BarAnswer.TooDear;
+
+        Begin(RaiseHouse, now, HouseHours);
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="id"/> could be started now with <paramref name="cats"/>, and why not.
+    /// </summary>
+    public BarAnswer CanStart(string id, long cats)
+    {
+        if (Upgrades.Find(id) is not { } upgrade || Stage is not (BarStage.Dive or BarStage.House)) return BarAnswer.NotNow;
+        if (_done.Contains(id)) return BarAnswer.AlreadyDone;
+        if (Working) return BarAnswer.Busy;
+        if (upgrade.Slot.Length > 0 && Renown < PagesRenown) return BarAnswer.NeedsRenown;
+        if (upgrade.After.Length > 0 && !_done.Contains(upgrade.After)) return BarAnswer.NeedsAnother;
+
+        return cats < upgrade.Price ? BarAnswer.TooDear : BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Pays for upgrade <paramref name="id"/> and puts the crew on it.
+    /// </summary>
+    public BarAnswer Start(string id, ref long cats, double now)
+    {
+        if (CanStart(id, cats) is var answer && answer != BarAnswer.Done) return answer;
+
+        var upgrade = Upgrades.Find(id)!;
+        Pay(ref cats, upgrade.Price);
+        Begin(id, now, upgrade.Hours);
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// What finishing the work at once costs: its full price again; 0 with none going on.
+    /// </summary>
+    public int RushPrice => Work switch
+    {
+        "" => 0,
+        RaiseDive => DivePrice,
+        RaiseHouse => HousePrice,
+        _ => Upgrades.Find(Work)?.Price ?? 0,
+    };
+
+    /// <summary>
+    /// Pays the crew to finish at once.
+    /// </summary>
+    public BarAnswer Rush(ref long cats, double now)
+    {
+        if (!Working) return BarAnswer.NotNow;
+        if (!Pay(ref cats, RushPrice)) return BarAnswer.TooDear;
+
+        WorkUntil = Math.Min(WorkUntil, now);
+        Advance(now);
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Takes everything out of the till.
+    /// </summary>
+    public int EmptyTill()
+    {
+        int cats = Till;
+        Till = 0;
+        return cats;
+    }
+
+    static bool Pay(ref long cats, int price)
+    {
+        if (cats < price) return false;
+        cats -= price;
+        return true;
+    }
+
+    void Begin(string work, double now, double hours) => (Work, WorkFrom, WorkUntil) = (work, now, now + hours);
+
+    #endregion
+
+    #region Time
+
+    /// <summary>
+    /// Brings the books up to game hour <paramref name="now"/>, in the order things happened however long ago it last ran. Returns the work finished.
+    /// </summary>
+    public IReadOnlyList<string> Advance(double now)
+    {
+        List<string>? finished = null;
+        while (true)
+        {
+            bool work = Working && WorkUntil <= now, day = OpenedAt >= 0 && NextDay <= now;
+            if (!work && !day) return finished ?? [];
+
+            if (work && (!day || WorkUntil <= NextDay))
+            {
+                (finished ??= []).Add(Work);
+                Finish(WorkUntil);
+            }
+            else CloseDay();
+        }
+    }
+
+    void Finish(double at)
+    {
+        string work = Work;
+        Work = "";
+        switch (work)
+        {
+            case RaiseDive:
+                Stage = BarStage.Dive;
+                (OpenedAt, NextDay) = (at, at + 24);
+                break;
+            case RaiseHouse:
+                Stage = BarStage.House;
+                break;
+            default:
+                var upgrade = Upgrades.Find(work);
+                bool swap = upgrade is { Slot.Length: > 0 } && _done.RemoveWhere(id => Upgrades.Find(id)?.Slot == upgrade.Slot) > 0;
+                if (_done.Add(work) && !swap) Renown += upgrade?.Renown ?? 0;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The day's end: takings and renown, or nothing while the House goes up.
+    /// </summary>
+    void CloseDay()
+    {
+        NextDay += 24;
+        if (!Open) return;
+
+        Renown++;
+        // A till fuller than now allowed (fewer days' worth after a change of the numbers) keeps what it has.
+        Till = Math.Max(Till, Math.Min(Till + Takings, Takings * TillDays));
+    }
+
+    #endregion
+
+    #region Saves
+
+    public void Write(Stream stream)
+    {
+        using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        w.Write(Format);
+        w.Write((int)Stage);
+        w.Write(Work);
+        w.Write(WorkFrom);
+        w.Write(WorkUntil);
+        w.Write(Renown);
+        w.Write(Till);
+        w.Write(OpenedAt);
+        w.Write(NextDay);
+        w.Write(_done.Count);
+        foreach (string id in _done.Order(StringComparer.Ordinal)) w.Write(id);
+    }
+
+    /// <summary>
+    /// The books <see cref="Write"/> wrote. Throws <see cref="InvalidDataException"/> for a newer mod's.
+    /// </summary>
+    public static BarState Read(Stream stream)
+    {
+        using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        int format = r.ReadInt32();
+        if (format != Format) throw new InvalidDataException($"The bar was saved by another version of the mod (format {format}).");
+
+        var state = new BarState
+        {
+            Stage = (BarStage)r.ReadInt32(),
+            Work = r.ReadString(),
+            WorkFrom = r.ReadDouble(),
+            WorkUntil = r.ReadDouble(),
+            Renown = r.ReadInt32(),
+            Till = r.ReadInt32(),
+            OpenedAt = r.ReadDouble(),
+            NextDay = r.ReadDouble(),
+        };
+        // An id this version doesn't know is kept: it is one a later version sells, and the player paid for it.
+        for (int n = r.ReadInt32(); n > 0; n--) state._done.Add(r.ReadString());
+        return state;
+    }
+
+    #endregion
+}

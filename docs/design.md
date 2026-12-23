@@ -1,6 +1,7 @@
 # Rust and Rum: design
 
-Nothing here is built yet. Every number is a first guess, and the design changes as it is tested. What makes it worth playing: spending cats
+Built so far: the bar's books (prices, building work, renown, the till, saving) and the ledger's pages for the Dive, counter, seating and
+outside. Not yet: the building, its owner and its customers. Every number is a first guess, and the design changes as it is tested. What makes it worth playing: spending cats
 and watching your bar, and who sits in it, change.
 
 ## What you do
@@ -20,6 +21,10 @@ and watching your bar, and who sits in it, change.
   errands.
 - **Everything goes through the ledger.** Build mode refuses anything placed inside the bar, and the bar's own pieces can't be taken apart. Each piece
   has a fixed place, laid out by hand.
+- **Counter, seating and outside** open at 8 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches
+  (3,000) or booths (6,000), lamp posts (3,000) or a canopy (8,000). Pay again to change your mind: the new one takes the old one's place.
+- **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating and outside are done, red leather and
+  brass for the House.
 - **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
 - **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first,
   and another barkeep can be hired.

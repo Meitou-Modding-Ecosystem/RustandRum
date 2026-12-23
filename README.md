@@ -1,7 +1,7 @@
 # Rust and Rum
 
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod for Kenshi: buy a wrecked bar outside The Hub and build it
-up. In early development, with nothing to play yet. Needs no other mod. GPL-3.0-or-later.
+up. In early development: the ledger works, opened from the F10 menu, but the bar isn't in the world yet. Needs no other mod. GPL-3.0-or-later.
 
 - What the mod will be, and what is still open: [docs/design.md](docs/design.md).
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
@@ -30,6 +30,7 @@ the list against the block. The mod has no block yet and claims none.
   every pull run `powershell -ExecutionPolicy Bypass -File tools\Update-Local.ps1 -Clean -Build`
   ([keep clones current](docs/local-development.md#keep-clones-current)).
 - `RustAndRum/`: the mod's project, `meitou.json` and `changes.json` (the What's new list, newest first). `RustAndRum.Tests/`: its tests (synthetic worlds, no game install needed).
+  `RustAndRum/items/ledger/`: the ledger's pictures, drawn by `tools/LedgerArt/draw.js`; change them there, not by hand.
   `RustAndRum.Data/` (optional): a generator that writes `RustAndRum.mod` from the installed game. `RustAndRum/Structures/` (optional): `.glb` models
   imported as buildable structures on deploy ([docs/structures.md](docs/structures.md)).
 - `meitou.lock.json`: the framework releases the mods build against
@@ -39,12 +40,16 @@ the list against the block. The mod has no block yet and claims none.
 - `tools/`: `Update-Local.ps1`, the local pull and engine-pin check ([keep clones current](docs/local-development.md#keep-clones-current));
   `Switch-Engine.ps1` and `Use-ForkEngine.ps1`, local engine switching ([play every mod on the fork](docs/local-development.md#play-every-mod-on-the-fork));
   `refcheck.sh` and `RefCheck/`, the engine-reference check ([docs/refcheck.md](docs/refcheck.md)); `StructureImport/`, the model import ([docs/structures.md](docs/structures.md)); `model-info.py` and `prepare-model.py`,
-  model checks and texture shrinking ([docs/model-prep.md](docs/model-prep.md)).
+  model checks and texture shrinking ([docs/model-prep.md](docs/model-prep.md)); `LedgerArt/`, which draws the ledger's pictures and previews its pages.
 - `Directory.Build.props` imports the engine's, so mods build with the game's settings (warnings are errors).
 - `Directory.Build.rsp` stamps the engine references as the oldest Meitou release the mods support, equal to each `gameVersion` floor: the
   game refuses a mod referencing a newer engine stamp, and the submodule builds `1.0.0.0`
   ([versioning](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/versioning.md)). The Meitou compatibility workflow checks the
   mods daily against new Meitou releases ([meitou compat](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/meitou-compat.md)).
+
+## Credits
+
+The ledger's letters are drawn from IM Fell English (Igino Marini) and Nothing You Could Do (Kimberly Geswein), both under the SIL Open Font License.
 
 ## Branches
 
