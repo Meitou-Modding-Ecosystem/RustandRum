@@ -1,0 +1,8 @@
+# Owners are asked to review PRs touching their paths, and must approve them on main and release. Later lines win.
+# A repository made from this template names its own owner here.
+
+*                         @TheIvoryDisaster
+
+# No owner: PRs that only move the engine or framework pins request nobody. Keep these below the catch-all.
+/engine
+/meitou.lock.json
