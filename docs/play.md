@@ -56,7 +56,7 @@ dotnet build Play
 - Finds the mods: every top-level folder holding `meitou.json` and `<Folder>/<Folder>.csproj`. A new mod needs no change to `Play`.
 - Builds the engine and each mod in **Release**, whatever the configuration you picked: Debug engine builds throw in `TaskStart.CheckStarts`
   once a mod starts a character's task. Breakpoints in mod code still work (Release symbols are deployed).
-- Copies each mod's `<Mod>.dll`, `<Mod>.pdb` and `meitou.json` to `<Kenshi>\mods\<Mod>\`. Close the game first: a running game locks the dll.
+- Copies each mod's `<Mod>.dll`, `<Mod>.pdb`, `meitou.json` and `items/` (its pictures) to `<Kenshi>\mods\<Mod>\`. Close the game first: a running game locks the dll.
 - Copies each framework in `meitou.lock.json` from its downloaded release folder to `<Kenshi>\mods\<Framework>\`, or, for a framework built
   from a clone ([local-development.md](local-development.md)), its build output.
 - A mod with a data generator (`<Mod>.Data/<Mod>.Data.csproj`, run as `<generator> <Kenshi folder> <output .mod>`) gets its `<Mod>.mod`

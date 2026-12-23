@@ -19,6 +19,11 @@
 
   <ItemGroup>
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="items/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RustAndRum.Tests" />
   </ItemGroup>
 
 </Project>
