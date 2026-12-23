@@ -21,6 +21,8 @@ and watching your bar, and who sits in it, change.
   errands.
 - **Everything goes through the ledger.** Build mode refuses anything placed inside the bar, and the bar's own pieces can't be taken apart. Each piece
   has a fixed place, laid out by hand.
+- **Counter, seating and outside** open at 8 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches
+  (3,000) or booths (6,000), lamp posts (3,000) or a canopy (8,000). Pay again to change your mind: the new one takes the old one's place.
 - **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating and outside are done, red leather and
   brass for the House.
 - **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
