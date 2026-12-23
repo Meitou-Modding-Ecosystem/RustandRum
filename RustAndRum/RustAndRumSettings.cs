@@ -1,12 +1,12 @@
 using Meitou.Modding;
 
-namespace ExampleMod;
+namespace RustAndRum;
 
 /// <summary>
 /// The mod's settings, shown under its row on the Settings screen's Mods page. Add the player's settings here; keep the hidden
 /// <see cref="SeenVersion"/> of the What's new window (GutenStructure docs/whats-new.md).
 /// </summary>
-public sealed class ExampleModSettings
+public sealed class RustAndRumSettings
 {
     /// <summary>
     /// The mod version whose What's new window the player closed ("" for none). Never shown in the menu.

@@ -1,0 +1,10 @@
+{
+  "id": "rustandrum.mod",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "gameVersion": ">=0.23.0",
+  "assemblies": [
+    "RustAndRum.dll"
+  ],
+  "entry": "RustAndRum.RustAndRumEntry"
+}
