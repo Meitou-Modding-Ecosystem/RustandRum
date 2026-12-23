@@ -190,14 +190,28 @@ public sealed class BarState
     /// </summary>
     public BarAnswer StartHouse(ref long cats, double now)
     {
-        if (Stage != BarStage.Dive) return BarAnswer.NotNow;
-        if (Working) return BarAnswer.Busy;
-        if (Renown < HouseRenown) return BarAnswer.NeedsRenown;
-        if (!Pay(ref cats, HousePrice)) return BarAnswer.TooDear;
+        if (CanStartHouse(cats) is var answer && answer != BarAnswer.Done) return answer;
 
+        Pay(ref cats, HousePrice);
         Begin(RaiseHouse, now, HouseHours);
         return BarAnswer.Done;
     }
+
+    /// <summary>
+    /// Whether the House could be started now with <paramref name="cats"/>, and why not.
+    /// </summary>
+    public BarAnswer CanStartHouse(long cats)
+    {
+        if (Stage != BarStage.Dive) return BarAnswer.NotNow;
+        if (Working) return BarAnswer.Busy;
+        if (Renown < HouseRenown) return BarAnswer.NeedsRenown;
+        return cats < HousePrice ? BarAnswer.TooDear : BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Adds renown nobody earned: for the F10 menu.
+    /// </summary>
+    internal void Give(int renown) => Renown += renown;
 
     /// <summary>
     /// Whether <paramref name="id"/> could be started now with <paramref name="cats"/>, and why not.
@@ -206,6 +220,7 @@ public sealed class BarState
     {
         if (Upgrades.Find(id) is not { } upgrade || Stage is not (BarStage.Dive or BarStage.House)) return BarAnswer.NotNow;
         if (_done.Contains(id)) return BarAnswer.AlreadyDone;
+        if (upgrade.NeedsHouse && Stage != BarStage.House) return BarAnswer.NotNow;
         if (Working) return BarAnswer.Busy;
         if (upgrade.Slot.Length > 0 && Renown < PagesRenown) return BarAnswer.NeedsRenown;
         if (upgrade.After.Length > 0 && !_done.Contains(upgrade.After)) return BarAnswer.NeedsAnother;

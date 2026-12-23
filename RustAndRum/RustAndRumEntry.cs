@@ -44,6 +44,7 @@ public sealed class RustAndRumEntry : IMod
         ledger.Ask = (ask, upgrade) => Order(ask switch
         {
             LedgerAsk.Buy => BarOrder.Buy,
+            LedgerAsk.House => BarOrder.House,
             LedgerAsk.Rush => BarOrder.Rush,
             _ => BarOrder.EmptyTill,
         }, upgrade);
@@ -54,6 +55,7 @@ public sealed class RustAndRumEntry : IMod
             return "Opened";
         });
         context.AddDebugCommand("Rust and Rum: open the Dive, free", _ => { Order(BarOrder.OpenDive); return "Asked"; });
+        context.AddDebugCommand("Rust and Rum: add 30 renown", _ => { Order(BarOrder.Renown); return "Asked"; });
         context.AddDebugCommand("Rust and Rum: give 100,000 cats", _ => { Order(BarOrder.Cats); return "Asked"; });
     }
 }

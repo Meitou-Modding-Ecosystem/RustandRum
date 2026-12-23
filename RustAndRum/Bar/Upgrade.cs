@@ -12,20 +12,33 @@ namespace RustAndRum.Bar;
 /// <param name="Hours">The game hours the crew needs.</param>
 /// <param name="Renown">The renown it adds once done; a choice adds it only the first time its slot is filled.</param>
 /// <param name="Slot">The slot it is a choice for, or "": a slot holds one, and a new one takes the old one's place.</param>
+/// <param name="Page">The page of the ledger it is listed on, for one that is no choice.</param>
 public sealed record Upgrade(string Id, string Name, string Line, int Price, string After = "", int TillPercent = 0, double Hours = 12, int Renown = 1,
-    string Slot = "");
+    string Slot = "", string Page = Upgrades.FirstPage)
+{
+    /// <summary>
+    /// Whether it needs the House's two floors.
+    /// </summary>
+    public bool NeedsHouse => Page != Upgrades.FirstPage;
+}
 
 /// <summary>
 /// The upgrades there are.
 /// </summary>
 public static class Upgrades
 {
+    public const string FirstPage = "first", HousePage = "house", RoomPage = "room";
+
     public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels";
 
     public const string Counter = "counter", Seating = "seating", Outside = "outside";
 
     public const string Scrap = "counter-scrap", Polished = "counter-polished", Benches = "seating-benches", Booths = "seating-booths",
         LampPosts = "outside-lamps", Canopy = "outside-canopy";
+
+    public const string Fans = "fans", Stove = "stove", Boards = "boards", TopShelf = "top-shelf", Upstairs = "upstairs";
+
+    public const string Room = "room", Beds = "room-beds", Safe = "room-safe", Storage = "room-storage", Furnishings = "room-furnishings";
 
     /// <summary>
     /// The first page of the ledger, open from the day the Dive is.
@@ -58,6 +71,35 @@ public static class Upgrades
     ];
 
     /// <summary>
+    /// The House's page, once it stands.
+    /// </summary>
+    public static IReadOnlyList<Upgrade> House { get; } =
+    [
+        new(Fans, "Ceiling fans", "They move the smoke about", 4000, Renown: 2, Page: HousePage),
+        new(Stove, "A stove", "Something hot, if you are not fussy", 5000, Renown: 2, Page: HousePage),
+        new(Boards, "Weapon boards", "Hang up a blade and let them ask about it", 6000, Renown: 2, Page: HousePage),
+        new(TopShelf, "A top shelf", "The good bottles. More in the till each day", 9000, TillPercent: 10, Renown: 2, Page: HousePage),
+        new(Upstairs, "Seats upstairs", "For those who like to look down on people", 15000, Hours: 24, Renown: 2, Page: HousePage),
+    ];
+
+    /// <summary>
+    /// The player's own room, upstairs in the House. Nobody else sees it, so it adds no renown.
+    /// </summary>
+    public static IReadOnlyList<Upgrade> OwnRoom { get; } =
+    [
+        new(Room, "A room of your own", "A bed, a chest and a door that shuts", 5000, Hours: 24, Renown: 0, Page: RoomPage),
+        new(Beds, "Another bed", "So the squad can stop drawing lots", 4000, After: Room, Renown: 0, Page: RoomPage),
+        new(Storage, "Shelves", "Somewhere to put it all", 4000, After: Room, Renown: 0, Page: RoomPage),
+        new(Safe, "A safe", "For what you would rather not lose", 8000, After: Room, Renown: 0, Page: RoomPage),
+        new(Furnishings, "Furnishings", "A rug, a lamp and something for the wall", 10000, After: Room, Renown: 0, Page: RoomPage),
+    ];
+
+    /// <summary>
+    /// Everything that is listed and no choice, page by page.
+    /// </summary>
+    public static IReadOnlyList<Upgrade> Listed { get; } = [.. First, .. House, .. OwnRoom];
+
+    /// <summary>
     /// The choices for <paramref name="slot"/>.
     /// </summary>
     public static IEnumerable<Upgrade> For(string slot) => Choices.Where(u => u.Slot == slot);
@@ -65,5 +107,5 @@ public static class Upgrades
     /// <summary>
     /// The upgrade of that id, or null.
     /// </summary>
-    public static Upgrade? Find(string id) => First.Concat(Choices).FirstOrDefault(u => u.Id == id);
+    public static Upgrade? Find(string id) => Listed.Concat(Choices).FirstOrDefault(u => u.Id == id);
 }

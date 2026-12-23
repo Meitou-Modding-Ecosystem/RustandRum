@@ -48,6 +48,29 @@ public sealed class LedgerTests : IDisposable
         }
 
         bar.Advance(now);
+        if (start.Length > 0) Assert.Equal(BarAnswer.Done, start == BarState.RaiseHouse ? bar.StartHouse(ref free, now) : bar.Start(start, ref free, now));
+        return LedgerView.Of(bar, cats, now);
+    }
+
+    /// <summary>
+    /// The books of a House a week old with those upgrades done, the first page's and three choices among them.
+    /// </summary>
+    static LedgerView HouseBooks(long cats, string start = "", params string[] done)
+    {
+        var bar = new BarState();
+        long free = 10_000_000;
+        bar.Buy(ref free);
+        bar.StartDive(ref free, 0);
+        double now = 24 * 40;
+        bar.Advance(now);
+        foreach (string id in (string[])[.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy, BarState.RaiseHouse, .. done])
+        {
+            Assert.Equal(BarAnswer.Done, id == BarState.RaiseHouse ? bar.StartHouse(ref free, now) : bar.Start(id, ref free, now));
+            bar.Rush(ref free, now);
+        }
+
+        bar.EmptyTill();
+        bar.Advance(now += 24 * 5);
         if (start.Length > 0) Assert.Equal(BarAnswer.Done, bar.Start(start, ref free, now));
         return LedgerView.Of(bar, cats, now);
     }
@@ -139,6 +162,97 @@ public sealed class LedgerTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(1024, 768)]
+    public void The_houses_pages_stay_on_the_page_too(int width, int height)
+    {
+        foreach (var view in new[] { Books(99, 24 * 40), Books(12_345_678, 24 * 40, BarState.RaiseHouse), HouseBooks(0), HouseBooks(12_345_678, Upgrades.Room), HouseBooks(5_000, "", [.. AllHouse, .. AllRoom]) })
+        {
+            _ledger.View = view;
+            Click("tab-house");
+            CheckPage(width, height);
+            if (view.Stage != BarStage.House) continue;
+            Click("tab-room");
+            CheckPage(width, height);
+        }
+    }
+
+    [Fact]
+    public void The_house_is_sold_on_its_page_once_the_bar_is_known()
+    {
+        _ledger.View = Books(80_000, 24 * 30);
+        Assert.Equal("", Assert.Single(Arrange(), c => c.Name == "tab-house").Action);
+        Assert.Equal("One more renown opens the House.", (_ledger.View with { Tidy = true }).Ahead);
+
+        _ledger.View = Books(74_999, 24 * 40);
+        Click("tab-house");
+        Assert.Equal("You are 1 cat short.", _ledger.View.HouseNote);
+        Assert.False(Assert.Single(Arrange(), c => c.Name == "button-house").Enabled);
+
+        _ledger.View = Books(75_000, 24 * 40, "", Upgrades.Lamps);
+        Assert.Contains(Arrange(), c => c.Name == "house-next");
+        Assert.Contains(Arrange(), c => c.Name == "house-lamps");
+        Assert.DoesNotContain(Arrange(), c => c.Name is "bar-shack" or "bar-lamps");
+        Click("button-house");
+        Assert.Equal([(LedgerAsk.House, "")], _asked);
+        Click("tab-first");
+        Assert.Contains(Arrange(), c => c.Name == "bar-shack");
+        Assert.Equal("", Assert.Single(Arrange(), c => c.Name == "tab-room").Action);
+
+        _ledger.View = Books(75_000, 24 * 40, BarState.RaiseHouse);
+        Assert.Equal("The crew is at it. 48 hours to go.", _ledger.View.HouseNote);
+        Assert.Equal("The bar is shut until the House is done.", _ledger.View.Ahead);
+        Click("tab-house");
+        Click("button-rush");
+        Assert.Equal((LedgerAsk.Rush, ""), _asked[^1]);
+    }
+
+    [Fact]
+    public void The_house_brings_the_leather_book_its_upgrades_and_the_room()
+    {
+        _ledger.View = HouseBooks(50_000);
+        Assert.Contains(Arrange(), c => c.Name == "book-leather");
+        Click("tab-house");
+        Assert.Contains(Arrange(), c => c.Name == "house");
+        Click("row-" + Upgrades.Boards);
+        Assert.Contains(Arrange(), c => c.Name == "bar-boards-next");
+        Click("button-buy-" + Upgrades.Boards);
+        Assert.Equal([(LedgerAsk.Buy, Upgrades.Boards)], _asked);
+
+        Click("tab-room");
+        Click("row-" + Upgrades.Safe);
+        Assert.Equal("A room of your own first.", _ledger.View.Note(_ledger.View.Picked(Upgrades.Safe, Upgrades.RoomPage)));
+        Assert.False(Assert.Single(Arrange(), c => c.Name == "button-buy-" + Upgrades.Safe).Enabled);
+        Assert.Equal("Ready in a day.", _ledger.View.Note(_ledger.View.Picked("", Upgrades.RoomPage)));
+
+        // An older game loaded with the book on a page that isn't open in it.
+        _ledger.View = Books(5_000);
+        Assert.Contains(Arrange(), c => c.Name == "row-junk");
+    }
+
+    [Fact]
+    public void Every_picture_a_page_asks_for_is_there()
+    {
+        var views = new List<LedgerView> { Books(5_000), Books(90_000, 24 * 40, "", AllFirst), Books(90_000, 24 * 40, BarState.RaiseHouse, [.. AllFirst, Upgrades.Scrap, Upgrades.Benches, Upgrades.LampPosts]) };
+        views.Add(HouseBooks(50_000));
+        views.Add(HouseBooks(50_000, "", [.. AllHouse, .. AllRoom]));
+        views.AddRange(((string[])[.. AllHouse, Upgrades.Room]).Select(id => HouseBooks(50_000, id)));
+        views.AddRange(AllRoom[1..].Select(id => HouseBooks(50_000, id, Upgrades.Room)));
+        foreach (var view in views)
+        {
+            _ledger.View = view;
+            foreach (string page in (string[])[Upgrades.FirstPage, .. Upgrades.Slots, Upgrades.HousePage, Upgrades.RoomPage])
+            {
+                if (!view.CanTurnTo(page)) continue;
+                Click("tab-" + page);
+                foreach (var picture in Arrange().SelectMany(c => c.Properties).Where(p => p.Key == "ImageTexture" && p.Value is { Length: > 0 }))
+                    Assert.True(File.Exists(picture.Value!.Replace("file:", "", StringComparison.Ordinal)), picture.Value);
+            }
+        }
+    }
+
     void CheckPage(int width, int height)
     {
         {
@@ -162,7 +276,7 @@ public sealed class LedgerTests : IDisposable
     public void Every_word_can_be_written_in_the_ledgers_letters()
     {
         var letters = new Letters(Art);
-        Assert.All(Upgrades.First.Concat(Upgrades.Choices), u => Assert.True(letters.Has(u.Name) && letters.Has(u.Line)));
+        Assert.All(Upgrades.Listed.Concat(Upgrades.Choices), u => Assert.True(letters.Has(u.Name) && letters.Has(u.Line)));
 
         var before = CultureInfo.CurrentCulture;
         try
@@ -173,7 +287,8 @@ public sealed class LedgerTests : IDisposable
         finally { CultureInfo.CurrentCulture = before; }
     }
 
-    static readonly string[] AllFirst = [.. Upgrades.First.Select(u => u.Id)];
+    static readonly string[] AllFirst = [.. Upgrades.First.Select(u => u.Id)], AllHouse = [.. Upgrades.House.Select(u => u.Id)],
+        AllRoom = [.. Upgrades.OwnRoom.Select(u => u.Id)];
 
     [Fact]
     public void The_other_pages_open_with_renown()
@@ -221,6 +336,7 @@ public sealed class LedgerTests : IDisposable
     [Theory]
     [InlineData("stained")]
     [InlineData("tidy")]
+    [InlineData("leather")]
     public void Every_picture_is_there(string book)
     {
         var files = Upgrades.First.SelectMany(u => new[] { $"bar-{u.Id}.png", $"bar-{u.Id}-next.png", $"icon-{u.Id}.png" })
@@ -241,7 +357,7 @@ public sealed class LedgerTests : IDisposable
         {
             _ledger.View = view;
             if (tab.Length > 0) Click("tab-" + tab);
-            if (pick.Length > 0) Click((tab.Length > 0 ? "card-" : "row-") + pick);
+            if (pick.Length > 0) Click((Upgrades.Slots.Contains(tab) ? "card-" : "row-") + pick);
             var page = Arrange().Select(c => new
             {
                 c.Name, c.Bounds.X, c.Bounds.Y, W = c.Bounds.Width, H = c.Bounds.Height, c.Enabled, Properties = c.Properties.ToDictionary(p => p.Key, p => p.Value),
@@ -256,5 +372,9 @@ public sealed class LedgerTests : IDisposable
         Save("seating", Books(24_300, 24 * 12, "", [.. AllFirst, Upgrades.Scrap]), Upgrades.Booths, Upgrades.Seating);
         Save("tidy-outside", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Benches, Upgrades.LampPosts]), Upgrades.Canopy, Upgrades.Outside);
         Save("tidy-first", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy]), tab: "first");
+        Save("house-sale", Books(81_250, 24 * 41, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy]), tab: Upgrades.HousePage);
+        Save("house-first", HouseBooks(26_700, "", Upgrades.Fans, Upgrades.TopShelf), Upgrades.Upstairs, Upgrades.HousePage);
+        Save("room", HouseBooks(31_900, "", [.. AllHouse, Upgrades.Room, Upgrades.Beds]), Upgrades.Safe, Upgrades.RoomPage);
+        Save("room-all", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom]), tab: Upgrades.RoomPage);
     }
 }
