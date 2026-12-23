@@ -41,6 +41,8 @@ public sealed class LedgerTests : IDisposable
         bar.Advance(24);
         foreach (string id in done)
         {
+            // The choices open a while after the first things.
+            if (Upgrades.Find(id)!.Slot.Length > 0) bar.Advance(Math.Max(24, now - 1));
             Assert.Equal(BarAnswer.Done, bar.Start(id, ref free, 24));
             bar.Rush(ref free, 24);
         }
@@ -94,13 +96,13 @@ public sealed class LedgerTests : IDisposable
         string[] Layers() => [.. Arrange().Select(c => c.Name).Where(n => n.StartsWith("bar-", StringComparison.Ordinal))];
 
         _ledger.View = Books(5_000);
-        Assert.Equal(["bar-shack", "bar-junk-next"], Layers());
+        Assert.Equal(["bar-shack", "bar-junk-next", "bar-counter"], Layers());
         Click("row-" + Upgrades.Lamps);
-        Assert.Equal(["bar-shack", "bar-junk", "bar-lamps-next"], Layers());
+        Assert.Equal(["bar-shack", "bar-junk", "bar-lamps-next", "bar-counter"], Layers());
         _ledger.View = Books(5_000, done: [Upgrades.Junk, Upgrades.Lamps]);
-        Assert.Equal(["bar-shack", "bar-lamps", "bar-table-next"], Layers());
+        Assert.Equal(["bar-shack", "bar-lamps", "bar-table-next", "bar-counter"], Layers());
         _ledger.View = Books(5_000, done: [.. Upgrades.First.Select(u => u.Id)]);
-        Assert.Equal(["bar-shack", "bar-lamps", "bar-table", "bar-sign", "bar-barrels"], Layers());
+        Assert.Equal(["bar-shack", "bar-lamps", "bar-table", "bar-sign", "bar-barrels", "bar-counter"], Layers());
         Assert.DoesNotContain(Arrange(), c => c.Name.StartsWith("button-buy", StringComparison.Ordinal));
     }
 
@@ -123,6 +125,23 @@ public sealed class LedgerTests : IDisposable
         foreach (var view in new[] { Books(5_000), Books(12_345_678, 24 * 400, "", Upgrades.Junk), Books(0), Books(5_000, start: Upgrades.Lamps) })
         {
             _ledger.View = view;
+            CheckPage(width, height);
+        }
+
+        _ledger.View = Books(12_345_678, 24 * 400, "", [.. AllFirst, Upgrades.Scrap, Upgrades.Booths, Upgrades.Canopy]);
+        foreach (var choice in Upgrades.Choices)
+        {
+            Click("tab-" + choice.Slot);
+            CheckPage(width, height);
+            if (_ledger.View.Has(choice.Id) || _ledger.View.Chosen(choice.Slot) == choice.Id) continue;
+            Click("card-" + choice.Id);
+            CheckPage(width, height);
+        }
+    }
+
+    void CheckPage(int width, int height)
+    {
+        {
             var all = Arrange(width, height);
             var book = Assert.Single(all, c => c.Name == "book").Bounds;
             Assert.True(book.X >= 0 && book.Y >= 0 && all.Max(c => c.Bounds.X + c.Bounds.Width) <= width && book.Y + book.Height <= height);
@@ -143,7 +162,7 @@ public sealed class LedgerTests : IDisposable
     public void Every_word_can_be_written_in_the_ledgers_letters()
     {
         var letters = new Letters(Art);
-        Assert.All(Upgrades.First, u => Assert.True(letters.Has(u.Name) && letters.Has(u.Line)));
+        Assert.All(Upgrades.First.Concat(Upgrades.Choices), u => Assert.True(letters.Has(u.Name) && letters.Has(u.Line)));
 
         var before = CultureInfo.CurrentCulture;
         try
@@ -154,13 +173,60 @@ public sealed class LedgerTests : IDisposable
         finally { CultureInfo.CurrentCulture = before; }
     }
 
+    static readonly string[] AllFirst = [.. Upgrades.First.Select(u => u.Id)];
+
     [Fact]
-    public void Every_picture_is_there()
+    public void The_other_pages_open_with_renown()
     {
         _ledger.View = Books(5_000);
-        foreach (string id in Upgrades.First.Select(u => u.Id))
-            Assert.All(new[] { $"bar-{id}.png", $"bar-{id}-next.png", $"icon-{id}.png" }, f => Assert.True(File.Exists(Path.Combine(Art, f)), f));
-        Assert.All(new[] { "bar-shack.png", "book-stained.jpg", "letters.png" }, f => Assert.True(File.Exists(Path.Combine(Art, f)), f));
+        Assert.Equal("", Assert.Single(Arrange(), c => c.Name == "tab-counter").Action);
+
+        _ledger.View = Books(5_000, 24 * 10);
+        Click("tab-counter");
+        Assert.DoesNotContain(Arrange(), c => c.Name.StartsWith("button-buy", StringComparison.Ordinal));
+        Click("card-" + Upgrades.Scrap);
+        Assert.Contains(Arrange(), c => c.Name == "bar-counter-scrap-next");
+        Assert.DoesNotContain(Arrange(), c => c.Name == "bar-counter");
+        Click("button-buy-" + Upgrades.Scrap);
+        Assert.Equal([(LedgerAsk.Buy, Upgrades.Scrap)], _asked);
+        Click("tab-first");
+        Assert.Contains(Arrange(), c => c.Name == "row-junk");
+        Assert.Equal("", Assert.Single(Arrange(), c => c.Name == "tab-house").Action);
+    }
+
+    [Fact]
+    public void What_stands_cannot_be_bought_again_and_benches_take_the_tables_place()
+    {
+        _ledger.View = Books(50_000, 24 * 10, "", [.. AllFirst, Upgrades.Benches]);
+        Click("tab-seating");
+        var all = Arrange();
+        Assert.Contains(all, c => c.Name == "bar-seating-benches");
+        Assert.DoesNotContain(all, c => c.Name == "bar-table");
+        Assert.Equal("", Assert.Single(all, c => c.Name == "card-" + Upgrades.Benches).Action);
+        Assert.Equal("Ready in half a day. The old one goes.", _ledger.View.Note(_ledger.View.Choices.Single(r => r.Upgrade.Id == Upgrades.Booths)));
+        Click("card-" + Upgrades.Booths);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "bar-seating-benches");
+        Assert.Contains(Arrange(), c => c.Name == "bar-seating-booths-next");
+    }
+
+    [Fact]
+    public void The_book_changes_once_the_three_pages_are_done()
+    {
+        _ledger.View = Books(50_000, 24 * 10, "", [.. AllFirst, Upgrades.Scrap, Upgrades.Booths]);
+        Assert.Contains(Arrange(), c => c.Name == "book-stained");
+        _ledger.View = Books(50_000, 24 * 10, "", [.. AllFirst, Upgrades.Scrap, Upgrades.Booths, Upgrades.Canopy]);
+        Assert.Contains(Arrange(), c => c.Name == "book-tidy");
+    }
+
+    [Theory]
+    [InlineData("stained")]
+    [InlineData("tidy")]
+    public void Every_picture_is_there(string book)
+    {
+        var files = Upgrades.First.SelectMany(u => new[] { $"bar-{u.Id}.png", $"bar-{u.Id}-next.png", $"icon-{u.Id}.png" })
+            .Concat(Upgrades.Choices.SelectMany(u => new[] { $"bar-{u.Id}.png", $"bar-{u.Id}-next.png", $"choice-{u.Id}.png" }))
+            .Concat(["bar-shack.png", "bar-counter.png", "book.jpg"]);
+        Assert.All(files, f => Assert.True(File.Exists(Path.Combine(Art, book, f)), f));
     }
 
     /// <summary>
@@ -171,10 +237,11 @@ public sealed class LedgerTests : IDisposable
     {
         if (Environment.GetEnvironmentVariable("LEDGER_PREVIEW") is not { Length: > 0 } folder) return;
 
-        void Save(string name, LedgerView view, string pick = "")
+        void Save(string name, LedgerView view, string pick = "", string tab = "")
         {
             _ledger.View = view;
-            if (pick.Length > 0) Click("row-" + pick);
+            if (tab.Length > 0) Click("tab-" + tab);
+            if (pick.Length > 0) Click((tab.Length > 0 ? "card-" : "row-") + pick);
             var page = Arrange().Select(c => new
             {
                 c.Name, c.Bounds.X, c.Bounds.Y, W = c.Bounds.Width, H = c.Bounds.Height, c.Enabled, Properties = c.Properties.ToDictionary(p => p.Key, p => p.Value),
@@ -185,5 +252,9 @@ public sealed class LedgerTests : IDisposable
 
         Save("first-day", Books(1_300, 26));
         Save("two-done", Books(14_200, 24 * 6.5, "", Upgrades.Junk, Upgrades.Lamps));
+        Save("counter", Books(24_300, 24 * 9, "", AllFirst), Upgrades.Polished, Upgrades.Counter);
+        Save("seating", Books(24_300, 24 * 12, "", [.. AllFirst, Upgrades.Scrap]), Upgrades.Booths, Upgrades.Seating);
+        Save("tidy-outside", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Benches, Upgrades.LampPosts]), Upgrades.Canopy, Upgrades.Outside);
+        Save("tidy-first", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy]), tab: "first");
     }
 }

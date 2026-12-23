@@ -162,4 +162,72 @@ public sealed class BarStateTests
         Assert.Equal(Upgrades.First.Count, Upgrades.First.Select(u => u.Id).Distinct().Count());
         Assert.All(Upgrades.First.Where(u => u.After.Length > 0), u => Assert.NotNull(Upgrades.Find(u.After)));
     }
+
+    /// <summary>
+    /// A Dive with everything on the first page done and renown enough for the choices, at game hour <see cref="Known"/>.
+    /// </summary>
+    static BarState KnownDive()
+    {
+        var bar = Dive();
+        long cats = 5_000;
+        foreach (var u in Upgrades.First)
+        {
+            Assert.Equal(BarAnswer.Done, bar.Start(u.Id, ref cats, 24));
+            bar.Advance(24);
+            long rush = u.Price;
+            bar.Rush(ref rush, 24);
+        }
+
+        bar.Advance(Known);
+        return bar;
+    }
+
+    const double Known = 24 + 24 * 5 + 1;
+
+    [Fact]
+    public void Choices_wait_for_renown_and_the_seating_for_a_table()
+    {
+        var bar = Dive();
+        long cats = 50_000;
+        Assert.Equal(BarAnswer.NeedsRenown, bar.CanStart(Upgrades.Scrap, cats));
+        bar.Advance(24 + 24 * 8);
+        Assert.Equal(BarAnswer.Done, bar.CanStart(Upgrades.Scrap, cats));
+        Assert.Equal(BarAnswer.NeedsAnother, bar.CanStart(Upgrades.Benches, cats));
+        Assert.Equal(BarAnswer.Done, KnownDive().CanStart(Upgrades.Benches, cats));
+    }
+
+    [Fact]
+    public void A_slot_holds_one_choice_and_a_swap_adds_no_renown()
+    {
+        var bar = KnownDive();
+        long cats = 50_000;
+        int renown = bar.Renown;
+        Assert.Equal(105, bar.Takings);
+        bar.Start(Upgrades.Scrap, ref cats, Known);
+        bar.Rush(ref cats, Known);
+        Assert.Equal((Upgrades.Scrap, renown + 2), (bar.Chosen(Upgrades.Counter), bar.Renown));
+
+        bar.Start(Upgrades.Polished, ref cats, Known);
+        Assert.Equal(Upgrades.Scrap, bar.Chosen(Upgrades.Counter));
+        bar.Rush(ref cats, Known);
+        Assert.Equal((Upgrades.Polished, renown + 2, 115), (bar.Chosen(Upgrades.Counter), bar.Renown, bar.Takings));
+        Assert.DoesNotContain(Upgrades.Scrap, bar.Done);
+        Assert.Equal(50_000 - 2 * 4_000 - 2 * 7_000, cats);
+    }
+
+    [Fact]
+    public void The_book_is_tidy_once_every_slot_has_something()
+    {
+        var bar = KnownDive();
+        long cats = 100_000;
+        foreach (string slot in Upgrades.Slots)
+        {
+            Assert.False(bar.Tidy);
+            bar.Start(Upgrades.For(slot).First().Id, ref cats, Known);
+            bar.Rush(ref cats, Known);
+        }
+
+        Assert.True(bar.Tidy);
+        Assert.All(Upgrades.Slots, slot => Assert.Equal(2, Upgrades.For(slot).Count()));
+    }
 }

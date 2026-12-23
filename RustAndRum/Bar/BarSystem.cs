@@ -112,12 +112,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log) : ITickSystem, I
     {
         var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours);
         view = view with { HoursLeft = Math.Ceiling(view.HoursLeft) };
-        if (ledger.View is { } shown && Same(shown, view)) return;
+        if (ledger.View?.Same(view) == true) return;
 
         ledger.View = view;
     }
-
-    static bool Same(LedgerView a, LedgerView b) => a with { Rows = b.Rows } == b && a.Rows.SequenceEqual(b.Rows);
 
     public void Write(Stream stream) => _bar.Write(stream);
 

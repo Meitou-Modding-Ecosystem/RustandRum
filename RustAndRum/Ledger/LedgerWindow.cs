@@ -20,15 +20,18 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     static readonly Vector4 Ink = Colour(0x2b2018), Faint = Colour(0x46301c), Gone = Colour(0x4f3c20), Red = Colour(0x8a2a1c), Cream = Colour(0xead9b4);
 
-    static readonly (string Name, float Top)[] Tabs = [("The Dive", 48), ("Counter", 118), ("Seating", 188), ("Outside", 258), ("House", 328)];
+    const string First = "first", House = "house";
+
+    static readonly (string Page, string Name)[] Tabs =
+        [(First, "The Dive"), (Upgrades.Counter, "Counter"), (Upgrades.Seating, "Seating"), (Upgrades.Outside, "Outside"), (House, "House")];
 
     readonly Letters _letters = new(art);
     readonly Dictionary<string, string> _styles = [];
-    string _press = "", _pick = "";
+    string _press = "", _pick = "", _page = First, _book = "stained";
     int _line;
 
     // The page is made again only when something on it changed: the overlay is laid out 20 times a second.
-    (LedgerView? View, string Pick, float Width, float Height) _made;
+    (LedgerView? View, string Page, string Pick, float Width, float Height) _made;
     UiNode? _node;
 
     public string Id => "rust-and-rum";
@@ -50,7 +53,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
     /// </summary>
     public Action<LedgerAsk, string> Ask { get; set; } = (_, _) => { };
 
-    public void Open() => (IsOpen, _pick) = (true, "");
+    public void Open() => (IsOpen, _page, _pick) = (true, First, "");
 
     public void Close() => IsOpen = false;
 
@@ -65,10 +68,13 @@ public sealed class LedgerWindow(string art) : IUiExtension
         Style("line", Ink);
         Style("thin", Colour(0x6d5334));
         Style("row", Vector4.Zero, Colour(0x9d8152, 0.45f));
-        Style("picked", Colour(0x9d8152));
+        Style("picked-stained", Colour(0x9d8152));
+        Style("picked-tidy", Colour(0xc4a873));
         Style("button", Colour(0x3a2417), Colour(0x573826), Colour(0x3a2417, 0.35f));
-        Style("tab-on", Colour(0xb89f72));
-        Style("tab-off", Colour(0x5f4c31));
+        Style("tab-on-stained", Colour(0xb89f72));
+        Style("tab-on-tidy", Colour(0xd9c7a0));
+        Style("tab-open", Colour(0x8c7349), Colour(0xa3885a));
+        Style("tab-shut", Colour(0x5f4c31));
 
         _press = registration.RegisterAction("press", c => Press(c.Argument));
         registration.Contribute(UiSlots.Overlay, c => IsOpen && View is { } view ? Page(view, c.Viewport) : new UiNode("ledger") { Visible = false, Pickable = false });
@@ -84,6 +90,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
     {
         if (argument == "close") { Close(); return; }
         if (argument.StartsWith("pick:", StringComparison.Ordinal)) { _pick = argument[5..]; return; }
+        if (argument.StartsWith("page:", StringComparison.Ordinal)) { (_page, _pick) = (argument[5..], ""); return; }
 
         if (argument == "till") Ask(LedgerAsk.EmptyTill, "");
         else if (argument == "rush") Ask(LedgerAsk.Rush, "");
@@ -94,7 +101,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     UiNode Page(LedgerView view, UiRect screen)
     {
-        var made = (view, _pick, screen.Width, screen.Height);
+        var made = (view, _page, _pick, screen.Width, screen.Height);
         if (_node is not null && _made == made) return _node;
 
         float scale = Math.Min(screen.Width * 0.94f / Wide, screen.Height * 0.86f / Tall);
@@ -106,12 +113,15 @@ public sealed class LedgerWindow(string art) : IUiExtension
         };
         var sheet = new Sheet(root.Children, scale);
         _line = 0;
+        _book = view.Tidy ? "tidy" : "stained";
         DrawTabs(sheet, view);
         // The book takes the pointer, so that a click on it doesn't give the squad an order behind it.
         sheet.Add(new UiNode("book") { Placement = sheet.At(0, 0, 1200, 762), Style = _styles["clear"] });
-        Picture(sheet, "book-stained", "book-stained.jpg", 0, 0, 1200, 762);
-        LeftPage(sheet, view);
-        RightPage(sheet, view);
+        Picture(sheet, "book-" + _book, "book.jpg", 0, 0, 1200, 762);
+        var picked = _page == First ? view.Picked(_pick) : view.Choices.FirstOrDefault(r => r.Upgrade.Id == _pick && r.Answer != BarAnswer.AlreadyDone);
+        LeftPage(sheet, view, picked);
+        if (_page == First) RightPage(sheet, view, picked);
+        else ChoicePage(sheet, view, picked);
 
         (_made, _node) = (made, root);
         return root;
@@ -119,21 +129,24 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void DrawTabs(Sheet sheet, LedgerView view)
     {
-        foreach (var (name, top) in Tabs)
+        for (int i = 0; i < Tabs.Length; i++)
         {
-            bool on = name == "The Dive";
-            sheet.Add(new UiNode("tab-" + name.Replace(' ', '-'))
+            var (page, name) = Tabs[i];
+            float top = 48 + i * 70;
+            bool on = page == _page, open = page == First || page != House && view.PagesOpen;
+            sheet.Add(new UiNode("tab-" + page, open ? UiNodeKind.Button : UiNodeKind.Panel)
             {
-                Placement = sheet.At(1176, top, on ? 130 : 122, 58), Style = _styles[on ? "tab-on" : "tab-off"],
-                Tooltip = on ? "" : name == "House" ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown",
+                Placement = sheet.At(1176, top, on ? 130 : 122, 58), Style = _styles[on ? "tab-on-" + _book : open ? "tab-open" : "tab-shut"],
+                Action = open ? _press : "", Argument = open ? "page:" + page : "",
+                Tooltip = open ? "" : page == House ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown",
             });
-            Text(sheet, name, Face.Roman, 18, 1208, top + 35, on ? Ink : Colour(0x1f150d));
+            Text(sheet, name, Face.Roman, 18, 1208, top + 35, on || open ? Ink : Colour(0x1f150d));
         }
     }
 
-    void LeftPage(Sheet sheet, LedgerView view)
+    void LeftPage(Sheet sheet, LedgerView view, LedgerRow? picked)
     {
-        Text(sheet, "Rust and Rum", Face.Hand, 38, Left, 78, Ink);
+        Text(sheet, "Rust and Rum", view.Tidy ? Face.Roman : Face.Hand, view.Tidy ? 40 : 38, Left, 78, Ink);
         Text(sheet, $"Outside the Hub. Day {Math.Max(1, view.Day)} since opening.", Face.Italic, 19, Left, 110, Faint);
 
         Line(sheet, Left, 132, PageWide, 2);
@@ -150,29 +163,27 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
         Line(sheet, Left, 206, PageWide, 1);
 
-        Layer(sheet, "bar-shack");
-        var picked = view.Picked(_pick);
         string next = view.Work.Length > 0 ? view.Work : picked?.Upgrade.Id ?? "";
-        foreach (var row in view.Rows)
-        {
-            string id = row.Upgrade.Id;
-            // The junk is there until it is cleared; everything else once it is bought. What comes next is in red.
-            if (id == next) Layer(sheet, $"bar-{id}-next");
-            else if (view.Has(id) != (id == Upgrades.Junk)) Layer(sheet, $"bar-{id}");
-        }
+        foreach (string layer in view.Layers(next)) Picture(sheet, layer, layer + ".png", Left - 6, 236, 514, 330);
 
         if (Upgrades.Find(next) is { } drawn)
-            Text(sheet, next == Upgrades.Junk ? "In red: the junk, on its way out" : $"In red: {char.ToLowerInvariant(drawn.Name[0])}{drawn.Name[1..]}", Face.Italic, 19, Left, 588, Red);
+            Text(sheet, next switch
+            {
+                Upgrades.Junk => "In red: the junk, on its way out",
+                Upgrades.Scrap => "In red: the scrap counter",
+                Upgrades.Polished => "In red: the polished counter",
+                _ when drawn.Slot.Length > 0 => $"In red: the {drawn.Name.ToLowerInvariant()}",
+                _ => $"In red: {char.ToLowerInvariant(drawn.Name[0])}{drawn.Name[1..]}",
+            }, Face.Italic, 19, Left, 588, Red);
         Button(sheet, "till", "Empty the till", Left, 618, view.Till > 0);
     }
 
-    void RightPage(Sheet sheet, LedgerView view)
+    void RightPage(Sheet sheet, LedgerView view, LedgerRow? picked)
     {
         Text(sheet, "First things", Face.Roman, 30, Right, 72, Ink);
         Text(sheet, "Paid from the purse. The bar stays open while they work.", Face.Italic, 19, Right, 102, Faint);
         Line(sheet, Right, 118, PageWide, 2);
 
-        var picked = view.Picked(_pick);
         float top = 120;
         foreach (var row in view.Rows)
         {
@@ -180,7 +191,53 @@ public sealed class LedgerWindow(string art) : IUiExtension
             top += 84;
         }
 
-        Text(sheet, view.Note(picked), Face.Italic, 19, Right, 589, Faint);
+        Foot(sheet, view, picked);
+    }
+
+    /// <summary>
+    /// A slot's page: its two choices side by side.
+    /// </summary>
+    void ChoicePage(Sheet sheet, LedgerView view, LedgerRow? picked)
+    {
+        string stands = view.Chosen(_page);
+        Text(sheet, _page switch { Upgrades.Counter => "The counter", Upgrades.Seating => "The seating", _ => "Outside" }, Face.Roman, 30, Right, 72, Ink);
+        Text(sheet, stands.Length > 0 ? "You can change it for the price of the new one." : "Pick one. You can change it later for the price of the new one.",
+            Face.Italic, 19, Right, 102, Faint);
+        Line(sheet, Right, 118, PageWide, 2);
+
+        float x = Right;
+        foreach (var row in view.Choices.Where(r => r.Upgrade.Slot == _page))
+        {
+            var u = row.Upgrade;
+            bool done = row.Answer == BarAnswer.AlreadyDone;
+            sheet.Add(new UiNode("card-" + u.Id, done ? UiNodeKind.Panel : UiNodeKind.Button)
+            {
+                Placement = sheet.At(x - 8, 134, 250, 392), Style = _styles[row == picked ? "picked-" + _book : done ? "clear" : "row"],
+                Action = done ? "" : _press, Argument = done ? "" : "pick:" + u.Id,
+            });
+            Picture(sheet, "choice-" + u.Id, $"choice-{u.Id}.png", x + 2, 150, 230, 160);
+            Text(sheet, u.Name, Face.Roman, 27, x + 4, 352, Ink);
+            float y = 382;
+            foreach (string line in _letters.Wrap(u.Line, Face.Italic, 19, 230))
+            {
+                Text(sheet, line, Face.Italic, 19, x + 4, y, Faint);
+                y += 26;
+            }
+
+            if (done || view.Work == u.Id) Text(sheet, done ? "paid" : "at work", Face.Hand, 26, x + 4, 500, Red);
+            else Text(sheet, Cats(u.Price), Face.Roman, 26, x + 4, 500, Ink);
+            x += 260;
+        }
+
+        Foot(sheet, view, picked);
+    }
+
+    /// <summary>
+    /// The foot of the right page: what the picked thing takes, and the button that pays for it or hurries it.
+    /// </summary>
+    void Foot(Sheet sheet, LedgerView view, LedgerRow? picked)
+    {
+        Text(sheet, _page != First && picked is null && view.Work.Length == 0 ? "Pick one to see it in the drawing." : view.Note(picked), Face.Italic, 19, Right, 589, Faint);
         if (view.Work.Length > 0) Button(sheet, "rush", $"Finish now, {LedgerView.Number(view.RushPrice)} cats", Right + PageWide, 562, view.Cats >= view.RushPrice, fromRight: true);
         else if (picked is not null)
             Button(sheet, "buy:" + picked.Upgrade.Id, $"Pay {LedgerView.Number(picked.Upgrade.Price)} cats", Right + PageWide, 562, picked.Answer == BarAnswer.Done, fromRight: true);
@@ -196,7 +253,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         bool done = row.Answer == BarAnswer.AlreadyDone, working = view.Work == u.Id;
         sheet.Add(new UiNode("row-" + u.Id, done ? UiNodeKind.Panel : UiNodeKind.Button)
         {
-            Placement = sheet.At(Right - 12, top, PageWide + 24, 83), Style = _styles[picked && !done ? "picked" : done ? "clear" : "row"],
+            Placement = sheet.At(Right - 12, top, PageWide + 24, 83), Style = _styles[picked && !done ? "picked-" + _book : done ? "clear" : "row"],
             Action = done ? "" : _press, Argument = done ? "" : "pick:" + u.Id,
         });
         Picture(sheet, "icon-" + u.Id, $"icon-{u.Id}.png", Right, top + 12, 60, 60, done ? 0.6f : 1);
@@ -240,13 +297,8 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void Picture(Sheet sheet, string id, string file, float x, float y, float width, float height, float opacity = 1) => sheet.Add(new UiNode(id, UiNodeKind.Image)
     {
-        Placement = sheet.At(x, y, width, height), Image = Path.Combine(art, file), Opacity = opacity,
+        Placement = sheet.At(x, y, width, height), Image = Path.Combine(art, _book, file), Opacity = opacity,
     });
-
-    /// <summary>
-    /// One layer of the bar's drawing.
-    /// </summary>
-    void Layer(Sheet sheet, string name) => Picture(sheet, name, name + ".png", Left - 6, 236, 514, 330);
 
     void Button(Sheet sheet, string argument, string caption, float x, float y, bool enabled, bool fromRight = false)
     {

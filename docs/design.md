@@ -1,7 +1,7 @@
 # Rust and Rum: design
 
-Built so far: the bar's books (prices, building work, renown, the till, saving) and the ledger's first page. Not yet: the building, its owner and
-its customers. Every number is a first guess, and the design changes as it is tested. What makes it worth playing: spending cats
+Built so far: the bar's books (prices, building work, renown, the till, saving) and the ledger's pages for the Dive, counter, seating and
+outside. Not yet: the building, its owner and its customers. Every number is a first guess, and the design changes as it is tested. What makes it worth playing: spending cats
 and watching your bar, and who sits in it, change.
 
 ## What you do

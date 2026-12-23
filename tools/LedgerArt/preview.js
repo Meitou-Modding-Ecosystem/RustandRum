@@ -7,7 +7,7 @@ const data = f => `data:image/${f.endsWith('jpg') ? 'jpeg' : 'png'};base64,` + f
   const browser = await chromium.launch(), p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   for (const name of fs.readdirSync(folder).filter(f => f.endsWith('.json'))) {
     const nodes = JSON.parse(fs.readFileSync(path.join(folder, name)));
-    const file = n => path.basename((n.Properties.ImageTexture || '').replace(/\\/g, '/'));
+    const file = n => (n.Properties.ImageTexture || '').replace(/\\/g, '/').split('/items/ledger/')[1] || '';
     const pictures = Object.fromEntries([...new Set(nodes.map(file).filter(Boolean))].map(f => [f, data(f)]));
     await p.setContent('<body style="margin:0;background:#6f6353"><canvas width="1920" height="1080"></canvas>');
     await p.evaluate(async ([nodes, files, pictures]) => {

@@ -125,6 +125,16 @@ public sealed class BarState
     public bool Open => Stage is BarStage.Dive or BarStage.House && Work != RaiseHouse;
 
     /// <summary>
+    /// Whether the counter, seating and outside are all done up: the ledger is then a tidy book.
+    /// </summary>
+    public bool Tidy => Upgrades.Slots.All(slot => Chosen(slot).Length > 0);
+
+    /// <summary>
+    /// The id of the choice made for <paramref name="slot"/>, or "".
+    /// </summary>
+    public string Chosen(string slot) => Upgrades.For(slot).FirstOrDefault(u => _done.Contains(u.Id))?.Id ?? "";
+
+    /// <summary>
     /// A day's takings in cats.
     /// </summary>
     public int Takings
@@ -197,6 +207,7 @@ public sealed class BarState
         if (Upgrades.Find(id) is not { } upgrade || Stage is not (BarStage.Dive or BarStage.House)) return BarAnswer.NotNow;
         if (_done.Contains(id)) return BarAnswer.AlreadyDone;
         if (Working) return BarAnswer.Busy;
+        if (upgrade.Slot.Length > 0 && Renown < PagesRenown) return BarAnswer.NeedsRenown;
         if (upgrade.After.Length > 0 && !_done.Contains(upgrade.After)) return BarAnswer.NeedsAnother;
 
         return cats < upgrade.Price ? BarAnswer.TooDear : BarAnswer.Done;
@@ -296,7 +307,9 @@ public sealed class BarState
                 Stage = BarStage.House;
                 break;
             default:
-                if (_done.Add(work)) Renown += Upgrades.Find(work)?.Renown ?? 0;
+                var upgrade = Upgrades.Find(work);
+                bool swap = upgrade is { Slot.Length: > 0 } && _done.RemoveWhere(id => Upgrades.Find(id)?.Slot == upgrade.Slot) > 0;
+                if (_done.Add(work) && !swap) Renown += upgrade?.Renown ?? 0;
                 break;
         }
     }

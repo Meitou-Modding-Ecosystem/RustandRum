@@ -60,6 +60,26 @@ public sealed class Letters
     }
 
     /// <summary>
+    /// <paramref name="text"/> in lines no wider than <paramref name="width"/>, broken at its spaces.
+    /// </summary>
+    public IEnumerable<string> Wrap(string text, Face face, float size, float width)
+    {
+        string line = "";
+        foreach (string word in text.Split(' '))
+        {
+            string longer = line.Length == 0 ? word : $"{line} {word}";
+            if (line.Length > 0 && Width(longer, face, size) > width)
+            {
+                yield return line;
+                line = word;
+            }
+            else line = longer;
+        }
+
+        if (line.Length > 0) yield return line;
+    }
+
+    /// <summary>
     /// Writes <paramref name="text"/> into <paramref name="nodes"/> with its pen starting at <paramref name="x"/> on the baseline <paramref name="y"/>.
     /// </summary>
     public void Write(List<UiNode> nodes, string id, string text, Face face, float size, float x, float y, Vector4 colour)
