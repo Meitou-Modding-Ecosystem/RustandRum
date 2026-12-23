@@ -3,6 +3,7 @@
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod for Kenshi: buy a wrecked bar outside The Hub and build it
 up. In early development, with nothing to play yet. Needs no other mod. GPL-3.0-or-later.
 
+- What the mod will be, and what is still open: [docs/design.md](docs/design.md).
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
 - Setting up the repos on your machine: [docs/local-development.md](docs/local-development.md).
 - Instructing agents on a change that spans repos: [docs/agents-across-repos.md](docs/agents-across-repos.md).

@@ -1,0 +1,58 @@
+# Rust and Rum: design
+
+Nothing here is built yet. Every number is a first guess, and the design changes as it is tested. What makes it worth playing: spending cats
+and watching your bar, and who sits in it, change.
+
+## What you do
+
+1. Find a wrecked bar just outside The Hub, with its owner standing by it, and buy it for 2,500 cats.
+2. Open the ledger, pay 10,000 and wait a day while a crew works. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
+   a lamp.
+3. Buy upgrades from the ledger, a piece at a time, and pick how the place looks. The bar earns a little, which you collect by hand.
+4. As the bar makes a name for itself, pay 75,000 and wait two days for the **House**: two floors, more seats and more to buy.
+5. Later on, people worth hiring start to turn up.
+
+## Rules
+
+- **A cats sink.** Buying in is cheap and finishing is dear. The bar pays about 100 cats a day as the Dive and 400 as the House, up to a quarter more
+  with upgrades, so it takes a very long time to earn back what it cost.
+- **Renown** opens the bigger upgrades. It rises with each day open, more on a full day, and with some upgrades. It never falls, and there are no
+  errands.
+- **Everything goes through the ledger.** Build mode refuses anything placed inside the bar, and the bar's own pieces can't be taken apart. Each piece
+  has a fixed place, laid out by hand.
+- **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
+- **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first,
+  and another barkeep can be hired.
+- **Customers** come in, sit for a while and leave. Losing one costs nothing.
+- **Hires** come one at a time and leave after a few days. Most are craftsmen, some are fighters.
+- **Your own room** is upstairs in the House: beds your squad can sleep in, with a few ledger upgrades of its own.
+- In-game text is in a British voice. Characters who say nothing in vanilla say nothing here.
+
+## Upgrades (a proposal)
+
+| When | Upgrades |
+| --- | --- |
+| From the start, 500 to 1,500 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar |
+| Some renown, 1,500 to 8,000 cats | a rug, a stove, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
+| With the House, 4,000 to 15,000 cats | ceiling fans, display boards for your weapons, streetlights, a top shelf, seats upstairs, a hiring board |
+| With the House, your own room | the room itself (a bed and a chest), then more beds, a safe and storage, furnishings |
+
+## Other mods
+
+It needs none. With [Apprenticeship](https://github.com/Meitou-Modding-Ecosystem/Apprenticeship), a craftsman you hire can teach your squad. With
+The Wasteland Remembers, customers may pass on its rumors. The metal buildings come from Building Variety, whose author put them in the public
+domain, and will be credited.
+
+## Later: bars in other places
+
+The first version has one bar, outside The Hub. For players who settle elsewhere, other places could each get their own wreck, with an owner who has
+a name and a story of their own. Ideas, none decided: outside Squin (Shek Kingdom), Stack (Holy Nation), Catun (United Cities) and Flats Lagoon (Tech
+Hunters). Each needs a clear spot, a check of the place's lore, and a look that suits it.
+
+## To test first
+
+- Customers finding their seats, and getting up again, for days and across a save.
+- Furniture when the Dive becomes the House.
+- The spot: level ground, clear of other places, and quiet enough.
+- Sleeping in, and storing things in, furniture the ledger placed.
+- A save with the mod taken out. Nothing is promised until this is known.
