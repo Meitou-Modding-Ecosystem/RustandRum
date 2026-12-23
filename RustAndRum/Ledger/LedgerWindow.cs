@@ -111,6 +111,8 @@ public sealed class LedgerWindow(string art) : IUiExtension
             Placement = new(Wide * scale, Tall * scale, MathF.Round((screen.Width - Wide * scale) / 2), MathF.Round((screen.Height - Tall * scale) / 2)),
             Style = _styles["clear"],
             Pickable = false,
+            // Over the whole HUD: on the default layer the health panel's words and the squad's portraits draw through the book.
+            Layer = UiOverlayLayer.Popup,
         };
         var sheet = new Sheet(root.Children, scale);
         _line = 0;
