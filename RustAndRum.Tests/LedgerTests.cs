@@ -88,6 +88,16 @@ public sealed class LedgerTests : IDisposable
         Assert.Empty(Arrange());
     }
 
+    /// <summary>
+    /// On the default layer the health panel's words and the squad's portraits draw through the open book.
+    /// </summary>
+    [Fact]
+    public void The_book_lies_over_the_whole_hud()
+    {
+        _ledger.View = Books(5_000);
+        Assert.All(Arrange(), c => Assert.Equal(UiOverlayLayer.Popup, UiHost.LayerOf(c)));
+    }
+
     [Fact]
     public void The_buttons_ask_for_what_they_say()
     {
