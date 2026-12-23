@@ -5,17 +5,19 @@ using RustAndRum.Ledger;
 namespace RustAndRum.Bar;
 
 /// <summary>
-/// The ledger's requests on their way to the simulation. <see cref="Cats"/> and <see cref="OpenDive"/> are the F10 menu's, for testing.
+/// The ledger's requests on their way to the simulation. The last three orders are the F10 menu's, for testing.
 /// </summary>
 sealed record BarCommand(BarOrder Order, string Upgrade = "") : SimCommand;
 
 enum BarOrder
 {
     Buy,
+    House,
     Rush,
     EmptyTill,
     Cats,
     OpenDive,
+    Renown,
 }
 
 /// <summary>
@@ -46,6 +48,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log) : ITickSystem, I
             case BarOrder.Buy:
                 answer = _bar.Start(command.Upgrade, ref cats, now);
                 break;
+            case BarOrder.House:
+                answer = _bar.StartHouse(ref cats, now);
+                break;
             case BarOrder.Rush:
                 string work = _bar.Work;
                 answer = _bar.Rush(ref cats, now);
@@ -58,6 +63,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log) : ITickSystem, I
                 break;
             case BarOrder.Cats:
                 cats += 100_000;
+                answer = BarAnswer.Done;
+                break;
+            case BarOrder.Renown:
+                _bar.Give(BarState.HouseRenown);
                 answer = BarAnswer.Done;
                 break;
             case BarOrder.OpenDive:

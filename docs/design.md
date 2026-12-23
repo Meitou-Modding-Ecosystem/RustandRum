@@ -1,8 +1,8 @@
 # Rust and Rum: design
 
-Built so far: the bar's books (prices, building work, renown, the till, saving) and the ledger's pages for the Dive, counter, seating and
-outside. Not yet: the building, its owner and its customers. Every number is a first guess, and the design changes as it is tested. What makes it worth playing: spending cats
-and watching your bar, and who sits in it, change.
+Built so far: the bar's books (prices, building work, renown, the till, saving) and all of the ledger's pages (the Dive, counter, seating,
+outside, the House and your own room). Not yet: the building, its owner and its customers. Every number is a first guess, and the design changes
+as it is tested. What makes it worth playing: spending cats and watching your bar, and who sits in it, change.
 
 ## What you do
 
@@ -25,6 +25,7 @@ and watching your bar, and who sits in it, change.
   (3,000) or booths (6,000), lamp posts (3,000) or a canopy (8,000). Pay again to change your mind: the new one takes the old one's place.
 - **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating and outside are done, red leather and
   brass for the House.
+- **The House** goes on sale at 30 renown. The bar shuts for the two days it takes.
 - **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
 - **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first,
   and another barkeep can be hired.
@@ -38,9 +39,10 @@ and watching your bar, and who sits in it, change.
 | When | Upgrades |
 | --- | --- |
 | From the start, 500 to 1,500 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar |
-| Some renown, 1,500 to 8,000 cats | a rug, a stove, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
-| With the House, 4,000 to 15,000 cats | ceiling fans, display boards for your weapons, streetlights, a top shelf, seats upstairs, a hiring board |
-| With the House, your own room | the room itself (a bed and a chest), then more beds, a safe and storage, furnishings |
+| Some renown, 1,500 to 8,000 cats | a rug, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
+| With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
+| With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), shelves (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
+| Once hires are built | a hiring board |
 
 ## Other mods
 

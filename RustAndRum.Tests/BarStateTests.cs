@@ -230,4 +230,33 @@ public sealed class BarStateTests
         Assert.True(bar.Tidy);
         Assert.All(Upgrades.Slots, slot => Assert.Equal(2, Upgrades.For(slot).Count()));
     }
+
+    [Fact]
+    public void The_houses_upgrades_wait_for_it_and_the_rooms_for_the_room()
+    {
+        var bar = KnownDive();
+        long cats = 1_000_000;
+        Assert.All(Upgrades.House.Concat(Upgrades.OwnRoom), u => Assert.Equal(BarAnswer.NotNow, bar.CanStart(u.Id, cats)));
+        double now = 24 * 40;
+        bar.Advance(now);
+        Assert.Equal(BarAnswer.Done, bar.CanStartHouse(cats));
+        Assert.Equal(BarAnswer.TooDear, bar.CanStartHouse(74_999));
+        bar.StartHouse(ref cats, now);
+        Assert.Equal((BarAnswer.Busy, BarAnswer.NotNow), (bar.CanStartHouse(cats), bar.CanStart(Upgrades.Fans, cats)));
+        bar.Rush(ref cats, now);
+        Assert.Equal(1_000_000 - 2 * 75_000, cats);
+
+        int renown = bar.Renown;
+        Assert.All(Upgrades.OwnRoom.Skip(1), u => Assert.Equal(BarAnswer.NeedsAnother, bar.CanStart(u.Id, cats)));
+        foreach (var u in Upgrades.OwnRoom.Concat(Upgrades.House))
+        {
+            Assert.Equal(BarAnswer.Done, bar.Start(u.Id, ref cats, now));
+            bar.Rush(ref cats, now);
+        }
+
+        // The room is nobody else's business; the first page's barrels and the top shelf fill the till.
+        Assert.Equal((renown + 2 * Upgrades.House.Count, 460), (bar.Renown, bar.Takings));
+        Assert.All(Upgrades.House.Concat(Upgrades.OwnRoom), u => Assert.InRange(u.Price, 4_000, 15_000));
+        Assert.Equal(Upgrades.Listed.Count + Upgrades.Choices.Count, Upgrades.Listed.Concat(Upgrades.Choices).Select(u => u.Id).Distinct().Count());
+    }
 }

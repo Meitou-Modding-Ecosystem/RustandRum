@@ -70,6 +70,26 @@ public sealed class BarSystemTests
     }
 
     [Fact]
+    public void The_house_is_bought_shuts_the_bar_for_two_days_and_opens()
+    {
+        var rig = new Rig();
+        rig.Order(BarOrder.OpenDive);
+        rig.Order(BarOrder.Cats);
+        rig.Order(BarOrder.House);
+        Assert.Equal((false, 100_000L), (rig.Bar.Books.Working, rig.World.Player.Money));
+
+        rig.Order(BarOrder.Renown);
+        rig.Order(BarOrder.House);
+        Assert.Equal((true, 25_000L), (rig.Ledger.View!.Raising, rig.World.Player.Money));
+        rig.Pass(47);
+        Assert.Equal((BarStage.Dive, 0), (rig.Ledger.View.Stage, rig.Ledger.View.Till));
+        rig.Pass(1.1);
+        Assert.Equal((BarStage.House, "leather"), (rig.Ledger.View.Stage, rig.Ledger.View.Book));
+        rig.Order(BarOrder.Buy, Upgrades.Room);
+        Assert.Equal(20_000, rig.World.Player.Money);
+    }
+
+    [Fact]
     public void The_till_goes_into_the_purse()
     {
         var rig = new Rig();

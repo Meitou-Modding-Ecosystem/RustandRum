@@ -12,13 +12,13 @@ public sealed record LedgerRow(Upgrade Upgrade, BarAnswer Answer);
 /// What the ledger shows: a copy of the books made by the simulation, so that the interface never reads them while a tick runs.
 /// </summary>
 public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown, int Day, IReadOnlyList<LedgerRow> Rows, IReadOnlyList<LedgerRow> Choices,
-    string Work, double HoursLeft, int RushPrice, bool Tidy)
+    string Work, double HoursLeft, int RushPrice, bool Tidy, BarAnswer House)
 {
     /// <summary>
     /// The books as they stand at game hour <paramref name="now"/>, with <paramref name="cats"/> in the player's purse.
     /// </summary>
     public static LedgerView Of(BarState bar, long cats, double now) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
-        Of(bar, Upgrades.First, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy);
+        Of(bar, Upgrades.Listed, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats));
 
     static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
 
@@ -33,6 +33,32 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public bool PagesOpen => Renown >= BarState.PagesRenown;
 
     /// <summary>
+    /// Whether <paramref name="page"/> can be turned to.
+    /// </summary>
+    public bool CanTurnTo(string page) => page switch
+    {
+        Upgrades.FirstPage => true,
+        Upgrades.HousePage => Stage == BarStage.House || Raising || Renown >= BarState.HouseRenown,
+        Upgrades.RoomPage => Stage == BarStage.House,
+        _ => PagesOpen,
+    };
+
+    /// <summary>
+    /// Whether the House is going up: the bar is shut until it stands.
+    /// </summary>
+    public bool Raising => Work == BarState.RaiseHouse;
+
+    /// <summary>
+    /// The book it is written in, by its folder of pictures: better kept as the bar grows.
+    /// </summary>
+    public string Book => Stage == BarStage.House ? "leather" : Tidy ? "tidy" : "stained";
+
+    /// <summary>
+    /// The upgrades listed on <paramref name="page"/>.
+    /// </summary>
+    public IEnumerable<LedgerRow> On(string page) => Rows.Where(r => r.Upgrade.Page == page);
+
+    /// <summary>
     /// The id of what stands in <paramref name="slot"/>, or "".
     /// </summary>
     public string Chosen(string slot) => Choices.FirstOrDefault(r => r.Upgrade.Slot == slot && r.Answer == BarAnswer.AlreadyDone)?.Upgrade.Id ?? "";
@@ -43,13 +69,16 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public IEnumerable<string> Layers(string next)
     {
         string slot = Upgrades.Find(next)?.Slot ?? "";
-        yield return "bar-shack";
+        // The two floors lie over the shack's ground floor: only what hangs from its ceiling or front is drawn anew.
+        bool house = Stage == BarStage.House || next == BarState.RaiseHouse;
+        string In(string id) => house && (id is Upgrades.Lamps or Upgrades.Sign) ? $"house-{id}" : $"bar-{id}";
+        yield return !house ? "bar-shack" : Stage == BarStage.House ? "house" : "house-next";
         foreach (string id in Rows.Select(r => r.Upgrade.Id))
         {
             // The junk is there until it is cleared; everything else once it is bought. Benches or booths stand where the table did.
-            if (id == next) yield return $"bar-{id}-next";
+            if (id == next) yield return $"{In(id)}-next";
             else if (id == Upgrades.Table && (slot == Upgrades.Seating || Chosen(Upgrades.Seating).Length > 0)) continue;
-            else if (Has(id) != (id == Upgrades.Junk)) yield return $"bar-{id}";
+            else if (Has(id) != (id == Upgrades.Junk)) yield return In(id);
         }
 
         foreach (string s in Upgrades.Slots)
@@ -67,12 +96,12 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public bool Has(string id) => Rows.Any(r => r.Upgrade.Id == id && r.Answer == BarAnswer.AlreadyDone);
 
     /// <summary>
-    /// The row shown as picked: the player's pick while it isn't done, else the first that isn't; null with all done.
+    /// The row of <paramref name="page"/> shown as picked: the player's pick while it isn't done, else the first that isn't; null with all done.
     /// </summary>
-    public LedgerRow? Picked(string pick) =>
-        Rows.FirstOrDefault(r => r.Upgrade.Id == pick && r.Answer != BarAnswer.AlreadyDone) ??
-        Rows.FirstOrDefault(r => r.Upgrade.Id == Work) ??
-        Rows.FirstOrDefault(r => r.Answer != BarAnswer.AlreadyDone);
+    public LedgerRow? Picked(string pick, string page = Upgrades.FirstPage) =>
+        On(page).FirstOrDefault(r => r.Upgrade.Id == pick && r.Answer != BarAnswer.AlreadyDone) ??
+        On(page).FirstOrDefault(r => r.Upgrade.Id == Work) ??
+        On(page).FirstOrDefault(r => r.Answer != BarAnswer.AlreadyDone);
 
     /// <summary>
     /// The line under the list: what the crew is doing, or what the picked upgrade takes or lacks.
@@ -90,13 +119,18 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
             null => "That is everything on this page.",
             { Answer: BarAnswer.AlreadyDone } => "This is the one you have.",
             { Answer: BarAnswer.NeedsAnother } => $"{Upgrades.Find(picked.Upgrade.After)!.Name} first.",
-            { Answer: BarAnswer.TooDear } when picked.Upgrade.Price - Cats == 1 => "You are 1 cat short.",
-            { Answer: BarAnswer.TooDear } => $"You are {Number(picked.Upgrade.Price - Cats)} cats short.",
+            { Answer: BarAnswer.TooDear } => Short(picked.Upgrade.Price),
             { Upgrade: { Slot.Length: > 0 } u } when Chosen(u.Slot).Length > 0 => "Ready in half a day. The old one goes.",
-            { Upgrade.Hours: 12 } => $"Ready in half a day. Adds {picked.Upgrade.Renown} renown.",
-            _ => $"Ready in {picked.Upgrade.Hours:0} hours. Adds {picked.Upgrade.Renown} renown.",
+            { Upgrade: var u } => $"Ready in {(u.Hours <= 12 ? "half a day" : "a day")}.{(u.Renown > 0 ? $" Adds {u.Renown} renown." : "")}",
         };
     }
+
+    string Short(long price) => price - Cats == 1 ? "You are 1 cat short." : $"You are {Number(price - Cats)} cats short.";
+
+    /// <summary>
+    /// <see cref="Note"/> for the House itself.
+    /// </summary>
+    public string HouseNote => Work.Length > 0 ? Note(null) : House == BarAnswer.TooDear ? Short(BarState.HousePrice) : "Ready in two days.";
 
     /// <summary>
     /// A number as the ledger writes it, whatever the machine's language: its letters are only those of the picture.
@@ -108,7 +142,10 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// </summary>
     public string Ahead => (BarState.PagesRenown - Renown) switch
     {
-        <= 0 when Tidy => "The bar has made a name for itself.",
+        _ when Raising => "The bar is shut until the House is done.",
+        _ when Stage == BarStage.House => "The bar has made a name for itself.",
+        <= 0 when Renown >= BarState.HouseRenown => "The House is yours to build.",
+        <= 0 when Tidy => $"{(BarState.HouseRenown - Renown == 1 ? "One" : BarState.HouseRenown - Renown)} more renown opens the House.",
         <= 0 => "The counter, seating and outside are yours to do up.",
         1 => "One more renown opens the counter, seating and outside.",
         var n => $"{n} more renown opens the counter, seating and outside.",
