@@ -42,7 +42,8 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     readonly List<Guests> _parties = [];
     bool _halenMade, _halenAgain, _halenDead;
     double _next;
-    int _count;
+    int _count, _roadTry, _refusals;
+    Vector3? _road;
     string _said = "";
 
     public bool HalenDead => _halenDead;
@@ -113,7 +114,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     void StepGuests(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
     {
         double now = world.GameHours;
-        var road = BarSite.Out(site, new(BarLayout.Post.X, 0, Road));
+        var road = RoadEnd(world, site, post);
         Seated = 0;
         for (int i = _parties.Count - 1; i >= 0; i--)
         {
@@ -131,7 +132,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             foreach (int slot in slots)
             {
                 if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
-                GoTo(world, slot, road);
+                GoTo(world, slot, road ?? post);
             }
         }
 
@@ -142,13 +143,38 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         bool first = _parties.Count == 0;
         if (room <= 0 || !first && now < _next) return;
 
+        if (!first && road is null) return;
+
         var dice = new Random(_count * 7919 + 17);
-        int number = _count++, count = Math.Min(room, 1 + dice.Next(Party));
-        if (!Send(world, bar, BarRecords.GuestSquad, GuestTag + number, first ? post : road, 0, first ? 40 : 200, count)) return;
+        int number = _count, count = Math.Min(room, 1 + dice.Next(Party));
+        if (!Send(world, bar, BarRecords.GuestSquad, GuestTag + number, first ? post : road!.Value, 0, first ? 40 : 80, count)) return;
+
+        _count++;
 
         _parties.Add(new(number, count, now + 5 + dice.NextDouble() * 6));
         _next = now + (first ? 0.5 : Wait(books) * (0.6 + dice.NextDouble() * 0.8));
         log($"guests {number}: {count}, until hour {_parties[^1].Until:0.0}");
+    }
+
+    /// <summary>
+    /// Where guests come from and go to: a spot <see cref="Road"/> out that has a way to the door, straight ahead of it if it can be. One is tried a
+    /// look, as each asks for a path. Null until one is found.
+    /// </summary>
+    Vector3? RoadEnd(World world, BuildSite site, Vector3 post)
+    {
+        if (_road is { } known && world.Walkability.IsWalkable(known.X, known.Z)) return known;
+
+        // 0, 10, -10, 20, -20 ... degrees off straight ahead, up to 100 either way.
+        int step = _roadTry++ % 21;
+        float turn = (step + 1) / 2 * (step % 2 == 0 ? -1 : 1) * MathF.PI / 18;
+        var at = BarSite.Out(site, new(MathF.Sin(turn) * Road, 0, MathF.Cos(turn) * Road));
+        _road = null;
+        if (!world.Walkability.IsWalkable(at.X, at.Z)) return null;
+
+        at.Y = world.Walkability.GroundHeight(at.X, at.Z);
+        var path = world.Walkability.FindPath(post, at);
+        if (path.Found && Flat(path.Points[^1], at) < 60) _road = at;
+        return _road;
     }
 
     /// <summary>
@@ -182,11 +208,13 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     {
         if (Find(world, tag) is not null) return true;
 
-        int id = population.SpawnPlatoon(world, data.FactionIndex(BarRecords.Drifters), template, bar.HubIndex, new(at.X, at.Z), from, to,
+        // The game tries the same few spots each time it is asked, so after a refusal it is asked for a wider ring.
+        int id = population.SpawnPlatoon(world, data.FactionIndex(BarRecords.Drifters), template, bar.HubIndex, new(at.X, at.Z), from, to + 10 * (_refusals % 20),
             new SpawnOptions(IgnoreCaps: true) { MaxMembers = most });
-        if (id < 0 || world.Platoons.Find(id) is not { } platoon) { Once($"{tag}: the game would not make them"); return false; }
+        if (id < 0 || world.Platoons.Find(id) is not { } platoon) { _refusals++; Once($"{tag}: no open ground for them, looking further out"); return false; }
 
         platoon.ModTag = tag;
+        _refusals = 0;
         return true;
     }
 
