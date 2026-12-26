@@ -131,12 +131,14 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             if (away && population.DespawnPlatoon(world, squad.Id)) { _parties.RemoveAt(i); continue; }
             foreach (int slot in slots)
             {
+                if (!Free(world, slot)) continue;
                 if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
                 GoTo(world, slot, road ?? post);
             }
         }
 
-        if (!bar.Ready || !bar.PlayerNear(world, Watched)) return;
+        // Behind a locked door the bar is shut: they would only stand about in the wild.
+        if (!bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
 
         int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count);
         // Nobody in: it has been open a while without anyone to see it, so the first ones are at the door already.
@@ -189,6 +191,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         foreach (int slot in slots)
         {
             if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) { Seated++; continue; }
+            if (!Free(world, slot)) continue;
 
             // Not the same seats every evening.
             int from = (slot * 31 + _count) % Math.Max(1, seats.Count);
@@ -237,6 +240,11 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// </summary>
     internal static bool Lives(World world, int slot) => world.Characters.Next[slot].Alive && world.Characters.Cold(slot)?.Medical is not { Dead: true };
 
+    /// <summary>
+    /// Whether they can be told where to go: any order would break off a fight or a flight, and one out cold or carried goes nowhere.
+    /// </summary>
+    static bool Free(World world, int slot) => world.Characters.Cold(slot) is { InCombat: false, Fleeing: false } cold && CharacterFacts.Conscious(cold);
+
     static List<int> Loaded(World world, Platoon squad)
     {
         var slots = new List<int>();
@@ -252,6 +260,8 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
 
     static void GoTo(World world, int slot, Vector3 at)
     {
+        if (!Free(world, slot)) return;
+
         ref readonly var hot = ref world.Characters.Next[slot];
         if (Flat(hot.Position, at) < 25 && MathF.Abs(hot.Position.Y - at.Y) < 30 || hot.Task == (byte)CharacterTask.GoTo) return;
         TaskStart.Walk(world, slot, at, 0, TaskType.TravelToTargetPackage, TaskSource.Goal);
