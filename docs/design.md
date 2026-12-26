@@ -1,13 +1,13 @@
 # Rust and Rum: design
 
-Built so far: the bar's books (prices, building work, renown, the till, saving) and all of the ledger's pages (the Dive, counter, seating,
-outside, the House and your own room). Not yet: the building, its owner and its customers. Every number is a first guess, and the design changes
-as it is tested. What makes it worth playing: spending cats and watching your bar, and who sits in it, change.
+Built so far: the bar itself outside The Hub, Halen, the ledger with everything it sells, and the customers. Nobody has played it yet. Not yet: people to
+hire, bars in other places, arm wrestling and multiplayer. Every number is a first guess, and the design changes as it is tested. What makes it
+worth playing: spending cats and watching your bar, and who sits in it, change.
 
 ## What you do
 
 1. Find a wrecked bar just outside The Hub, with its owner standing by it, and buy it for 2,500 cats.
-2. Open the ledger, pay 10,000 and wait a day while a crew works. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
+2. Select the building, pay 10,000 and wait a day while a crew works. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
    a lamp.
 3. Buy upgrades from the ledger, a piece at a time, and pick how the place looks. The bar earns a little, which you collect by hand.
 4. As the bar makes a name for itself, pay 75,000 and wait two days for the **House**: two floors, more seats and more to buy.
@@ -28,8 +28,9 @@ as it is tested. What makes it worth playing: spending cats and watching your ba
 - **The House** goes on sale at 30 renown. The bar shuts for the two days it takes.
 - **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
 - **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first,
-  and another barkeep can be hired.
-- **Customers** come in, sit for a while and leave. Losing one costs nothing.
+  and the bar then pours for itself.
+- **Customers** walk up from the road in ones, twos and threes, sit for 5 to 11 hours and leave: up to 3 at once in the first Dive, 11 in a full House.
+  Losing one costs nothing. They only turn up while someone of yours is within about 500 m.
 - **Hires** come one at a time and leave after a few days. Most are craftsmen, some are fighters.
 - **Your own room** is upstairs in the House: beds your squad can sleep in, with a few ledger upgrades of its own.
 - In-game text is in a British voice. Characters who say nothing in vanilla say nothing here.
@@ -41,7 +42,7 @@ as it is tested. What makes it worth playing: spending cats and watching your ba
 | From the start, 500 to 1,500 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar |
 | Some renown, 1,500 to 8,000 cats | a rug, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
 | With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
-| With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), shelves (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
+| With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), cabinets (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
 | Once hires are built | a hiring board |
 
 ## Other mods
@@ -58,8 +59,9 @@ Hunters). Each needs a clear spot, a check of the place's lore, and a look that 
 
 ## To test first
 
-- Customers finding their seats, and getting up again, for days and across a save.
-- Furniture when the Dive becomes the House.
+Checked by tests in small made-up worlds: customers sitting, leaving and coming back for days and across a save, the swap from Dive to House, moved or
+lost pieces put back, and a save with the mod taken out (the bar, its pieces and its people go, and nothing else changes). Still to see in the game itself:
+
 - The spot: level ground, clear of other places, and quiet enough.
+- Where each piece stands, how it looks, and whether everyone gets through the door and up the stairs.
 - Sleeping in, and storing things in, furniture the ledger placed.
-- A save with the mod taken out. Nothing is promised until this is known.

@@ -1,8 +1,8 @@
 {
   "id": "rustandrum.mod",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 2,
-  "gameVersion": ">=0.24.5",
+  "gameVersion": ">=0.45.0",
   "assemblies": [
     "RustAndRum.dll"
   ],

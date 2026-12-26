@@ -496,6 +496,8 @@ meitou.user.json
 *.mod
 *.base
 *.mesh
+# The bar's own models, copied from Building Variety (public domain).
+!RustAndRum/items/buildings/*.mesh
 *.skeleton
 *.material
 *.hkt

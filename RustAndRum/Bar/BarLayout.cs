@@ -1,0 +1,188 @@
+using System.Numerics;
+
+namespace RustAndRum.Bar;
+
+/// <summary>
+/// What a piece's height is measured from.
+/// </summary>
+enum Rests
+{
+    /// <summary>
+    /// The building's floor.
+    /// </summary>
+    Floor,
+
+    /// <summary>
+    /// The outside of the building's front wall.
+    /// </summary>
+    Wall,
+
+    /// <summary>
+    /// The ground outside.
+    /// </summary>
+    Ground,
+}
+
+/// <summary>
+/// A piece of the bar in its building's own measure: x to the right and z to the front as seen from inside facing out, 10 to the metre.
+/// </summary>
+/// <param name="Key">Its place in the bar, kept in saves: one piece stands at a key, and another record at the same key takes its place.</param>
+/// <param name="Record">The record it is.</param>
+/// <param name="X">Its place to the right.</param>
+/// <param name="Z">Its place to the front.</param>
+/// <param name="Yaw">Its turn in degrees.</param>
+/// <param name="Floor">The floor it stands on.</param>
+/// <param name="Lift">Its height over what it rests on.</param>
+/// <param name="On">What it rests on.</param>
+/// <param name="Seat">Whether a guest may sit on it.</param>
+sealed record Piece(string Key, string Record, float X, float Z, float Yaw = 0, int Floor = 0, float Lift = 0, Rests On = Rests.Floor, bool Seat = false);
+
+/// <summary>
+/// Where everything in the bar stands, for the Dive and for the House. Measured from the models: the floors stand at 6 and 56. The Dive is 104 x 88
+/// inside with the door in the front wall at x -24. The House is 108 x 96 below, its door at x -30 and its stairs along the back from x -36 to 22,
+/// and 148 x 104 above, the roof's stairs along the front from x -1 to 50.
+/// </summary>
+static class BarLayout
+{
+    public static readonly float[] FloorAt = [6, 56];
+
+    /// <summary>
+    /// Out in front of the door, clear of the steps: where Halen waits while the bar is shut.
+    /// </summary>
+    public static readonly Vector3 Post = new(-24, 0, 150);
+
+    /// <summary>
+    /// Behind the counter.
+    /// </summary>
+    public static Vector3 Barkeep(bool house) => house ? new(47, FloorAt[0], -6) : new(20, FloorAt[0], -29);
+
+    /// <summary>
+    /// The pieces the bar should have now.
+    /// </summary>
+    public static IReadOnlyList<Piece> Of(bool house, IReadOnlySet<string> done)
+    {
+        var pieces = new List<Piece>();
+        if (house) House(pieces, done);
+        else Dive(pieces, done);
+        Outside(pieces, done);
+        return pieces;
+    }
+
+    static string Counter(IReadOnlySet<string> done) => done.Contains(Upgrades.Polished) ? BarRecords.PolishedCounter
+        : done.Contains(Upgrades.Scrap) ? BarRecords.ScrapCounter : BarRecords.PlankCounter;
+
+    /// <summary>
+    /// The counter at <paramref name="x"/>, <paramref name="z"/>, each kind moved so that its middle is there.
+    /// </summary>
+    static Piece CounterAt(IReadOnlySet<string> done, float x, float z, float yaw)
+    {
+        string record = Counter(done);
+        var (middle, lift) = record == BarRecords.PlankCounter ? (8.8f, 4.9f) : record == BarRecords.ScrapCounter ? (-1.3f, 0f) : (0f, 0f);
+        float turn = yaw * MathF.PI / 180;
+        return new("counter", record, x - middle * MathF.Cos(turn), z + middle * MathF.Sin(turn), yaw, Lift: lift);
+    }
+
+    static void Dive(List<Piece> to, IReadOnlySet<string> done)
+    {
+        to.Add(CounterAt(done, 18, -18, 180));
+        to.AddRange([
+            new("shelf", BarRecords.Shelf, 20, -40, 90),
+            new("stool-1", BarRecords.Stool, 8, -5, Seat: true), new("stool-2", BarRecords.Stool, 20, -5, Seat: true), new("stool-3", BarRecords.Stool, 32, -5, Seat: true),
+            new("lamp", BarRecords.CeilingLamp, 0, 8, Lift: 42),
+        ]);
+
+        if (!done.Contains(Upgrades.Junk))
+            to.AddRange([
+                new("junk-1", BarRecords.BrokenBarrel, -40, -32, 20), new("junk-2", BarRecords.BrokenChest, -24, -34, 75), new("junk-3", BarRecords.BrokenCrate, 38, 30, 130),
+                new("junk-4", BarRecords.BrokenBarrel, 21, 35, 250),
+            ]);
+        if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 30, 22, Lift: -10), new("gas-2", BarRecords.GasLamp, -18, -16, Lift: -10)]);
+        if (done.Contains(Upgrades.Sign)) to.Add(DoorSign(-24, 52));
+        if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 45, -30, 90), new("barrel-small", BarRecords.SmallBarrel, -4, -39)]);
+
+        if (done.Contains(Upgrades.Benches))
+            to.AddRange([
+                new("table", BarRecords.LongTable, 28, 24), new("seat-1", BarRecords.Bench, 28, 14, 0, Seat: true), new("seat-2", BarRecords.Bench, 28, 35, 180, Seat: true),
+                new("table-2", BarRecords.LongTable, -36, -16, 90), new("seat-3", BarRecords.Bench, -47, -16, 90, Seat: true), new("seat-4", BarRecords.Bench, -26, -16, 270, Seat: true),
+            ]);
+        else if (done.Contains(Upgrades.Booths))
+            to.AddRange([
+                new("table", BarRecords.SmallTable, 44, 14, 0), new("seat-1", BarRecords.Box, 40, 5, 0, Seat: true), new("wall-1", BarRecords.Partition, 37, 30),
+                new("table-2", BarRecords.SmallTable, -42, -22, 0), new("seat-2", BarRecords.Box, -42, -32, 0, Seat: true), new("wall-2", BarRecords.Partition, -38, -8),
+                new("seat-3", BarRecords.Box, 46, 22, 180, Seat: true),
+            ]);
+        else if (done.Contains(Upgrades.Table))
+            to.AddRange([
+                new("table", BarRecords.RoundTable, 28, 24), new("seat-1", BarRecords.Stool, 12, 24, 90, Seat: true), new("seat-2", BarRecords.Stool, 44, 24, 270, Seat: true),
+            ]);
+    }
+
+    static void House(List<Piece> to, IReadOnlySet<string> done)
+    {
+        to.Add(CounterAt(done, 34, -6, 90));
+        to.AddRange([
+            new("shelf", BarRecords.Shelf, 50, -6, 180),
+            new("stool-1", BarRecords.Stool, 21, -16, 90, Seat: true), new("stool-2", BarRecords.Stool, 21, -5, 90, Seat: true), new("stool-3", BarRecords.Stool, 21, 6, 90, Seat: true),
+            new("lamp", BarRecords.CeilingLamp, 20, 8, Lift: 44), new("lamp-2", BarRecords.CeilingLamp, -18, -6, Lift: 44),
+        ]);
+        if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 38, 36, Lift: -8), new("gas-2", BarRecords.GasLamp, -46, -20, Lift: -8)]);
+        if (done.Contains(Upgrades.Sign)) to.Add(DoorSign(-30, 57));
+        if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 40, -40), new("barrel-small", BarRecords.SmallBarrel, 49, -27)]);
+
+        if (done.Contains(Upgrades.Benches))
+            to.AddRange([
+                new("table", BarRecords.LongTable, 30, 34), new("seat-1", BarRecords.Bench, 30, 24, 0, Seat: true), new("seat-2", BarRecords.Bench, 30, 45, 180, Seat: true),
+                new("table-2", BarRecords.LongTable, -39, -8, 90), new("seat-3", BarRecords.Bench, -50, -8, 90, Seat: true), new("seat-4", BarRecords.Bench, -28, -8, 270, Seat: true),
+                new("table-3", BarRecords.LongTable, -8, 10), new("seat-5", BarRecords.Bench, -8, 0, 0, Seat: true), new("seat-6", BarRecords.Bench, -8, 21, 180, Seat: true),
+            ]);
+        else if (done.Contains(Upgrades.Booths))
+            to.AddRange([
+                new("table", BarRecords.SmallTable, 44, 34, 0), new("seat-1", BarRecords.Box, 44, 25, 0, Seat: true), new("seat-3", BarRecords.Box, 44, 43, 180, Seat: true),
+                new("wall-1", BarRecords.Partition, 28, 34, 90),
+                new("table-2", BarRecords.SmallTable, -46, -10, 0), new("seat-2", BarRecords.Box, -46, -20, 0, Seat: true), new("wall-2", BarRecords.Partition, -39, 4),
+            ]);
+        else
+            // A house has a table to begin with, whatever the Dive had.
+            to.AddRange([
+                new("table", BarRecords.RoundTable, 32, 34), new("seat-1", BarRecords.Stool, 16, 34, 90, Seat: true), new("seat-2", BarRecords.Stool, 48, 34, 270, Seat: true),
+                new("table-2", BarRecords.RoundTable, -40, -12), new("seat-3", BarRecords.Stool, -40, -28, 0, Seat: true), new("seat-4", BarRecords.Stool, -40, 4, 180, Seat: true),
+            ]);
+
+        if (done.Contains(Upgrades.Fans)) to.AddRange([new("fan-1", BarRecords.Fan, 0, 26, Lift: 44), new("fan-2", BarRecords.Fan, 54, 0, Floor: 1, Lift: 38)]);
+        if (done.Contains(Upgrades.Stove)) to.Add(new("stove", BarRecords.Stove, 0, 42, 180));
+        if (done.Contains(Upgrades.Boards)) to.AddRange([new("board-1", BarRecords.WeaponBoard, -49, 30, 90), new("board-2", BarRecords.WeaponBoard, 68, 20, 270, 1)]);
+        if (done.Contains(Upgrades.TopShelf)) to.Add(new("top-shelf", BarRecords.TopShelf, 50, 22, 180));
+        if (done.Contains(Upgrades.Upstairs))
+            to.AddRange([
+                new("up-table", BarRecords.RoundTable, 54, -26, Floor: 1), new("up-seat-1", BarRecords.Stool, 38, -26, 90, 1, Seat: true), new("up-seat-2", BarRecords.Stool, 70, -26, 270, 1, Seat: true),
+                new("up-lamp", BarRecords.CeilingLamp, 40, -10, Floor: 1, Lift: 38),
+            ]);
+
+        // The player's own room, at the left end upstairs behind two lengths of wall.
+        if (done.Contains(Upgrades.Room))
+            to.AddRange([
+                new("room-wall-1", BarRecords.Partition, -42, -36, 90, 1), new("room-wall-2", BarRecords.Partition, -42, 36, 90, 1),
+                new("room-bed-1", BarRecords.Bed, -60, -40, Floor: 1), new("room-chest", BarRecords.Chest, -67, 8, 90, 1),
+            ]);
+        if (done.Contains(Upgrades.Beds)) to.Add(new("room-bed-2", BarRecords.Bed, -60, 42, Floor: 1));
+        if (done.Contains(Upgrades.Storage)) to.AddRange([new("room-cabinet-1", BarRecords.Cabinet, -69, -10, 90, 1), new("room-cabinet-2", BarRecords.Cabinet, -69, -22, 90, 1)]);
+        if (done.Contains(Upgrades.Safe)) to.Add(new("room-safe", BarRecords.Safe, -69, 24, 90, 1));
+        if (done.Contains(Upgrades.Furnishings)) to.AddRange([new("room-rug", BarRecords.Rug, -54, 0, Floor: 1), new("room-lamp", BarRecords.CeilingLamp, -56, 0, Floor: 1, Lift: 38), new("room-board", BarRecords.WeaponBoard, -69, 8, 90, 1, Lift: 14)]);
+    }
+
+    /// <summary>
+    /// The sign lies along the wall, so it faces the way out.
+    /// </summary>
+    static Piece DoorSign(float x, float z) => new("sign", BarRecords.Sign, x, z, 270, Lift: 52, On: Rests.Wall);
+
+    static void Outside(List<Piece> to, IReadOnlySet<string> done)
+    {
+        if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -62, 118, On: Rests.Ground), new("post-2", BarRecords.LampPost, 14, 118, On: Rests.Ground)]);
+        if (done.Contains(Upgrades.Canopy))
+            to.AddRange([
+                new("canopy", BarRecords.CanopyRoof, 215, 40, On: Rests.Ground),
+                new("canopy-table", BarRecords.LongTable, 190, 40, On: Rests.Ground), new("canopy-seat-1", BarRecords.Bench, 190, 30, 0, On: Rests.Ground, Seat: true),
+                new("canopy-seat-2", BarRecords.Bench, 190, 51, 180, On: Rests.Ground, Seat: true), new("canopy-barrel", BarRecords.Barrel, 240, 20, On: Rests.Ground),
+            ]);
+    }
+}

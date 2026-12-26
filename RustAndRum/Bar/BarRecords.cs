@@ -1,0 +1,301 @@
+using System.Numerics;
+using Meitou.Data.Fcs;
+using Meitou.Modding;
+
+namespace RustAndRum.Bar;
+
+/// <summary>
+/// The mod's records, made while the game's data loads. The ids are kept in saves: never changed once players have the mod.
+/// Everything the bar places is a record of its own, so that a save without the mod keeps none of it.
+/// </summary>
+static class BarRecords
+{
+    public const string Dive = "1-RustAndRum.mod", House = "2-RustAndRum.mod", CanopyRoof = "3-RustAndRum.mod";
+    public const string Halen = "10-RustAndRum.mod", HalenSquad = "11-RustAndRum.mod", StandAbout = "12-RustAndRum.mod";
+    public const string Guest = "13-RustAndRum.mod", GuestSquad = "14-RustAndRum.mod";
+
+    // The furniture: copies of the game's own, 100 to 199.
+    public const string PlankCounter = "100-RustAndRum.mod", ScrapCounter = "101-RustAndRum.mod", PolishedCounter = "102-RustAndRum.mod",
+        Shelf = "103-RustAndRum.mod", Stool = "104-RustAndRum.mod", RoundTable = "105-RustAndRum.mod", SmallTable = "106-RustAndRum.mod",
+        LongTable = "107-RustAndRum.mod", Bench = "108-RustAndRum.mod", Box = "109-RustAndRum.mod", Partition = "110-RustAndRum.mod",
+        Barrel = "111-RustAndRum.mod", SmallBarrel = "112-RustAndRum.mod", BarrelRack = "113-RustAndRum.mod", BrokenBarrel = "114-RustAndRum.mod",
+        BrokenChest = "115-RustAndRum.mod", BrokenCrate = "116-RustAndRum.mod", CeilingLamp = "117-RustAndRum.mod", GasLamp = "118-RustAndRum.mod",
+        Fan = "119-RustAndRum.mod", LampPost = "120-RustAndRum.mod", Sign = "121-RustAndRum.mod", Stove = "122-RustAndRum.mod",
+        WeaponBoard = "123-RustAndRum.mod", TopShelf = "124-RustAndRum.mod", Bed = "125-RustAndRum.mod", Chest = "126-RustAndRum.mod",
+        Safe = "127-RustAndRum.mod", Cabinet = "128-RustAndRum.mod", Rug = "129-RustAndRum.mod";
+
+    /// <summary>
+    /// The faction Halen and the guests are of: nobody is at war with it.
+    /// </summary>
+    public const string Drifters = "51707-rebirth.mod";
+
+    /// <summary>
+    /// The dialogue codes (README "Numbers"): whether the bar is for sale, and selling it.
+    /// </summary>
+    public const int ForSale = 5600, Sold = 5600;
+
+    const string Metal = "20-RustAndRum.mod", Talk = "200-RustAndRum.mod";
+    const string Models = @".\mods\RustAndRum\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
+
+    public static void Edit(ModDataContext data)
+    {
+        // The game's own texture, from the player's copy of the game.
+        var metal = data.Add(Metal, FcsRecordType.MaterialSpec, "Rust and Rum metal");
+        metal.Ints["material type"] = 0;
+        (metal.Floats["specular mult"], metal.Floats["tile X"], metal.Floats["tile Y"], metal.Floats["scaffolding tex scale"]) = (1, 1, 1, 4);
+        (metal.Filenames["texture map"], metal.Filenames["normal map"]) = (Texture + "DIF_HI.dds", Texture + "NML_HI.dds");
+
+        Buildings(data);
+        Furniture(data);
+        People(data);
+        Dialogue(data);
+    }
+
+    #region Buildings
+
+    static void Buildings(ModDataContext data)
+    {
+        var dive = Building(data, Dive, "Rust and Rum", 5, 92, 3, 45);
+        Ref(dive, "parts", (Part(data, 30, "dive_base", below: -35), 0, 100, 0), (Part(data, 31, "dive_upper", floor: 1, above: true, flat: false), 0, 100, 0));
+        Ref(dive, "interior", (Part(data, 32, "dive_int_floor"), 0, 0, 0), (Part(data, 33, "dive_int_walls", solid: false), 0, 0, 0));
+        Ref(dive, "interior mask", (Part(data, 34, "dive_mask", mask: true), 0, 0, 0));
+        Ref(dive, "doors", (Door(data, 35, 36, "dive_door"), 0, 0, 0));
+
+        var house = Building(data, House, "Rust and Rum", 15, 150, 3, 45);
+        Ref(house, "parts", (Part(data, 40, "house_base", below: -35), 0, 100, 0), (Part(data, 41, "house_mid", floor: 1, above: true), 0, 100, 0),
+            (Part(data, 42, "house_roof", floor: 2, above: true), 0, 100, 0));
+        Ref(house, "interior", (Part(data, 43, "house_int_f0_floor"), 0, 0, 0), (Part(data, 44, "house_int_f0_walls", solid: false), 0, 0, 0),
+            (Part(data, 45, "house_stairs_0", stairs: true), 0, 0, 0), (Part(data, 46, "house_int_f1_floor", floor: 1), 0, 0, 0),
+            (Part(data, 47, "house_int_f1_walls", floor: 1), 0, 0, 0), (Part(data, 48, "house_stairs_1", floor: 1, stairs: true), 0, 0, 0));
+        Ref(house, "interior mask", (Part(data, 49, "house_mask", mask: true), 0, 0, 0));
+        Ref(house, "doors", (Door(data, 50, 51, "house_door"), 0, 0, 0));
+
+        var canopy = Building(data, CanopyRoof, "Canopy", 6, 110, 2, 35);
+        Ref(canopy, "parts", (Part(data, 60, "canopy_base", below: -20, solid: false), 0, 100, 0), (Part(data, 61, "canopy_frame", above: true), 0, 100, 0),
+            (Part(data, 62, "canopy_roof", above: true, flat: false), 0, 100, 0));
+    }
+
+    /// <summary>
+    /// One of Building Variety's metal buildings. It costs no materials (the ledger takes cats) and founds no town, so it may stand near The Hub.
+    /// </summary>
+    static FcsRecord Building(ModDataContext data, string id, string name, int work, float height, int pathMode, float tolerance)
+    {
+        var r = data.Add(id, FcsRecordType.Building, name);
+        r.Bools["creates player town"] = false;
+        (r.Ints["build materials"], r.Ints["path mode"], r.Ints["desirability"]) = (work, pathMode, 40);
+        (r.Ints["exterior material"], r.Ints["interior material"], r.Ints["interior ambience"], r.Ints["select sound"]) = (4, 4, 1, 6);
+        (r.Ints["door type"], r.Ints["door axis"], r.Ints["node type"], r.Ints["max operators"]) = (1, 2, 1, -1);
+        (r.Floats["building height"], r.Floats["vertical position tolerance"], r.Floats["max slope"]) = (height, tolerance, 25);
+        (r.Floats["scale"], r.Floats["build speed mult"], r.Floats["output rate"], r.Floats["stackable bonus mult"]) = (1, 1, 1, 1);
+        (r.Floats["hardness"], r.Floats["interior integrity"], r.Floats["door move dist"], r.Floats["door move speed"]) = (30, 70, 40, 1);
+        r.Strings["building category"] = "BUILDINGS";
+        return r;
+    }
+
+    static string Part(ModDataContext data, int number, string model, int floor = 0, float? below = null, bool above = false, bool flat = true,
+        bool solid = true, bool stairs = false, bool door = false, bool mask = false)
+    {
+        string id = $"{number}-RustAndRum.mod";
+        var r = data.Add(id, FcsRecordType.BuildingPart, "Rust and Rum " + model);
+        (r.Bools["affects footprint"], r.Bools["above ground"], r.Bools["is unwalkable roof"]) = (below is not null, above, !flat);
+        (r.Bools["is stairs"], r.Bools["is door"]) = (stairs, door);
+        (r.Ints["building floor"], r.Ints["ground type"], r.Ints["material match chance"], r.Ints["rotation axis"]) = (floor, 0, 100, 1);
+        (r.Floats["density"], r.Floats["footprint vertical"]) = (1, below ?? 0);
+        (r.Filenames["phs or mesh"], r.Filenames["xml collision"]) = (Models + model + ".mesh", mask ? Models + model + "_trigger.xml" : solid ? Models + model + "_col.xml" : "");
+        if (!mask) Ref(r, "material", (Metal, 0, 0, 0));
+        return id;
+    }
+
+    static string Door(ModDataContext data, int number, int part, string model)
+    {
+        string id = $"{number}-RustAndRum.mod";
+        var r = Building(data, id, "Rust and Rum door", 10, 100, 2, 20);
+        (r.Ints["door axis"], r.Ints["power output"], r.Ints["interior ambience"], r.Ints["desirability"]) = (0, -1, 0, 0);
+        (r.Floats["door move dist"], r.Floats["interior integrity"], r.Floats["max slope"]) = (26, 100, 45);
+        r.Strings["building category"] = "DOORS";
+        Ref(r, "parts", (Part(data, part, model, above: true, door: true), 0, 100, 0));
+        return id;
+    }
+
+    #endregion
+
+    #region Furniture
+
+    static void Furniture(ModDataContext data)
+    {
+        Copy(data, "892-gamedata.base", PlankCounter, "Plank counter");
+        Copy(data, "668-gamedata.base", ScrapCounter, "Scrap counter");
+        Copy(data, "3469-otto.mod", PolishedCounter, "Bar counter");
+        Copy(data, "3470-otto.mod", Shelf, "Bar shelf");
+        Copy(data, "3468-otto.mod", Stool, "Stool");
+        Copy(data, "52213-Newwworld.mod", RoundTable, "Table");
+        Copy(data, "3471-otto.mod", SmallTable, "Small table");
+        Copy(data, "3472-otto.mod", LongTable, "Table");
+        Copy(data, "3461-otto.mod", Bench, "Bench");
+        Copy(data, "16858-nodes_otto1.mod", Box, "Seat");
+        Copy(data, "5431-new_furniture_otto.mod", Partition, "Booth wall");
+        Copy(data, "5351-furniture_otto.mod", Barrel, "Barrel");
+        Copy(data, "5355-furniture_otto.mod", SmallBarrel, "Small barrel");
+        Copy(data, "5353-furniture_otto.mod", BarrelRack, "Barrels");
+        Copy(data, "56056-Newwworld.mod", BrokenBarrel, "Broken barrel");
+        Copy(data, "56064-Newwworld.mod", BrokenChest, "Broken chest");
+        Copy(data, "56040-Newwworld.mod", BrokenCrate, "Broken crate");
+        Copy(data, "5418-lights_otto.mod", CeilingLamp, "Lamp");
+        Copy(data, "46979-Newwworld.mod", GasLamp, "Gas lamp");
+        Copy(data, "45551-changes_otto.mod", Fan, "Ceiling fan");
+        Copy(data, "5348-lights_otto.mod", LampPost, "Lamp post");
+        Copy(data, "46996-Newwworld.mod", Sign, "Bar sign");
+        Copy(data, "1944-gamedata.base", Stove, "Stove");
+        Copy(data, "5356-furniture_otto.mod", WeaponBoard, "Weapon board", holds: true);
+        Copy(data, "5360-furniture_otto.mod", TopShelf, "Top shelf");
+        Copy(data, "3460-otto.mod", Bed, "Bed");
+        Copy(data, "3466-otto.mod", Chest, "Chest", holds: true);
+        Copy(data, "3464-otto.mod", Safe, "Safe", holds: true);
+        Copy(data, "50606-Newwworld.mod", Rug, "Rug");
+
+        // The game has no cabinet for just anything: the weapon cabinet's shape with the chest's insides.
+        if (Copy(data, "3466-otto.mod", Cabinet, "Cabinet", holds: true) is { } cabinet && data.Data.Find("3462-otto.mod")?.ToFcsRecord() is { } shape)
+        {
+            cabinet.References["parts"] = shape.References["parts"];
+            (cabinet.Ints["storage size width"], cabinet.Ints["storage size height"]) = (14, 20);
+        }
+    }
+
+    /// <summary>
+    /// The game's record <paramref name="from"/> as one of the bar's: it founds no town, costs no materials and needs no generator. Only what
+    /// <paramref name="holds"/> things for the player has an inventory, so nothing is lost when the ledger swaps the rest. Null when the game's record is gone.
+    /// </summary>
+    static FcsRecord? Copy(ModDataContext data, string from, string id, string name, bool holds = false)
+    {
+        if (data.Data.Find(from)?.ToFcsRecord() is not { } copy)
+        {
+            data.LogError($"the game has no {from}: the bar does without its {name}");
+            return null;
+        }
+
+        (copy.StringId, copy.Name, copy.Flags) = (id, name, 0);
+        copy.Bools["creates player town"] = false;
+        copy.Ints["power output"] = 0;
+        copy.References.Remove("construction");
+        copy.References.Remove("upgrades to");
+        if (!holds)
+        {
+            copy.Bools["has inventory"] = false;
+            // A counter or a barrel is there to be looked at: as a shop's or a store's it would ask for a keeper or goods.
+            if (id is PolishedCounter or BarrelRack) copy.References.Remove("functionality");
+        }
+
+        data.Apply(copy);
+        return copy;
+    }
+
+    #endregion
+
+    #region People
+
+    static void People(ModDataContext data)
+    {
+        // Nothing to do but look after each other: the mod says where they stand and sit.
+        var stand = data.Add(StandAbout, FcsRecordType.AiPackage, "Rust and Rum: stand about");
+        (stand.Ints["signal func"], stand.Ints["unloaded func"]) = (0, 4);
+        foreach (string goals in (string[])["Leader AI Goals", "Squad AI Goals"])
+            Ref(stand, goals, ("2825-gamedata.base", 0, 24, 0), ("62008-rebirth.mod", 0, 24, 0));
+
+        var halen = data.Add(Halen, FcsRecordType.Character, "Halen");
+        (halen.Bools["named"], halen.Bools["unique"]) = (true, true);
+        (halen.Ints["NPC class"], halen.Ints["armour grade"], halen.Ints["money max"], halen.Ints["stats randomise"], halen.Ints["female chance"]) = (9, 1, 200, 5, 0);
+        halen.Floats["faction importance"] = 0.05f;
+        Ref(halen, "stats", ("107-gamedata.quack", 0, 100, 0));
+        Ref(halen, "faction", (Drifters, 0, 0, 0));
+        Ref(halen, "race", ("17-gamedata.quack", 100, 0, 0));
+        Ref(halen, "clothing", ("551-gamedata.base", 1, 100, 0), ("2163-gamedata.base", 1, 100, 0), ("557-gamedata.base", 1, 100, 0));
+        Ref(halen, "dialogue", (Talk, 0, 0, 0));
+        Squad(data, HalenSquad, "Halen", Halen, 0);
+
+        // The game's own drifter, voice and all.
+        if (data.Data.Find("2205-gamedata.base")?.ToFcsRecord() is { } guest)
+        {
+            (guest.StringId, guest.Name, guest.Flags) = (Guest, "Drifter", 0);
+            guest.Ints["bounty chance"] = 0;
+            foreach (string kept in (string[])["shopping", "backpack", "crossbows"]) guest.References.Remove(kept);
+            guest.References.Remove("faction");
+            Ref(guest, "faction", (Drifters, 0, 0, 0));
+            data.Apply(guest);
+        }
+        else data.LogError("the game has no 2205-gamedata.base: the bar gets no guests");
+        Squad(data, GuestSquad, "Rust and Rum guests", Guest, 2);
+    }
+
+    static void Squad(ModDataContext data, string id, string name, string who, int more)
+    {
+        var r = data.Add(id, FcsRecordType.SquadTemplate, name);
+        r.Ints["force speed"] = 3;
+        Ref(r, "leader", (who, 1, 0, 0));
+        if (more > 0) Ref(r, "squad", (who, more, 0, 0));
+        Ref(r, "AI packages", (StandAbout, 0, 0, 0));
+        Ref(r, "faction", (Drifters, 0, 100, 0));
+    }
+
+    #endregion
+
+    #region Halen's words
+
+    /// <summary>
+    /// The game's own money condition, and how it compares.
+    /// </summary>
+    const int Money = 2, Less = 1, AtLeast = 2;
+
+    static void Dialogue(ModDataContext data)
+    {
+        int next = 201;
+        string Id() => $"{next++}-RustAndRum.mod";
+
+        // Conditions: code, value, compare by.
+        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, bool sells, params string[] then)
+        {
+            var r = data.Add(Id(), FcsRecordType.DialogueLine, "DIALOGUE_LINE");
+            Always(r);
+            r.Ints["speaker"] = player ? 1 : 0;
+            r.Strings["text0"] = text;
+            foreach (var (code, value, by) in conditions)
+            {
+                var a = data.Add(Id(), FcsRecordType.DialogAction, "DIALOG_ACTION");
+                (a.Ints["condition name"], a.Ints["compare by"], a.Ints["who"], a.Ints["tag"]) = (code, by, 1, -1);
+                Ref(r, "conditions", (a.StringId, value, 0, 0));
+            }
+            if (sells)
+            {
+                var a = data.Add(Id(), FcsRecordType.DialogAction, "DIALOG_ACTION");
+                a.Ints["action name"] = Sold;
+                Ref(r, "effects", (a.StringId, 1, 0, 0));
+            }
+            Ref(r, "lines", [.. then.Select(t => (t, 100, 0, 0))]);
+            return r.StringId;
+        }
+
+        var talk = data.Add(Talk, FcsRecordType.Dialogue, "Halen talk");
+        talk.Bools["monologue"] = true;
+        Always(talk);
+
+        string yes = Line(true, "Twenty-five hundred. Done.", [(Money, BarState.WreckPrice, AtLeast)], false,
+            Line(false, "Then she's yours, God help you. Mind the third step. There isn't one.", [], true));
+        string poor = Line(true, "I haven't got that kind of money.", [(Money, BarState.WreckPrice, Less)], false,
+            Line(false, "No. Well. I'll be here. So will she.", [], false));
+        string no = Line(true, "Not today.", [], false);
+        string offer = Line(false, "Built it myself, back when the Hub had folk enough for two bars. Knees are gone, roof's gone, and I'm not far behind. " +
+            "Give me twenty-five hundred and it's yours. I'll even pour, if you'll have me.", [(ForSale, 1, 0)], false, yes, poor, no);
+        string after = Line(false, "She's yours now. I only pour.", [(ForSale, 0, 0)], false);
+        Ref(talk, "lines", (offer, 100, 0, 0), (after, 100, 0, 0));
+    }
+
+    static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);
+
+    #endregion
+
+    static void Ref(FcsRecord r, string list, params (string Target, int A, int B, int C)[] refs)
+    {
+        if (refs.Length == 0) return;
+        if (!r.References.TryGetValue(list, out var to)) r.References[list] = to = [];
+        foreach (var (target, a, b, c) in refs) to.Add(new FcsReference(target, a, b, c));
+    }
+}

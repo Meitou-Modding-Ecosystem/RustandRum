@@ -53,6 +53,11 @@ public static class Upgrades
     ];
 
     /// <summary>
+    /// Everything the ledger sells.
+    /// </summary>
+    public static IEnumerable<Upgrade> All => [.. First, .. Choices, .. House, .. OwnRoom];
+
+    /// <summary>
     /// The slots, in the order of their pages.
     /// </summary>
     public static IReadOnlyList<string> Slots { get; } = [Counter, Seating, Outside];
@@ -87,9 +92,9 @@ public static class Upgrades
     /// </summary>
     public static IReadOnlyList<Upgrade> OwnRoom { get; } =
     [
-        new(Room, "A room of your own", "A bed, a chest and a door that shuts", 5000, Hours: 24, Renown: 0, Page: RoomPage),
+        new(Room, "A room of your own", "A bed, a chest and a wall to keep them behind", 5000, Hours: 24, Renown: 0, Page: RoomPage),
         new(Beds, "Another bed", "So the squad can stop drawing lots", 4000, After: Room, Renown: 0, Page: RoomPage),
-        new(Storage, "Shelves", "Somewhere to put it all", 4000, After: Room, Renown: 0, Page: RoomPage),
+        new(Storage, "Cabinets", "Somewhere to put it all", 4000, After: Room, Renown: 0, Page: RoomPage),
         new(Safe, "A safe", "For what you would rather not lose", 8000, After: Room, Renown: 0, Page: RoomPage),
         new(Furnishings, "Furnishings", "A rug, a lamp and something for the wall", 10000, After: Room, Renown: 0, Page: RoomPage),
     ];

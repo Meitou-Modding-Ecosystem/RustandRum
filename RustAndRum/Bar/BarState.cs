@@ -260,6 +260,16 @@ public sealed class BarState
         if (!Working) return BarAnswer.NotNow;
         if (!Pay(ref cats, RushPrice)) return BarAnswer.TooDear;
 
+        return FinishNow(now);
+    }
+
+    /// <summary>
+    /// Finishes the work at once for nothing: for the F10 menu.
+    /// </summary>
+    internal BarAnswer FinishNow(double now)
+    {
+        if (!Working) return BarAnswer.NotNow;
+
         WorkUntil = Math.Min(WorkUntil, now);
         Advance(now);
         return BarAnswer.Done;

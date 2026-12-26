@@ -1,7 +1,7 @@
 # Rust and Rum
 
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod for Kenshi: buy a wrecked bar outside The Hub and build it
-up. In early development: the ledger works, opened from the F10 menu, but the bar isn't in the world yet. Needs no other mod. GPL-3.0-or-later.
+up. In early development: the bar, its ledger and its customers are in, and nobody has played it yet. Needs no other mod. GPL-3.0-or-later.
 
 - What the mod will be, and what is still open: [docs/design.md](docs/design.md).
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
@@ -19,10 +19,15 @@ up. In early development: the ledger works, opened from the F10 menu, but the ba
 Task types (`AddGoalType`, `AddJobType`) and dialogue codes (`AddDialogueCondition`, `AddDialogueEffect`) are shared by every loaded mod, and the
 game refuses a mod that claims one already taken. Each mod claims numbers only inside its own block of 100
 ([mod number blocks](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md)) and lists them here; `NumbersTests` checks
-the list against the block. The mod has no block yet and claims none.
+the list against the block.
+
+Block 5600-5699 (not registered yet).
 
 | Number | Pool | Use |
 | --- | --- | --- |
+| 5600 | Task type (no `AddGoalType`: the bar starts it itself) | A guest sits on one of the bar's seats |
+| 5600 | Dialogue condition | The bar is still for sale |
+| 5600 | Dialogue effect | Halen sells the bar |
 
 ## Layout
 
@@ -31,6 +36,8 @@ the list against the block. The mod has no block yet and claims none.
   ([keep clones current](docs/local-development.md#keep-clones-current)).
 - `RustAndRum/`: the mod's project, `meitou.json` and `changes.json` (the What's new list, newest first). `RustAndRum.Tests/`: its tests (synthetic worlds, no game install needed).
   `RustAndRum/items/ledger/`: the ledger's pictures, drawn by `tools/LedgerArt/draw.js`; change them there, not by hand.
+  `RustAndRum/items/buildings/`: the bar's three buildings, copied from Building Variety. The rest of the bar's records are made in code
+  (`Bar/BarRecords.cs`) from the game's own furniture when the game loads its data, so no game file is copied.
   `RustAndRum.Data/` (optional): a generator that writes `RustAndRum.mod` from the installed game. `RustAndRum/Structures/` (optional): `.glb` models
   imported as buildable structures on deploy ([docs/structures.md](docs/structures.md)).
 - `meitou.lock.json`: the framework releases the mods build against
@@ -50,6 +57,7 @@ the list against the block. The mod has no block yet and claims none.
 ## Credits
 
 The ledger's letters are drawn from IM Fell English (Igino Marini) and Nothing You Could Do (Kimberly Geswein), both under the SIL Open Font License.
+The Dive, the House and the canopy are models from Jame's Building Variety, which its author put in the public domain.
 
 ## Branches
 
