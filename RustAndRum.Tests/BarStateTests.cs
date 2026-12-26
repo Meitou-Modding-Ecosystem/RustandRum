@@ -41,6 +41,48 @@ public sealed class BarStateTests
     }
 
     [Fact]
+    public void Without_a_barkeep_the_till_takes_half_until_one_is_hired()
+    {
+        var bar = Dive();
+        long cats = 1_499;
+        Assert.Equal(BarAnswer.NotNow, bar.Hire(ref cats, 24));
+        bar.LoseKeeper();
+        bar.Advance(48);
+        Assert.Equal(50, bar.Till);
+        Assert.Equal(BarAnswer.TooDear, bar.Hire(ref cats, 48));
+        cats = 3_000;
+        Assert.Equal(BarAnswer.Done, bar.Hire(ref cats, 50));
+        Assert.Equal(BarAnswer.Busy, bar.Hire(ref cats, 50));
+        Assert.Equal(1_500, cats);
+
+        // Saved on the way, and come while nobody looked: the day at 72 is a half one, the one at 96 is whole.
+        using var saved = new MemoryStream();
+        bar.Write(saved);
+        saved.Position = 0;
+        bar = BarState.Read(saved);
+        Assert.Equal([BarState.NewKeeper], bar.Advance(96));
+        Assert.Equal((200, 1, true), (bar.Till, bar.Keepers, bar.Pouring));
+        bar.LoseKeeper();
+        Assert.Equal(BarAnswer.Done, bar.Hire(ref cats, 97));
+        bar.Advance(121);
+        Assert.Equal(2, bar.Keepers);
+    }
+
+    /// <summary>
+    /// The first version's books had no barkeep in them: Halen is there.
+    /// </summary>
+    [Fact]
+    public void Books_saved_before_there_were_barkeeps_still_open()
+    {
+        using var saved = new MemoryStream();
+        Dive().Write(saved);
+        byte[] old = saved.ToArray()[..^13];
+        old[0] = 1;
+        var bar = BarState.Read(new MemoryStream(old));
+        Assert.Equal((BarStage.Dive, true, 0, -1.0), (bar.Stage, bar.Pouring, bar.Keepers, bar.KeeperAt));
+    }
+
+    [Fact]
     public void An_upgrade_is_paid_once_takes_half_a_day_and_adds_renown()
     {
         var bar = Dive();

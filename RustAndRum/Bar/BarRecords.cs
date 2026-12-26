@@ -13,6 +13,7 @@ static class BarRecords
     public const string Dive = "1-RustAndRum.mod", House = "2-RustAndRum.mod", CanopyRoof = "3-RustAndRum.mod";
     public const string Halen = "10-RustAndRum.mod", HalenSquad = "11-RustAndRum.mod", StandAbout = "12-RustAndRum.mod";
     public const string Guest = "13-RustAndRum.mod", GuestSquad = "14-RustAndRum.mod";
+    public const string Keeper = "15-RustAndRum.mod", KeeperSquad = "16-RustAndRum.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
     public const string PlankCounter = "100-RustAndRum.mod", ScrapCounter = "101-RustAndRum.mod", PolishedCounter = "102-RustAndRum.mod",
@@ -25,7 +26,7 @@ static class BarRecords
         Safe = "127-RustAndRum.mod", Cabinet = "128-RustAndRum.mod", Rug = "129-RustAndRum.mod";
 
     /// <summary>
-    /// The faction Halen and the guests are of: nobody is at war with it.
+    /// The faction the barkeeps and the guests are of: nobody is at war with it.
     /// </summary>
     public const string Drifters = "51707-rebirth.mod";
 
@@ -34,7 +35,7 @@ static class BarRecords
     /// </summary>
     public const int ForSale = 5600, Sold = 5600;
 
-    const string Metal = "20-RustAndRum.mod", Talk = "200-RustAndRum.mod";
+    const string Metal = "20-RustAndRum.mod", Talk = "200-RustAndRum.mod", KeeperTalk = "190-RustAndRum.mod";
     const string Models = @".\mods\RustAndRum\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
 
     public static void Edit(ModDataContext data)
@@ -201,16 +202,25 @@ static class BarRecords
         foreach (string goals in (string[])["Leader AI Goals", "Squad AI Goals"])
             Ref(stand, goals, ("2825-gamedata.base", 0, 24, 0), ("62008-rebirth.mod", 0, 24, 0));
 
-        var halen = data.Add(Halen, FcsRecordType.Character, "Halen");
+        FcsRecord Barkeep(string id, string name, string talk, int women, params (string, int, int, int)[] races)
+        {
+            var r = data.Add(id, FcsRecordType.Character, name);
+            (r.Ints["NPC class"], r.Ints["armour grade"], r.Ints["money max"], r.Ints["stats randomise"], r.Ints["female chance"]) = (9, 1, 200, 5, women);
+            r.Floats["faction importance"] = 0.05f;
+            Ref(r, "stats", ("107-gamedata.quack", 0, 100, 0));
+            Ref(r, "faction", (Drifters, 0, 0, 0));
+            Ref(r, "race", races);
+            Ref(r, "clothing", ("551-gamedata.base", 1, 100, 0), ("2163-gamedata.base", 1, 100, 0), ("557-gamedata.base", 1, 100, 0));
+            Ref(r, "dialogue", (talk, 0, 0, 0));
+            return r;
+        }
+
+        var halen = Barkeep(Halen, "Halen", Talk, 0, ("17-gamedata.quack", 100, 0, 0));
         (halen.Bools["named"], halen.Bools["unique"]) = (true, true);
-        (halen.Ints["NPC class"], halen.Ints["armour grade"], halen.Ints["money max"], halen.Ints["stats randomise"], halen.Ints["female chance"]) = (9, 1, 200, 5, 0);
-        halen.Floats["faction importance"] = 0.05f;
-        Ref(halen, "stats", ("107-gamedata.quack", 0, 100, 0));
-        Ref(halen, "faction", (Drifters, 0, 0, 0));
-        Ref(halen, "race", ("17-gamedata.quack", 100, 0, 0));
-        Ref(halen, "clothing", ("551-gamedata.base", 1, 100, 0), ("2163-gamedata.base", 1, 100, 0), ("557-gamedata.base", 1, 100, 0));
-        Ref(halen, "dialogue", (Talk, 0, 0, 0));
         Squad(data, HalenSquad, "Halen", Halen, 0);
+        // Whoever is hired after him: a Greenlander or a Scorchlander, named by the mod.
+        Barkeep(Keeper, "Barkeep", KeeperTalk, 50, ("17-gamedata.quack", 60, 0, 0), ("18019-gamedata.base", 40, 0, 0));
+        Squad(data, KeeperSquad, "Rust and Rum barkeep", Keeper, 0);
 
         // The game's own drifter, voice and all.
         if (data.Data.Find("2205-gamedata.base")?.ToFcsRecord() is { } guest)
@@ -238,7 +248,7 @@ static class BarRecords
 
     #endregion
 
-    #region Halen's words
+    #region The barkeeps' words
 
     /// <summary>
     /// The game's own money condition, and how it compares.
@@ -251,10 +261,11 @@ static class BarRecords
         string Id() => $"{next++}-RustAndRum.mod";
 
         // Conditions: code, value, compare by.
-        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, bool sells, params string[] then)
+        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, bool sells, float chance = 100, params string[] then)
         {
             var r = data.Add(Id(), FcsRecordType.DialogueLine, "DIALOGUE_LINE");
             Always(r);
+            r.Floats["chance temporary"] = chance;
             r.Ints["speaker"] = player ? 1 : 0;
             r.Strings["text0"] = text;
             foreach (var (code, value, by) in conditions)
@@ -277,15 +288,24 @@ static class BarRecords
         talk.Bools["monologue"] = true;
         Always(talk);
 
-        string yes = Line(true, "Twenty-five hundred. Done.", [(Money, BarState.WreckPrice, AtLeast)], false,
+        string yes = Line(true, "Twenty-five hundred. Done.", [(Money, BarState.WreckPrice, AtLeast)], false, 100,
             Line(false, "Then she's yours, God help you. Mind the third step. There isn't one.", [], true));
-        string poor = Line(true, "I haven't got that kind of money.", [(Money, BarState.WreckPrice, Less)], false,
+        string poor = Line(true, "I haven't got that kind of money.", [(Money, BarState.WreckPrice, Less)], false, 100,
             Line(false, "No. Well. I'll be here. So will she.", [], false));
         string no = Line(true, "Not today.", [], false);
         string offer = Line(false, "Built it myself, back when the Hub had folk enough for two bars. Knees are gone, roof's gone, and I'm not far behind. " +
-            "Give me twenty-five hundred and it's yours. I'll even pour, if you'll have me.", [(ForSale, 1, 0)], false, yes, poor, no);
+            "Give me twenty-five hundred and it's yours. I'll even pour, if you'll have me.", [(ForSale, 1, 0)], false, 100, yes, poor, no);
         string after = Line(false, "She's yours now. I only pour.", [(ForSale, 0, 0)], false);
         Ref(talk, "lines", (offer, 100, 0, 0), (after, 100, 0, 0));
+
+        // The first line that passes its chance is said.
+        var hired = data.Add(KeeperTalk, FcsRecordType.Dialogue, "Barkeep talk");
+        hired.Bools["monologue"] = true;
+        Always(hired);
+        Ref(hired, "lines",
+            (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], false, chance: 35), 100, 0, 0),
+            (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], false, chance: 50), 100, 0, 0),
+            (Line(false, "I pour, they drink, nobody asks. Suits me.", [], false), 100, 0, 0));
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);

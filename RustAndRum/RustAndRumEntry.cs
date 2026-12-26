@@ -75,6 +75,7 @@ public sealed class RustAndRumEntry : IMod, IModDataPhase
             LedgerAsk.Buy => BarOrder.Buy,
             LedgerAsk.House => BarOrder.House,
             LedgerAsk.Rush => BarOrder.Rush,
+            LedgerAsk.Hire => BarOrder.Hire,
             _ => BarOrder.EmptyTill,
         }, upgrade);
         context.AddDebugCommand("Rust and Rum: open the ledger", _ =>

@@ -64,7 +64,6 @@ function shack() {
   const front = [326, 348, 370, 392, 414, 436].map(x => `M${x} 271V312`).join('');
   return `<path d="M22 78V312H480V146" fill="none"/><path d="M4 52L498 124V136L4 64z"/><path d="${roof}M30 96v60M30 176v30M472 160v60M472 240v40" stroke-width="1.2"/>
     <path d="M400 224h70M400 190h70"/>${[410, 424, 446, 460].map(x => bottle(x, 224)).join('')}${bottle(416, 190)}${bottle(440, 190, 24)}
-    <path d="M341 262v-18q2 -14 22 -16q21 2 23 16v18z"/><path d="M352 214q0 -13 11 -13t11 13q0 13 -11 13t-11 -13zM354 218q2 14 9 16q8 -2 9 -16"/>
     <path d="M40 312V206h54V312M84 260h5"/><path d="M46 222h42M46 240h42M46 280h42" stroke-width="1"/>`;
 }
 const stools = [318, 364, 410].map(x => stool(x, 312)).join('');
@@ -72,6 +71,8 @@ const front = [326, 348, 370, 392, 414, 436].map(x => `M${x} 271V312`).join('');
 const post = (x, y, h) => `<path d="M${x} ${y}V${y - h}M${x} ${y - h}h14v6M${x - 8} ${y}h16"/><path d="M${x + 8} ${y - h + 6}h12l3 13h-18z"/><path d="M${x + 14} ${y - h + 25}v8M${x + 3} ${y - h + 23}l-6 7M${x + 25} ${y - h + 23}l6 7" stroke-width="1.3"/>`;
 // Everything but the ground is drawn a little smaller and to the left: the space at its right is the outside.
 const layers = {
+  // Behind the counter, which is drawn over it.
+  keeper: `<path d="M341 262v-18q2 -14 22 -16q21 2 23 16v18z"/><path d="M352 214q0 -13 11 -13t11 13q0 13 -11 13t-11 -13zM354 218q2 14 9 16q8 -2 9 -16"/>`,
   counter: `<path d="M304 271V312H460V271z"/><path d="${front}" stroke-width="1.2"/><path d="M296 262h172v9H296z"/>${stools}`,
   'counter-scrap': `<path d="M306 270V312H458V270z"/><path d="M306 280l44 -4v36M368 274l40 6v32M408 282l50 -5M314 288l26 18M424 288v20M436 288v20M448 288v20" stroke-width="1.2"/><path d="M294 260l82 -3l94 4v9l-94 -4l-82 4z"/>${stools}`,
   'counter-polished': `<path d="M304 271V312H460V271z"/><path d="M314 278h36v27h-36zM362 278h36v27h-36zM410 278h40v27h-40z" stroke-width="1.3"/><path d="M294 257h176v6H294zM300 263h164v8H300zM300 307h164v5H300z"/><path d="M446 257v-16h9v16M450 241v-8h10v5"/>${stools}`,
@@ -90,7 +91,6 @@ const window4 = (x, y, w, h) => `<path d="M${x} ${y}h${w}v${h}h-${w}zM${x + w / 
 const house = `<path d="M22 60V312H480V60" fill="none"/><path d="M8 48H494V60H8z"/><path d="M8 48V34M494 48V34M8 40H494M66 48V40M124 48V40M182 48V40M240 48V40M298 48V40M356 48V40M414 48V40" stroke-width="1.3"/>
   <path d="M22 162H480V170H22z"/><path d="M30 78v50M30 190v40M472 78v50M472 190v60M36 166v4M96 166v4M156 166v4M216 166v4M276 166v4M336 166v4M396 166v4M456 166v4" stroke-width="1.2"/>
   <path d="M400 236h70M400 212h70"/>${[410, 424, 446, 460].map(x => bottle(x, 236, 18)).join('')}${[416, 440].map(x => bottle(x, 212, 18)).join('')}
-  <path d="M341 262v-18q2 -14 22 -16q21 2 23 16v18z"/><path d="M352 214q0 -13 11 -13t11 13q0 13 -11 13t-11 -13zM354 218q2 14 9 16q8 -2 9 -16"/>
   <path d="M40 312V206h54V312M84 260h5"/><path d="M46 222h42M46 240h42M46 280h42" stroke-width="1"/><path d="M99 312V162M111 312V162M99 298h12M99 280h12M99 262h12M99 244h12M99 226h12M99 208h12M99 190h12" stroke-width="1.4"/>`;
 const bed = (x, y) => `<path d="M${x} ${y}V${y - 36}M${x + 64} ${y}V${y - 24}M${x} ${y - 9}h64v-9h-64z"/><path d="M${x + 3} ${y - 18}q2 -8 10 -8h6q5 1 5 8M${x + 24} ${y - 18}q18 -9 40 0"/>`;
 const fan = (x, y, v) => `<path d="M${x} ${y}v${v}M${x - 5} ${y + v}h10v7h-10z"/><path d="M${x - 5} ${y + v + 2}l-26 -3v6l26 1zM${x + 5} ${y + v + 2}l26 -3v6l-26 1z"/>`;

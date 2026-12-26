@@ -18,13 +18,14 @@ sealed record BarCommand(BarOrder Order, string Upgrade = "") : SimCommand;
 enum BarOrder
 {
     /// <summary>
-    /// The wreck, by the note on its door: only once Halen is dead.
+    /// The wreck, by the note on its door: only once Halen is dead or gone.
     /// </summary>
     Wreck,
     Dive,
     Buy,
     House,
     Rush,
+    Hire,
     EmptyTill,
     Cats,
     OpenDive,
@@ -35,7 +36,7 @@ enum BarOrder
 /// <summary>
 /// What the building's panel and the placement rule need of the bar: a copy, so that the interface never reads the bar while a tick runs.
 /// </summary>
-sealed record BarSign(string Site, Vector3 At, bool HalenDead);
+sealed record BarSign(string Site, Vector3 At, bool NoteUp);
 
 /// <summary>
 /// The bar in the running game: keeps its books by the game's clock, takes the player's orders, saves with the game, and has
@@ -45,7 +46,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     PopulationSystem? population = null, ProductionSystem? production = null, Action<SimCommand>? enqueue = null)
     : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto
 {
-    const int PlaceFormat = 1;
+    /// <summary>
+    /// 2 added the barkeeps after Halen.
+    /// </summary>
+    const int PlaceFormat = 2;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(data, population, production, log);
@@ -86,7 +90,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
         foreach (var command in commands)
-            if (command is BarCommand order && (order.Order != BarOrder.Wreck || _people?.HalenDead != false)) Take(world, order);
+            if (command is BarCommand order && (order.Order != BarOrder.Wreck || _people?.NoteUp != false)) Take(world, order);
     }
 
     void Take(World world, BarCommand command)
@@ -114,6 +118,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
                 string work = _bar.Work;
                 answer = _bar.Rush(ref cats, now);
                 if (answer == BarAnswer.Done) Finished(world, work);
+                break;
+            case BarOrder.Hire:
+                answer = _bar.Hire(ref cats, now);
+                if (answer == BarAnswer.Done) world.Post("Word is out. A new barkeep starts tomorrow.");
                 break;
             case BarOrder.EmptyTill:
                 int taken = _bar.EmptyTill();
@@ -180,8 +188,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (_site?.Step(world, _bar) is { } site)
         {
             _people!.Step(world, _site, site, _bar);
-            if (_sign is not { } sign || sign.Site != site.Id || sign.At != site.Position || sign.HalenDead != _people.HalenDead)
-                _sign = new(site.Id, site.Position, _people.HalenDead);
+            if (_sign is not { } sign || sign.Site != site.Id || sign.At != site.Position || sign.NoteUp != _people.NoteUp)
+                _sign = new(site.Id, site.Position, _people.NoteUp);
         }
         else _sign = null;
     }
@@ -192,6 +200,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         {
             BarState.RaiseDive => "The bar is open.",
             BarState.RaiseHouse => "The House is open.",
+            BarState.NewKeeper => "The new barkeep starts today.",
             _ => $"{Upgrades.Find(work)?.Name ?? work}: done.",
         });
         log($"finished {work}; renown {_bar.Renown}, till {_bar.Till}");
@@ -230,8 +239,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (_site is null || r.PeekChar() < 0) return;
 
         int format = r.ReadInt32();
-        if (format != PlaceFormat) throw new InvalidDataException($"The bar was saved by another version of the mod (place format {format}).");
+        if (format is < 1 or > PlaceFormat) throw new InvalidDataException($"The bar was saved by another version of the mod (place format {format}).");
         _site.Read(r);
-        _people!.Read(r);
+        _people!.Read(r, format);
     }
 }

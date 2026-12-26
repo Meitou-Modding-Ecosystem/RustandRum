@@ -12,13 +12,14 @@ public sealed record LedgerRow(Upgrade Upgrade, BarAnswer Answer);
 /// What the ledger shows: a copy of the books made by the simulation, so that the interface never reads them while a tick runs.
 /// </summary>
 public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown, int Day, IReadOnlyList<LedgerRow> Rows, IReadOnlyList<LedgerRow> Choices,
-    string Work, double HoursLeft, int RushPrice, bool Tidy, BarAnswer House)
+    string Work, double HoursLeft, int RushPrice, bool Tidy, BarAnswer House, bool Pouring, BarAnswer Hire)
 {
     /// <summary>
     /// The books as they stand at game hour <paramref name="now"/>, with <paramref name="cats"/> in the player's purse.
     /// </summary>
     public static LedgerView Of(BarState bar, long cats, double now) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
-        Of(bar, Upgrades.Listed, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats));
+        Of(bar, Upgrades.Listed, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats),
+        bar.Pouring, bar.CanHire(cats));
 
     static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
 
@@ -73,6 +74,8 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
         bool house = Stage == BarStage.House || next == BarState.RaiseHouse;
         string In(string id) => house && (id is Upgrades.Lamps or Upgrades.Sign) ? $"house-{id}" : $"bar-{id}";
         yield return !house ? "bar-shack" : Stage == BarStage.House ? "house" : "house-next";
+        if (Pouring) yield return "bar-keeper";
+        else if (Hire == BarAnswer.Busy) yield return "bar-keeper-next";
         foreach (string id in Rows.Select(r => r.Upgrade.Id))
         {
             // The junk is there until it is cleared; everything else once it is bought. Benches or booths stand where the table did.
@@ -131,6 +134,11 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <see cref="Note"/> for the House itself.
     /// </summary>
     public string HouseNote => Work.Length > 0 ? Note(null) : House == BarAnswer.TooDear ? Short(BarState.HousePrice) : "Ready in two days.";
+
+    /// <summary>
+    /// The line over the drawing while nobody pours; "" with a barkeep.
+    /// </summary>
+    public string KeeperNote => Pouring ? "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
 
     /// <summary>
     /// A number as the ledger writes it, whatever the machine's language: its letters are only those of the picture.

@@ -66,6 +66,12 @@ public sealed class BarState
     public const double DiveHours = 24, HouseHours = 48;
 
     /// <summary>
+    /// What a new barkeep asks to start, and how long it takes one to come.
+    /// </summary>
+    public const int HirePrice = 1_500;
+    public const double HireHours = 24;
+
+    /// <summary>
     /// The renown the counter, seating and outside pages open at, and the House.
     /// </summary>
     public const int PagesRenown = 8, HouseRenown = 30;
@@ -80,7 +86,15 @@ public sealed class BarState
     /// </summary>
     public const string RaiseDive = "stage:dive", RaiseHouse = "stage:house";
 
-    const int Format = 1;
+    /// <summary>
+    /// What <see cref="Advance"/> calls a new barkeep's first day.
+    /// </summary>
+    public const string NewKeeper = "keeper";
+
+    /// <summary>
+    /// 2 added the barkeep.
+    /// </summary>
+    const int Format = 2;
 
     readonly HashSet<string> _done = new(StringComparer.Ordinal);
 
@@ -113,6 +127,21 @@ public sealed class BarState
     public double NextDay { get; private set; }
 
     /// <summary>
+    /// Whether the bar has a barkeep: Halen, or the one hired after. Without one the till takes half.
+    /// </summary>
+    public bool Pouring { get; private set; } = true;
+
+    /// <summary>
+    /// How many were hired after Halen and came; the last of them is the barkeep.
+    /// </summary>
+    public int Keepers { get; private set; }
+
+    /// <summary>
+    /// The game hour the one hired comes at; negative with nobody on the way.
+    /// </summary>
+    public double KeeperAt { get; private set; } = -1;
+
+    /// <summary>
     /// The ids of the upgrades done.
     /// </summary>
     public IReadOnlySet<string> Done => _done;
@@ -143,7 +172,7 @@ public sealed class BarState
         {
             int stage = Stage switch { BarStage.Dive => 100, BarStage.House => 400, _ => 0 };
             int more = Math.Min(MostTillPercent, _done.Sum(id => Upgrades.Find(id)?.TillPercent ?? 0));
-            return stage + stage * more / 100;
+            return (stage + stage * more / 100) / (Pouring ? 1 : 2);
         }
     }
 
@@ -242,6 +271,33 @@ public sealed class BarState
     }
 
     /// <summary>
+    /// Whether a new barkeep could be hired now with <paramref name="cats"/>, and why not; <see cref="BarAnswer.Busy"/> with one on the way.
+    /// </summary>
+    public BarAnswer CanHire(long cats)
+    {
+        if (Pouring || Stage is not (BarStage.Dive or BarStage.House)) return BarAnswer.NotNow;
+        if (KeeperAt >= 0) return BarAnswer.Busy;
+        return cats < HirePrice ? BarAnswer.TooDear : BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Pays for a new barkeep, who comes in a day.
+    /// </summary>
+    public BarAnswer Hire(ref long cats, double now)
+    {
+        if (CanHire(cats) is var answer && answer != BarAnswer.Done) return answer;
+
+        Pay(ref cats, HirePrice);
+        KeeperAt = now + HireHours;
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// The barkeep is dead or gone for good.
+    /// </summary>
+    public void LoseKeeper() => Pouring = false;
+
+    /// <summary>
     /// What finishing the work at once costs: its full price again; 0 with none going on.
     /// </summary>
     public int RushPrice => Work switch
@@ -306,13 +362,20 @@ public sealed class BarState
         List<string>? finished = null;
         while (true)
         {
-            bool work = Working && WorkUntil <= now, day = OpenedAt >= 0 && NextDay <= now;
-            if (!work && !day) return finished ?? [];
+            double work = Working ? WorkUntil : double.MaxValue, day = OpenedAt >= 0 ? NextDay : double.MaxValue;
+            double keeper = KeeperAt >= 0 ? KeeperAt : double.MaxValue, next = Math.Min(work, Math.Min(day, keeper));
+            if (next > now) return finished ?? [];
 
-            if (work && (!day || WorkUntil <= NextDay))
+            if (work == next)
             {
                 (finished ??= []).Add(Work);
                 Finish(WorkUntil);
+            }
+            else if (keeper == next)
+            {
+                (finished ??= []).Add(NewKeeper);
+                (Pouring, KeeperAt) = (true, -1);
+                Keepers++;
             }
             else CloseDay();
         }
@@ -370,6 +433,9 @@ public sealed class BarState
         w.Write(NextDay);
         w.Write(_done.Count);
         foreach (string id in _done.Order(StringComparer.Ordinal)) w.Write(id);
+        w.Write(Pouring);
+        w.Write(Keepers);
+        w.Write(KeeperAt);
     }
 
     /// <summary>
@@ -379,7 +445,7 @@ public sealed class BarState
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         int format = r.ReadInt32();
-        if (format != Format) throw new InvalidDataException($"The bar was saved by another version of the mod (format {format}).");
+        if (format is < 1 or > Format) throw new InvalidDataException($"The bar was saved by another version of the mod (format {format}).");
 
         var state = new BarState
         {
@@ -394,6 +460,7 @@ public sealed class BarState
         };
         // An id this version doesn't know is kept: it is one a later version sells, and the player paid for it.
         for (int n = r.ReadInt32(); n > 0; n--) state._done.Add(r.ReadString());
+        if (format >= 2) (state.Pouring, state.Keepers, state.KeeperAt) = (r.ReadBoolean(), r.ReadInt32(), r.ReadDouble());
         return state;
     }
 

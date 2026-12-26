@@ -27,8 +27,10 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
   brass for the House.
 - **The House** goes on sale at 30 renown. The bar shuts for the two days it takes.
 - **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
-- **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first,
-  and the bar then pours for itself.
+- **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first
+  or is carried off.
+- **A lost barkeep can be replaced.** With nobody behind the counter the till takes half. The ledger then hires a new one for 1,500 cats, who walks in a
+  day later under a name of their own, and who can be lost and replaced in turn. One who is held or far away for a day counts as lost.
 - **Customers** walk up from the road in ones, twos and threes, sit for 5 to 11 hours and leave: up to 3 at once in the first Dive, 11 in a full House.
   Losing one costs nothing. They only turn up while someone of yours is within about 500 m.
 - **Hires** come one at a time and leave after a few days. Most are craftsmen, some are fighters.

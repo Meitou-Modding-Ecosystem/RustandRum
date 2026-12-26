@@ -129,14 +129,42 @@ public sealed class LedgerTests : IDisposable
         string[] Layers() => [.. Arrange().Select(c => c.Name).Where(n => n.StartsWith("bar-", StringComparison.Ordinal))];
 
         _ledger.View = Books(5_000);
-        Assert.Equal(["bar-shack", "bar-junk-next", "bar-counter"], Layers());
+        Assert.Equal(["bar-shack", "bar-keeper", "bar-junk-next", "bar-counter"], Layers());
         Click("row-" + Upgrades.Lamps);
-        Assert.Equal(["bar-shack", "bar-junk", "bar-lamps-next", "bar-counter"], Layers());
+        Assert.Equal(["bar-shack", "bar-keeper", "bar-junk", "bar-lamps-next", "bar-counter"], Layers());
         _ledger.View = Books(5_000, done: [Upgrades.Junk, Upgrades.Lamps]);
-        Assert.Equal(["bar-shack", "bar-lamps", "bar-table-next", "bar-counter"], Layers());
+        Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table-next", "bar-counter"], Layers());
         _ledger.View = Books(5_000, done: [.. Upgrades.First.Select(u => u.Id)]);
-        Assert.Equal(["bar-shack", "bar-lamps", "bar-table", "bar-sign", "bar-barrels", "bar-counter"], Layers());
+        Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table", "bar-sign", "bar-barrels", "bar-counter"], Layers());
         Assert.DoesNotContain(Arrange(), c => c.Name.StartsWith("button-buy", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Without_a_barkeep_it_offers_to_hire_one()
+    {
+        var bar = new BarState();
+        long free = 1_000_000;
+        bar.Buy(ref free);
+        bar.StartDive(ref free, 0);
+        bar.Advance(24);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "button-hire");
+        bar.LoseKeeper();
+        _ledger.View = LedgerView.Of(bar, 1_499, 30);
+        Assert.False(Assert.Single(Arrange(), c => c.Name == "button-hire").Enabled);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "bar-keeper");
+        _ledger.View = LedgerView.Of(bar, 1_500, 30);
+        Click("button-hire");
+        Assert.Equal([(LedgerAsk.Hire, "")], _asked);
+        CheckPage(1024, 768);
+
+        bar.Hire(ref free, 30);
+        _ledger.View = LedgerView.Of(bar, 1_500, 30);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "button-hire");
+        Assert.Contains(Arrange(), c => c.Name == "bar-keeper-next");
+        CheckPage(1024, 768);
+        bar.Advance(54);
+        _ledger.View = LedgerView.Of(bar, 1_500, 54);
+        Assert.Contains(Arrange(), c => c.Name == "bar-keeper");
     }
 
     [Fact]
@@ -377,6 +405,8 @@ public sealed class LedgerTests : IDisposable
         }
 
         Save("first-day", Books(1_300, 26));
+        Save("no-keeper", Books(14_200, 24 * 6.5, "", Upgrades.Junk) with { Pouring = false, Hire = BarAnswer.Done });
+        Save("keeper-coming", HouseBooks(14_200) with { Pouring = false, Hire = BarAnswer.Busy });
         Save("two-done", Books(14_200, 24 * 6.5, "", Upgrades.Junk, Upgrades.Lamps));
         Save("counter", Books(24_300, 24 * 9, "", AllFirst), Upgrades.Polished, Upgrades.Counter);
         Save("seating", Books(24_300, 24 * 12, "", [.. AllFirst, Upgrades.Scrap]), Upgrades.Booths, Upgrades.Seating);

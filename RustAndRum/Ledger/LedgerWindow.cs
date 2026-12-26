@@ -95,6 +95,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         if (argument == "till") Ask(LedgerAsk.EmptyTill, "");
         else if (argument == "house") Ask(LedgerAsk.House, "");
         else if (argument == "rush") Ask(LedgerAsk.Rush, "");
+        else if (argument == "hire") Ask(LedgerAsk.Hire, "");
         else if (argument.StartsWith("buy:", StringComparison.Ordinal)) Ask(LedgerAsk.Buy, argument[4..]);
     }
 
@@ -170,6 +171,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
         Line(sheet, Left, 206, PageWide, 1);
 
+        if (view.KeeperNote.Length > 0) Text(sheet, view.KeeperNote, Face.Italic, 19, Left, 232, Red);
         foreach (string layer in view.Layers(next)) Picture(sheet, layer, layer + ".png", Left - 6, 236, 514, 330);
 
         if (next == BarState.RaiseHouse) Text(sheet, "In red: the House", Face.Italic, 19, Left, 588, Red);
@@ -183,6 +185,8 @@ public sealed class LedgerWindow(string art) : IUiExtension
                 _ => $"In red: {char.ToLowerInvariant(drawn.Name[0])}{drawn.Name[1..]}",
             }, Face.Italic, 19, Left, 588, Red);
         Button(sheet, "till", "Empty the till", Left, 618, view.Till > 0);
+        if (view.Hire is BarAnswer.Done or BarAnswer.TooDear)
+            Button(sheet, "hire", $"Hire a barkeep, {Cats(BarState.HirePrice)}", Left + PageWide, 618, view.Hire == BarAnswer.Done, fromRight: true);
     }
 
     void ListPage(Sheet sheet, LedgerView view, LedgerRow? picked)
@@ -362,5 +366,6 @@ public enum LedgerAsk
     Buy,
     House,
     Rush,
+    Hire,
     EmptyTill,
 }
