@@ -24,11 +24,20 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
     /// </summary>
     internal const float Clear = 2500;
 
-    const float Nearest = 2650, Furthest = 3800;
+    /// <summary>
+    /// The Hub's walls end 80 m to the east and west of its middle, and 150 m to the north and south.
+    /// </summary>
+    internal const float Nearest = 1700, Furthest = 3400;
+
+    /// <summary>
+    /// How many looks it waits for the last of the ground, about a minute at the game's own speed.
+    /// </summary>
+    const int Patience = 60;
 
     readonly Dictionary<string, string> _pieces = new(StringComparer.Ordinal);
     Vector3 _at;
     float _yaw;
+    int _looks;
     string _said = "";
     bool _asked;
 
@@ -114,11 +123,9 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
         if (!Players(world).Any(p => Flat(p, hub) < 9000)) return null;
 
         bool again = Id.Length > 0;
-        if (!again && !Look(world, hub)) return null;
-
-        if (construction.PlaceSites(world, [new(BarRecords.Dive, _at, Turn(_yaw))], complete: false) is not [{ } site])
+        if ((again ? Put(world, _at, _yaw) : Look(world, hub)) is not { } site)
         {
-            Once($"the bar was refused at {_at:0}");
+            if (again) Once($"the bar was refused at {_at:0}");
             return null;
         }
 
@@ -136,16 +143,19 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
         return $"{MathF.Round(Flat(hub, at) / 100) * 10:0} metres {names[(k + 8) % 8]} of The Hub";
     }
 
+    BuildSite? Put(World world, Vector3 at, float yaw) => construction.PlaceSites(world, [new(BarRecords.Dive, at, Turn(yaw))], complete: false)[0];
+
     /// <summary>
-    /// Finds the flattest open ground round The Hub that is clear of other places, the bar facing The Hub; nearer first among equals. False while
-    /// too little of the ground has loaded, or when none will do.
+    /// Puts the bar on the best open ground round The Hub, facing it: level, about as high as The Hub, clear of other places and where the game lets
+    /// anyone build (not in The Hub's own bounds, nor on a road). Null while too little of the ground has loaded, or when none will do.
     /// </summary>
-    bool Look(World world, Vector3 hub)
+    BuildSite? Look(World world, Vector3 hub)
     {
-        const int around = 48;
+        const int around = 72;
         var walk = world.Walkability;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var spots = new List<(float Radius, float Angle, Vector2 At)>();
-        for (float r = Nearest; r <= Furthest; r += 100)
+        for (float r = Nearest; r <= Furthest; r += 50)
             for (int k = 0; k < around; k++)
             {
                 float a = k * MathF.Tau / around;
@@ -154,48 +164,69 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             }
 
         int waiting = spots.Count(s => walk.AwaitsMesh(s.At.X, s.At.Y));
-        if (waiting > spots.Count / 3) { Once("waiting for the ground round The Hub to load"); return false; }
+        if (waiting > 0 && _looks++ < Patience || waiting > spots.Count / 3) { Once("waiting for the ground round The Hub to load"); return null; }
 
-        (float Score, Vector3 At, float Yaw)? best = null;
+        var found = new List<(float Score, Vector3 At, float Yaw)>();
         foreach (var (r, a, at) in spots)
         {
-            float yaw = a + MathF.PI;
-            if (Ground(walk, at, yaw) is not { } ground) continue;
-
-            float score = ground.High - ground.Low + (r - Nearest) / 200;
-            if (best is null || score < best.Value.Score) best = (score, new(at.X, ground.Floor, at.Y), yaw);
+            // Facing The Hub, or turned a little where the ground asks for it.
+            for (int turn = -2; turn <= 2; turn++)
+            {
+                float yaw = a + MathF.PI + turn * MathF.PI / 6;
+                if (Ground(world, at, yaw) is { } ground)
+                    found.Add((ground.Uneven + (r - Nearest) / 200 + MathF.Abs(ground.Floor - hub.Y) / 5 + Math.Abs(turn), new(at.X, ground.Floor, at.Y), yaw));
+            }
         }
 
-        if (best is not { } found) { Once("no open ground for the bar round The Hub"); return false; }
+        int refused = 0;
+        foreach (var (score, at, yaw) in found.OrderBy(f => f.Score))
+        {
+            if (Put(world, at, yaw) is not { } site) { refused++; continue; }
 
-        (_at, _yaw) = (found.At, found.Yaw);
-        log($"spot {found.At:0}, unevenness {found.Score:0.0}, {waiting} of {spots.Count} not loaded");
-        return true;
+            (_at, _yaw) = (at, yaw);
+            log($"spot {at:0}, yaw {yaw:0.000}, score {score:0.0}, {found.Count} open, {refused} better ones refused, {waiting} of {spots.Count} not loaded, {clock.ElapsedMilliseconds} ms");
+            return site;
+        }
+
+        Once($"no ground for the bar round The Hub: {found.Count} open, all refused");
+        return null;
     }
 
     /// <summary>
-    /// The ground under the bar, its steps and the canopy beside it: its lowest and highest, and the height the building stands at so that no
-    /// earth comes through its floor. Null when some of it is not open ground.
+    /// How uneven the ground is under the bar and its steps, and a little of how uneven it is with the canopy's beside it, and the height the
+    /// building stands at so that no earth comes through its floor. Null when some of it is not open ground,
+    /// is on a road, or falls away further than the legs
+    /// (50 down) and the steps (36 down, 124 out from the middle) reach.
     /// </summary>
-    static (float Low, float High, float Floor)? Ground(IWalkability walk, Vector2 at, float yaw)
+    (float Uneven, float Floor)? Ground(World world, Vector2 at, float yaw)
     {
+        var walk = world.Walkability;
         var turn = Turn(yaw);
-        float low = float.MaxValue, high = float.MinValue, under = float.MinValue;
+        float low = float.MaxValue, high = float.MinValue, barLow = float.MaxValue, barHigh = float.MinValue;
+        float under = float.MinValue, legs = float.MaxValue;
         for (float x = -150; x <= 330; x += 30)
             for (float z = -100; z <= 200; z += 30)
             {
                 var p = Vector3.Transform(new Vector3(x, 0, z), turn);
                 float px = at.X + p.X, pz = at.Y + p.Z;
-                if (walk.AwaitsMesh(px, pz)) return null;
+                if (walk.AwaitsMesh(px, pz) || !walk.IsWalkable(px, pz)) return null;
 
                 float y = walk.TerrainHeight(px, pz);
-                if (!walk.IsWalkable(px, pz) || MathF.Abs(walk.GroundHeight(px, pz) - y) > 8) return null;
+                if (MathF.Abs(walk.GroundHeight(px, pz) - y) > 8) return null;
 
                 (low, high) = (MathF.Min(low, y), MathF.Max(high, y));
-                if (x <= 120 && z <= 80) under = MathF.Max(under, y);
+                if (x <= 120) (barLow, barHigh) = (MathF.Min(barLow, y), MathF.Max(barHigh, y));
+                if (x <= 120 && z <= 80) (under, legs) = (MathF.Max(under, y), MathF.Min(legs, y));
             }
 
-        return (low, high, under - 3);
+        if (data.Roads?.TooCloseToRoad(at, 100) == true) return null;
+
+        float floor = under - 3;
+        var foot = Vector3.Transform(new Vector3(BarLayout.Post.X, 0, 122), turn);
+        float step = walk.TerrainHeight(at.X + foot.X, at.Y + foot.Z) - floor;
+        if (legs < floor - 47 || step is < -33 or > 4) return null;
+
+        return (barHigh - barLow + (high - low) * 0.3f, floor);
     }
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
@@ -306,7 +337,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
                 freed.Add(key);
             }
             else if (PlanOf(world, site, piece) is { } plan && (Vector3.Distance(plan.Position, there.Position) > 3 || !Turned(plan.Rotation, there.Rotation) || there.Parent != plan.Parent))
-                enqueue(new MoveBuilding(id, plan.Position, plan.Rotation, plan.Floor, plan.Parent, plan.Outside) { Tick = 0 });
+                enqueue(Move(id, plan));
         }
 
         // A piece in another's place waits for the next step, when the other is gone.
@@ -314,7 +345,9 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             .Select(p => (p.Key, Plan: PlanOf(world, site, p))).Where(p => p.Plan is not null).ToList();
         if (plans.Count == 0) return;
 
-        var made = construction.PlaceSites(world, [.. plans.Select(p => p.Plan!)], complete: true);
+        // The bar may stand right at The Hub's bounds, and the game refuses anything put down inside them: so all of it is put down where the bar
+        // stands, and moved to its place at once.
+        var made = construction.PlaceSites(world, [.. plans.Select(p => p.Plan! with { Position = site.Position })], complete: true);
         for (int i = 0; i < made.Length; i++)
         {
             if (made[i] is not { } piece) { Once($"{plans[i].Key} was refused"); continue; }
@@ -322,10 +355,13 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             // The ledger's own: not to be taken apart.
             (piece.TownBuilt, piece.InNoTown) = (true, true);
             _pieces[plans[i].Key] = piece.Id;
+            enqueue(Move(piece.Id, plans[i].Plan!));
         }
         world.Buildings.Changed();
-        log($"put in {string.Join(", ", plans.Select(p => p.Key))}");
+        if (made.Any(m => m is not null)) log($"put in {string.Join(", ", plans.Where((_, i) => made[i] is not null).Select(p => p.Key))}");
     }
+
+    static MoveBuilding Move(string id, PlannedBuilding plan) => new(id, plan.Position, plan.Rotation, plan.Floor, plan.Parent, plan.Outside) { Tick = 0 };
 
     static PlannedBuilding? PlanOf(World world, BuildSite site, Piece piece)
     {

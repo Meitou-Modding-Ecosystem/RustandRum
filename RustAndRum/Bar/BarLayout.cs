@@ -182,7 +182,9 @@ static class BarLayout
             to.AddRange([
                 new("canopy", BarRecords.CanopyRoof, 215, 40, On: Rests.Ground),
                 new("canopy-table", BarRecords.LongTable, 190, 40, On: Rests.Ground), new("canopy-seat-1", BarRecords.Bench, 190, 30, 0, On: Rests.Ground, Seat: true),
-                new("canopy-seat-2", BarRecords.Bench, 190, 51, 180, On: Rests.Ground, Seat: true), new("canopy-barrel", BarRecords.Barrel, 240, 20, On: Rests.Ground),
+                new("canopy-seat-2", BarRecords.Bench, 190, 51, 180, On: Rests.Ground, Seat: true), new("canopy-barrel", BarRecords.Barrel, 245, 5, On: Rests.Ground),
+                new("canopy-table-2", BarRecords.LongTable, 240, 50, 90, On: Rests.Ground), new("canopy-seat-3", BarRecords.Bench, 230, 50, 90, On: Rests.Ground, Seat: true),
+                new("canopy-seat-4", BarRecords.Bench, 251, 50, 270, On: Rests.Ground, Seat: true),
             ]);
     }
 }
