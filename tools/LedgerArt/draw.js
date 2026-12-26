@@ -107,7 +107,7 @@ const newLayers = {
   upstairs: table(190, 166) + stool(146, 166) + stool(234, 166),
   room: `<path d="M258 60h6V162h-6z"/>${bed(404, 162)}<path d="M376 144h22v18h-22zM376 150h22M385 149h4v4h-4z"/>`,
   'room-beds': bed(270, 162),
-  'room-storage': `<path d="M272 82h58M272 104h58M276 82v5M326 82v5M276 104v5M326 104v5"/><path d="M278 82v-9h12v9M294 82v-13h7v13M304 82v-10h16v10M280 104v-8h18v8M304 104v-12h8v12M315 104v-9h9v9" stroke-width="1.4"/>`,
+  'room-storage': [272, 303].map(x => `<path d="M${x} 72h26v48h-26zM${x + 13} 76v40M${x - 2} 72h30M${x + 3} 120v5M${x + 23} 120v5"/><path d="M${x + 3} 77h7v17h-7zM${x + 16} 77h7v17h-7zM${x + 3} 98h7v17h-7zM${x + 16} 98h7v17h-7zM${x + 11} 94v5M${x + 15} 94v5" stroke-width="1.2"/>`).join(''),
   'room-safe': '<path d="M344 132h26v30h-26zM348 136h18v22h-18z"/><path d="M357 143a4 4 0 1 0 .1 0M357 143v-3M361 147h3M353 147h-3" stroke-width="1.3"/>',
   'room-furnishings': `<path d="M414 84h44v30h-44z"/><path d="M419 109l10 -14l7 8l6 -5l11 11M445 91a3 3 0 1 0 .1 0" stroke-width="1.3"/><path d="M357 60v16M346 88l5 -12h12l5 12z"/><path d="M340 96l-5 6M374 96l5 6" stroke-width="1.3"/><path d="M338 162h38v5h-38z"/>`,
 };
@@ -134,7 +134,7 @@ const leatherIcons = {
   boards: near('boards', 72, 72, 1), 'top-shelf': `<path d="M4 50h52M8 50v6M52 50v6"/>${bottle(14, 50, 34)}${bottle(30, 50, 42)}${bottle(46, 50, 30)}`,
   upstairs: `<path d="M4 56h12v-10h12v-10h12v-10h12" fill="none"/><path d="M4 40L40 9" stroke-width="1.3"/><g transform="translate(47 26) scale(.6)">${stool(0, 0)}</g>`,
   room: '<path d="M16 56V8h28V56M8 56h44M37 32h3"/><path d="M21 14h18v12H21zM21 34h18v14H21z" stroke-width="1.2"/>',
-  'room-beds': `<g transform="translate(3 50) scale(.84)">${bed(0, 0)}</g>`, 'room-storage': near('room-storage', 270, 63, .92),
+  'room-beds': `<g transform="translate(3 50) scale(.84)">${bed(0, 0)}</g>`, 'room-storage': near('room-storage', 268, 66, .92),
   'room-safe': '<path d="M12 10h36v42H12zM17 15h26v32H17zM16 52v4M44 52v4"/><path d="M30 24a7 7 0 1 0 .1 0M30 24v-4M37 31h4M23 31h-4" stroke-width="1.4"/>',
   'room-furnishings': '<path d="M8 10h44v36H8z"/><path d="M14 40l13 -18l9 10l7 -6l5 14M42 17a3 3 0 1 0 .1 0" stroke-width="1.4"/>',
 };
