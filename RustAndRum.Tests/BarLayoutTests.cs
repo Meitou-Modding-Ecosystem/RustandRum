@@ -35,6 +35,7 @@ public sealed class BarLayoutTests
                 Assert.True(MathF.Abs(p.X) <= x && MathF.Abs(p.Z) <= z, $"{p.Key} is outside the walls");
                 // The House's stairs.
                 Assert.False(house && p.Floor == 0 && p.X is > -36 and < 22 && p.Z < -26, $"{p.Key} is on the stairs");
+                Assert.False(house && p.Floor == 0 && p.X < -26 && p.Z < -20, $"{p.Key} is in the way of the stairs");
             }
         }
     }

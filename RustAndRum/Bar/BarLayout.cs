@@ -117,6 +117,7 @@ static class BarLayout
             ]);
     }
 
+    // The stairs up start in the left back corner: nothing stands left of -26 and behind -20 there, or nobody gets upstairs.
     static void House(List<Piece> to, IReadOnlySet<string> done)
     {
         to.Add(CounterAt(done, 34, -6, 90));
@@ -132,26 +133,26 @@ static class BarLayout
         if (done.Contains(Upgrades.Benches))
             to.AddRange([
                 new("table", BarRecords.LongTable, 30, 34), new("seat-1", BarRecords.Bench, 30, 24, 0, Seat: true), new("seat-2", BarRecords.Bench, 30, 45, 180, Seat: true),
-                new("table-2", BarRecords.LongTable, -39, -8, 90), new("seat-3", BarRecords.Bench, -50, -8, 90, Seat: true), new("seat-4", BarRecords.Bench, -28, -8, 270, Seat: true),
+                new("table-2", BarRecords.LongTable, -39, 2, 90), new("seat-3", BarRecords.Bench, -50, 2, 90, Seat: true), new("seat-4", BarRecords.Bench, -28, 2, 270, Seat: true),
                 new("table-3", BarRecords.LongTable, -8, 10), new("seat-5", BarRecords.Bench, -8, 0, 0, Seat: true), new("seat-6", BarRecords.Bench, -8, 21, 180, Seat: true),
             ]);
         else if (done.Contains(Upgrades.Booths))
             to.AddRange([
                 new("table", BarRecords.SmallTable, 44, 34, 0), new("seat-1", BarRecords.Box, 44, 25, 0, Seat: true), new("seat-3", BarRecords.Box, 44, 43, 180, Seat: true),
                 new("wall-1", BarRecords.Partition, 28, 34, 90),
-                new("table-2", BarRecords.SmallTable, -46, -10, 0), new("seat-2", BarRecords.Box, -46, -20, 0, Seat: true), new("wall-2", BarRecords.Partition, -39, 4),
+                new("table-2", BarRecords.SmallTable, -46, 0, 0), new("seat-2", BarRecords.Box, -46, -10, 0, Seat: true), new("wall-2", BarRecords.Partition, -39, 14),
             ]);
         else
             // A house has a table to begin with, whatever the Dive had.
             to.AddRange([
-                new("table", BarRecords.RoundTable, 32, 34), new("seat-1", BarRecords.Stool, 16, 34, 90, Seat: true), new("seat-2", BarRecords.Stool, 48, 34, 270, Seat: true),
-                new("table-2", BarRecords.RoundTable, -40, -12), new("seat-3", BarRecords.Stool, -40, -28, 0, Seat: true), new("seat-4", BarRecords.Stool, -40, 4, 180, Seat: true),
+                new("table", BarRecords.RoundTable, 32, 35), new("seat-1", BarRecords.Stool, 16, 35, 90, Seat: true), new("seat-2", BarRecords.Stool, 32, 20, 0, Seat: true),
+                new("table-2", BarRecords.RoundTable, -40, 0), new("seat-3", BarRecords.Stool, -40, -16, 0, Seat: true), new("seat-4", BarRecords.Stool, -40, 16, 180, Seat: true),
             ]);
 
         if (done.Contains(Upgrades.Fans)) to.AddRange([new("fan-1", BarRecords.Fan, 0, 26, Lift: 44), new("fan-2", BarRecords.Fan, 54, 0, Floor: 1, Lift: 38)]);
         if (done.Contains(Upgrades.Stove)) to.Add(new("stove", BarRecords.Stove, 0, 42, 180));
         if (done.Contains(Upgrades.Boards)) to.AddRange([new("board-1", BarRecords.WeaponBoard, -49, 30, 90), new("board-2", BarRecords.WeaponBoard, 68, 20, 270, 1)]);
-        if (done.Contains(Upgrades.TopShelf)) to.Add(new("top-shelf", BarRecords.TopShelf, 50, 22, 180));
+        if (done.Contains(Upgrades.TopShelf)) to.Add(new("top-shelf", BarRecords.TopShelf, 50, 17, 180));
         if (done.Contains(Upgrades.Upstairs))
             to.AddRange([
                 new("up-table", BarRecords.RoundTable, 54, -26, Floor: 1), new("up-seat-1", BarRecords.Stool, 38, -26, 90, 1, Seat: true), new("up-seat-2", BarRecords.Stool, 70, -26, 270, 1, Seat: true),
