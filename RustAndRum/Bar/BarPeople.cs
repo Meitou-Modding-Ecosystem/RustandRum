@@ -176,7 +176,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         {
             if (keeper.Number > 0) world.Characters.Cold(slot)!.Name = Names[(keeper.Number - 1) % Names.Length];
             if (!bar.Ready) GoTo(world, slot, post);
-            else if (Floor(world, site, BarLayout.Barkeep(books.Stage == BarStage.House)) is { } counter) GoTo(world, slot, counter);
+            else if (Floor(world, site, BarLayout.Barkeep(books.Stage == BarStage.House)) is { } counter) GoTo(world, slot, counter, 8);
         }
     }
 
@@ -362,12 +362,12 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
 
-    static void GoTo(World world, int slot, Vector3 at)
+    static void GoTo(World world, int slot, Vector3 at, float within = 25)
     {
         if (!Free(world, slot)) return;
 
         ref readonly var hot = ref world.Characters.Next[slot];
-        if (Flat(hot.Position, at) < 25 && MathF.Abs(hot.Position.Y - at.Y) < 30 || hot.Task == (byte)CharacterTask.GoTo) return;
+        if (Flat(hot.Position, at) < within && MathF.Abs(hot.Position.Y - at.Y) < 30 || hot.Task == (byte)CharacterTask.GoTo) return;
         TaskStart.Walk(world, slot, at, 0, TaskType.TravelToTargetPackage, TaskSource.Goal);
     }
 

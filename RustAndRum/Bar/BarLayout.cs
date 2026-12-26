@@ -54,7 +54,7 @@ static class BarLayout
     /// <summary>
     /// Behind the counter.
     /// </summary>
-    public static Vector3 Barkeep(bool house) => house ? new(47, FloorAt[0], -6) : new(20, FloorAt[0], -29);
+    public static Vector3 Barkeep(bool house) => house ? new(41, FloorAt[0], -10) : new(20, FloorAt[0], -29);
 
     /// <summary>
     /// The pieces the bar should have now.
@@ -117,14 +117,15 @@ static class BarLayout
             ]);
     }
 
+    // The way behind the counter is round its front end, and it takes a gap of more than a metre to walk through.
     // The stairs up start in the left back corner: nothing stands left of -26 and behind -20 there, or nobody gets upstairs.
     static void House(List<Piece> to, IReadOnlySet<string> done)
     {
-        to.Add(CounterAt(done, 34, -6, 90));
+        to.Add(CounterAt(done, 29, -10, 90));
         to.AddRange([
-            new("shelf", BarRecords.Shelf, 50, -6, 180),
-            new("stool-1", BarRecords.Stool, 21, -16, 90, Seat: true), new("stool-2", BarRecords.Stool, 21, -5, 90, Seat: true), new("stool-3", BarRecords.Stool, 21, 6, 90, Seat: true),
-            new("lamp", BarRecords.CeilingLamp, 20, 8, Lift: 44), new("lamp-2", BarRecords.CeilingLamp, -18, -6, Lift: 44),
+            new("shelf", BarRecords.Shelf, 50, -10, 180),
+            new("stool-1", BarRecords.Stool, 15, -20, 90, Seat: true), new("stool-2", BarRecords.Stool, 15, -9, 90, Seat: true), new("stool-3", BarRecords.Stool, 15, 2, 90, Seat: true),
+            new("lamp", BarRecords.CeilingLamp, 16, 8, Lift: 44), new("lamp-2", BarRecords.CeilingLamp, -18, -6, Lift: 44),
         ]);
         if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 38, 36, Lift: -8), new("gas-2", BarRecords.GasLamp, -46, -20, Lift: -8)]);
         if (done.Contains(Upgrades.Sign)) to.Add(DoorSign(-30, 57));
@@ -145,7 +146,7 @@ static class BarLayout
         else
             // A house has a table to begin with, whatever the Dive had.
             to.AddRange([
-                new("table", BarRecords.RoundTable, 32, 35), new("seat-1", BarRecords.Stool, 16, 35, 90, Seat: true), new("seat-2", BarRecords.Stool, 32, 20, 0, Seat: true),
+                new("table", BarRecords.RoundTable, 32, 35), new("seat-1", BarRecords.Stool, 16, 35, 90, Seat: true), new("seat-2", BarRecords.Stool, 48, 35, 270, Seat: true),
                 new("table-2", BarRecords.RoundTable, -40, 0), new("seat-3", BarRecords.Stool, -40, -16, 0, Seat: true), new("seat-4", BarRecords.Stool, -40, 16, 180, Seat: true),
             ]);
 
