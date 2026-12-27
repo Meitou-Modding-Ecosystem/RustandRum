@@ -72,7 +72,7 @@ A `needs-release` label means the merged change only reaches players after promo
 
 ## This repo
 
-- The mod: `RustAndRum/` (id `rustandrum.mod`, slug `rust-and-rum`), tests in `RustAndRum.Tests/`, solution `RustAndRum.slnx`. No frameworks
+- The mod: `ThreeLeggedBonedog/` (id `threeleggedbonedog.mod`, slug `three-legged-bonedog`), tests in `ThreeLeggedBonedog.Tests/`, solution `ThreeLeggedBonedog.slnx`. No frameworks
   locked. The folder, id and slug never change once players have the mod.
 - Docs: [docs/design.md](docs/design.md) (the design; its open points are the owner's to decide).
 - In-game text is in a British voice; characters who say nothing in vanilla say nothing here.

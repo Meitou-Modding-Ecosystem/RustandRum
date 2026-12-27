@@ -1,4 +1,4 @@
-# Rust and Rum: design
+# The Three-Legged Bonedog: design
 
 Built so far: the bar itself outside The Hub, Halen, the ledger with everything it sells, and the customers. Nobody has played it yet. Not yet: people to
 hire, bars in other places, arm wrestling and multiplayer. Every number is a first guess, and the design changes as it is tested. What makes it
@@ -7,7 +7,7 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
 ## What you do
 
 1. Find a wrecked bar just outside The Hub, with its owner standing by it, and buy it for 2,500 cats.
-2. Select the building, pay 10,000 and wait a day while a crew works. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
+2. Select the building, pay 10,000 and wait a day. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
    a lamp.
 3. Buy upgrades from the ledger, a piece at a time, and pick how the place looks. The bar earns a little, which you collect by hand.
 4. As the bar makes a name for itself, pay 75,000 and wait two days for the **House**: two floors, more seats and more to buy.
@@ -23,10 +23,15 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
   has a fixed place, laid out by hand.
 - **Counter, seating and outside** open at 8 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches
   (3,000) or booths (6,000), lamp posts (3,000) or a canopy (8,000). Pay again to change your mind: the new one takes the old one's place.
-- **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating and outside are done, red leather and
+- **The ledger is a book on the counter.** Reading it (from the book, the counter or the bar) sends somebody of the squad there first, and it opens
+  when they arrive.
+- **The bar is on the map** from the start, as a small place like the game's Lone Shack: "Wrecked Bar" until it opens.
+- **The dog has a portrait.** A charcoal sketch over the shelf to begin with, then a plain or a framed painting. With the sign comes a board with her on
+  the front.
+- **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating, outside and portrait are done, red leather and
   brass for the House.
 - **The House** goes on sale at 30 renown. The bar shuts for the two days it takes.
-- **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
+- **Building shows.** The new stage rises over game days, by itself, with a progress bar. Finishing at once costs the full price again.
 - **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first
   or is carried off.
 - **A lost barkeep can be replaced.** With nobody behind the counter the till takes half. The ledger then hires a new one for 1,500 cats, who walks in a

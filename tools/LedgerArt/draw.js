@@ -1,8 +1,8 @@
-// Draws the ledger's pictures into RustAndRum/items/ledger: the book, the bar's drawing in layers, the icons and the letters.
+// Draws the ledger's pictures into ThreeLeggedBonedog/items/ledger: the book, the bar's drawing in layers, the icons and the letters.
 // node tools/LedgerArt/draw.js <fonts folder>, with Playwright's Chromium. The fonts folder holds the npm packages
 // @fontsource/im-fell-english and @fontsource/nothing-you-could-do (both SIL Open Font License), unpacked by name.
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const fonts = path.resolve(process.argv[2]), out = path.resolve(__dirname, '../../RustAndRum/items/ledger');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), dog = require('../dog.js');
+const fonts = path.resolve(process.argv[2]), out = path.resolve(__dirname, '../../ThreeLeggedBonedog/items/ledger');
 const file = (name, face) => 'data:font/woff2;base64,' + fs.readFileSync(`${fonts}/${name}/package/files/${name}-latin-400-${face}.woff2`).toString('base64');
 const faces = { roman: file('im-fell-english', 'normal'), italic: file('im-fell-english', 'italic'), hand: file('nothing-you-could-do', 'normal') };
 const css = Object.entries(faces).map(([n, f]) => `@font-face{font-family:${n};src:url(${f})}`).join('');
@@ -69,6 +69,9 @@ function shack() {
 const stools = [318, 364, 410].map(x => stool(x, 312)).join('');
 const front = [326, 348, 370, 392, 414, 436].map(x => `M${x} 271V312`).join('');
 const post = (x, y, h) => `<path d="M${x} ${y}V${y - h}M${x} ${y - h}h14v6M${x - 8} ${y}h16"/><path d="M${x + 8} ${y - h + 6}h12l3 13h-18z"/><path d="M${x + 14} ${y - h + 25}v8M${x + 3} ${y - h + 23}l-6 7M${x + 25} ${y - h + 23}l6 7" stroke-width="1.3"/>`;
+// The dog, her box's corner at x, y; and her pictures on the wall, by how grand they are.
+const hound = (x, y, scale, width = 1.5) => (paper, ink) => `<g transform="translate(${x} ${y}) scale(${scale})">${dog.draw({ ink, width, coat: paper, skin: paper, bone: paper, tip: 'none', band: paper })}</g>`;
+const picture = (x, y, w, h) => `<path d="M${x} ${y}h${w}v${h}h-${w}z"/><g transform="translate(${x + w / 2 - 22} ${y + h / 2 - 18}) scale(.22)">${dog.small('currentColor', 5)}</g>`;
 // Everything but the ground is drawn a little smaller and to the left: the space at its right is the outside.
 const layers = {
   // Behind the counter, which is drawn over it.
@@ -81,6 +84,9 @@ const layers = {
   table: table(190, 312) + stool(136, 312) + stool(246, 312),
   'seating-benches': `<path d="M118 288h146v7H118zM126 295V312M256 295V312"/><path d="M128 268h126v7H128zM146 275V312M236 275V312"/>`,
   'seating-booths': `<path d="M112 238h13V290h26V312H112zM270 238h-13V290h-26V312H270z"/><path d="M112 250h13M270 250h-13M125 298h26M257 298h-26" stroke-width="1.2"/>${table(191, 312)}`,
+  portrait: `<path d="M232 196h46v3l1 29h-47z" stroke-width="1.3"/><g transform="translate(234 196) scale(.21)">${dog.small('currentColor', 5)}</g>`,
+  'portrait-plain': picture(228, 192, 54, 38),
+  'portrait-framed': `<path d="M220 184h70v54h-70z"/><path d="M216 180h9v9h-9zM285 180h9v9h-9zM216 233h9v9h-9zM285 233h9v9h-9z" stroke-width="1.3"/>${picture(227, 191, 56, 40)}`,
   sign: `<g transform="translate(37 158)">${sign}</g>`,
   barrels: `<g transform="translate(279 312) scale(.62)">${keg(0, 0)}</g>`,
   'outside-lamps': post(512, 312, 112) + post(560, 312, 112),
@@ -125,6 +131,10 @@ const choices = {
   'outside-lamps': `<g transform="translate(-440 -274) scale(1.2)">${post(420, 353, 104)}${post(500, 353, 104)}</g><path d="M10 150H220"/><path d="M92 150V96h34v54M118 124h3"/>`,
   'outside-canopy': `<path d="M14 40L216 62V74L14 54z"/><path d="M26 56V150M204 73V150M8 150H222"/><path d="M34 58l9 14l9 -12l9 14l9 -12l9 14l9 -12l9 14l9 -12l9 14l9 -12l9 14l9 -12l9 14l9 -12l9 14l9 -12l9 12" stroke-width="1.3" fill="none"/>${table(115, 150)}${stool(66, 150)}${stool(164, 150)}`,
 };
+Object.assign(choices, {
+  'portrait-plain': `<path d="M22 12h186v132H22zM32 22h166v112H32z"/><path d="M22 12l10 10M208 12l-10 10M22 144l10 -10M208 144l-10 -10M36 112q40 -10 80 0t78 -2" stroke-width="1.3" fill="none"/>`,
+  'portrait-framed': `<path d="M8 4h214v152H8zM32 26h166v108H32z"/><path d="M15 11h200v138H15zM26 20h178v120H26z" stroke-width="1.2" fill="none"/><path d="M2 -1h28v28H2zM200 -1h28v28h-28zM2 133h28v28H2zM200 133h28v28h-28z"/><path d="M16 5q9 8 0 16q-9 -8 0 -16M214 5q9 8 0 16q-9 -8 0 -16M16 139q9 8 0 16q-9 -8 0 -16M214 139q9 8 0 16q-9 -8 0 -16M100 4q15 14 30 0M100 156q15 -14 30 0" stroke-width="1.3"/><path d="M34 112q40 -10 80 0t82 -2" stroke-width="1.3" fill="none"/>`,
+});
 const icons = { junk, lamps: lamp(30, 2, 6), table: `<g transform="translate(30 54) scale(.84)">${table(0, 0)}</g>`, sign, barrels: keg(30, 54) };
 // Those of the House's pages are its drawing's own pieces, brought near.
 const near = (id, x, y, scale) => `<g transform="scale(${scale}) translate(${-x} ${-y})">${newLayers[id]}</g>`;
@@ -138,7 +148,7 @@ const leatherIcons = {
   'room-safe': '<path d="M12 10h36v42H12zM17 15h26v32H17zM16 52v4M44 52v4"/><path d="M30 24a7 7 0 1 0 .1 0M30 24v-4M37 31h4M23 31h-4" stroke-width="1.4"/>',
   'room-furnishings': '<path d="M8 10h44v36H8z"/><path d="M14 40l13 -18l9 10l7 -6l5 14M42 17a3 3 0 1 0 .1 0" stroke-width="1.4"/>',
 };
-const draw = (paper, body, box, w, h, colour, dash) => `<svg width="${w}" height="${h}" viewBox="${box}" style="display:block" fill="${dash ? 'none' : paper + '99'}" stroke="${colour}"
+const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" width="${w}" height="${h}" viewBox="${box}" style="display:block" fill="${dash ? 'none' : paper + '99'}" stroke="${colour}"
   stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ${dash ? 'stroke-dasharray="7 6"' : ''}><defs>${wobble}</defs><g filter="url(#wobble)">${body}</g></svg>`;
 
 (async () => {
@@ -157,7 +167,7 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg width="${w}" height
     await shot(`${name}/bar-shack.png`, scene(small(shack()) + ground, ink), 514, 330, 2);
     for (const [id, body] of Object.entries(layers)) {
       await shot(`${name}/bar-${id}.png`, scene(small(body), ink), 514, 330, 2);
-      if (id !== 'counter') await shot(`${name}/bar-${id}-next.png`, scene(small(body), red, true), 514, 330, 2);
+      if (id !== 'counter' && id !== 'portrait') await shot(`${name}/bar-${id}-next.png`, scene(small(body), red, true), 514, 330, 2);
     }
     // The leather book is the House's: it alone shows what is bought for it. The other two only show it for sale.
     const both = async (id, body) => {
@@ -172,8 +182,9 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg width="${w}" height
       for (const [id, body] of Object.entries(newLayers)) await both(`bar-${id}`, body);
       for (const [id, body] of Object.entries(leatherIcons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
     }
+    await shot(`${name}/bonedog.png`, draw(paper, hound(0, 0, 1)(paper, ink), '0 0 200 150', 208, 156, ink), 208, 156, 1);
     for (const [id, body] of Object.entries(icons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
-    for (const [id, body] of Object.entries(choices)) await shot(`${name}/choice-${id}.png`, draw(paper, body, '0 0 230 160', 230, 160, ink), 230, 160, 2);
+    for (const [id, body] of Object.entries(choices)) await shot(`${name}/choice-${id}.png`, draw(paper, id.startsWith('portrait') ? body + hound(52, 27, .62, 2)(paper, ink) : body, '0 0 230 160', 230, 160, ink), 230, 160, 2);
   }
 
   // The letters: white, so that the ledger can tint them, with a table of where each one is.

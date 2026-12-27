@@ -1,0 +1,19 @@
+[
+  {
+    "version": "0.2.0",
+    "lines": [
+      "There is a wrecked bar outside The Hub, and an old man who would like to be rid of it.",
+      "Buy it, pay for the repairs, then build it up from its ledger. The bar is marked on the map.",
+      "The ledger lies on the counter: click it, the counter or the bar, and somebody walks over to read it.",
+      "The dog the bar is named after hangs over the shelf. She can be painted properly, for a price.",
+      "Customers come in, sit and leave again. The till is yours to empty.",
+      "Look after your barkeep. Without one the till takes half, until you hire another from the ledger."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "lines": [
+      "First test version. There is nothing to play yet."
+    ]
+  }
+]
