@@ -72,9 +72,9 @@ public sealed class BarState
     public const double HireHours = 24;
 
     /// <summary>
-    /// The renown the pages of choices open at, and the House.
+    /// The renown the pages of choices open at, and the House: what everything open before them adds, so there is always something to buy.
     /// </summary>
-    public const int PagesRenown = 8, HouseRenown = 30;
+    public const int PagesRenown = 5, HouseRenown = 13;
 
     /// <summary>
     /// The till stops filling at so many days of takings, and upgrades never add more than so many percent.
@@ -186,6 +186,21 @@ public sealed class BarState
     /// </summary>
     public double WorkShare(double now) =>
         Working && WorkUntil > WorkFrom ? Math.Clamp((now - WorkFrom) / (WorkUntil - WorkFrom), 0, 1) : 0;
+
+    /// <summary>
+    /// The upgrades as they will be once the one under way is finished.
+    /// </summary>
+    public IReadOnlySet<string> Coming
+    {
+        get
+        {
+            if (Upgrades.Find(Work) is not { } next) return Done;
+
+            var then = _done.Where(id => next.Slot.Length == 0 || Upgrades.Find(id)?.Slot != next.Slot).ToHashSet(StringComparer.Ordinal);
+            then.Add(next.Id);
+            return then;
+        }
+    }
 
     #region What the player asks
 

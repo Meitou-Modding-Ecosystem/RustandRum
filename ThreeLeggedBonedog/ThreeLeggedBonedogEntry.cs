@@ -45,6 +45,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         void Order(BarOrder order, string upgrade = "") => context.Enqueue(new BarCommand(order, upgrade) { Tick = 0 });
         context.AddUi(new BarPanel(ledger, () => _bar?.Sign, order => Order(order), who => context.Enqueue(new ReadLedger(who) { Tick = 0 })));
         context.AddDialogueCondition(BarRecords.ForSale, check => check.Matches(check.World.SystemOf<BarSystem>()?.ForSale == true));
+        context.AddDialogueCondition(BarRecords.Pouring, check => check.Matches(check.World.SystemOf<BarSystem>()?.Pouring == true));
         context.AddDialogueEffect(BarRecords.Sold, act => act.World.SystemOf<BarSystem>()?.Sell(act.World));
         context.AddPlacementRule(new PlacementRule { Refuse = Refuse });
         AddTestRows(context, ledger, Order);

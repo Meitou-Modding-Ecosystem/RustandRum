@@ -171,7 +171,7 @@ public sealed class LedgerTests : IDisposable
     public void While_the_work_goes_on_it_offers_to_finish()
     {
         _ledger.View = Books(5_000, start: Upgrades.Lamps);
-        Assert.Equal("The work is under way. 12 hours to go.", _ledger.View.Note(null));
+        Assert.Equal("The work is under way. 9 hours to go.", _ledger.View.Note(null));
         Click("button-rush");
         Assert.Equal([(LedgerAsk.Rush, "")], _asked);
     }
@@ -220,7 +220,7 @@ public sealed class LedgerTests : IDisposable
     [Fact]
     public void The_house_is_sold_on_its_page_once_the_bar_is_known()
     {
-        _ledger.View = Books(80_000, 24 * 30);
+        _ledger.View = Books(80_000, 24 * 13);
         Assert.Equal("", Assert.Single(Arrange(), c => c.Name == "tab-house").Action);
         Assert.Equal("One more renown opens the House.", (_ledger.View with { Tidy = true }).Ahead);
 
@@ -263,7 +263,7 @@ public sealed class LedgerTests : IDisposable
         Click("row-" + Upgrades.Safe);
         Assert.Equal("A room of your own first.", _ledger.View.Note(_ledger.View.Picked(Upgrades.Safe, Upgrades.RoomPage)));
         Assert.False(Assert.Single(Arrange(), c => c.Name == "button-buy-" + Upgrades.Safe).Enabled);
-        Assert.Equal("Ready in a day.", _ledger.View.Note(_ledger.View.Picked("", Upgrades.RoomPage)));
+        Assert.Equal("Ready in 18 hours.", _ledger.View.Note(_ledger.View.Picked("", Upgrades.RoomPage)));
 
         // An older game loaded with the book on a page that isn't open in it.
         _ledger.View = Books(5_000);
@@ -281,7 +281,7 @@ public sealed class LedgerTests : IDisposable
         foreach (var view in views)
         {
             _ledger.View = view;
-            foreach (string page in (string[])[Upgrades.FirstPage, .. Upgrades.Slots, Upgrades.HousePage, Upgrades.RoomPage])
+            foreach (string page in (string[])[Upgrades.FirstPage, .. Upgrades.Slots, Upgrades.HousePage, Upgrades.RoomPage, Upgrades.RoofPage])
             {
                 if (!view.CanTurnTo(page)) continue;
                 Click("tab-" + page);
@@ -331,7 +331,7 @@ public sealed class LedgerTests : IDisposable
     [Fact]
     public void The_other_pages_open_with_renown()
     {
-        _ledger.View = Books(5_000);
+        _ledger.View = Books(5_000, 24 * 5);
         Assert.Equal("", Assert.Single(Arrange(), c => c.Name == "tab-counter").Action);
 
         _ledger.View = Books(5_000, 24 * 10);
@@ -356,7 +356,7 @@ public sealed class LedgerTests : IDisposable
         Assert.Contains(all, c => c.Name == "bar-seating-benches");
         Assert.DoesNotContain(all, c => c.Name == "bar-table");
         Assert.Equal("", Assert.Single(all, c => c.Name == "card-" + Upgrades.Benches).Action);
-        Assert.Equal("Ready in half a day. The old one goes.", _ledger.View.Note(_ledger.View.Choices.Single(r => r.Upgrade.Id == Upgrades.Booths)));
+        Assert.Equal("Ready in 9 hours. The old one goes.", _ledger.View.Note(_ledger.View.Choices.Single(r => r.Upgrade.Id == Upgrades.Booths)));
         Click("card-" + Upgrades.Booths);
         Assert.DoesNotContain(Arrange(), c => c.Name == "bar-seating-benches");
         Assert.Contains(Arrange(), c => c.Name == "bar-seating-booths-next");
@@ -416,6 +416,7 @@ public sealed class LedgerTests : IDisposable
         Save("house-sale", Books(81_250, 24 * 41, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy]), tab: Upgrades.HousePage);
         Save("house-first", HouseBooks(26_700, "", Upgrades.Fans, Upgrades.TopShelf), Upgrades.Upstairs, Upgrades.HousePage);
         Save("room", HouseBooks(31_900, "", [.. AllHouse, Upgrades.Room, Upgrades.Beds]), Upgrades.Safe, Upgrades.RoomPage);
+        Save("roof", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom, Upgrades.Crossbow, Upgrades.Chairs]), Upgrades.BackCrossbow, Upgrades.RoofPage);
         Save("room-all", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom]), tab: Upgrades.RoomPage);
     }
 }

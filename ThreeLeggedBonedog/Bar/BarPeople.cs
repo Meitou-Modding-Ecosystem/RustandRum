@@ -40,6 +40,11 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     const float Near = 600;
     const double Patience = 24;
 
+    /// <summary>
+    /// The cats a barkeep can pay for what is sold to them, until the next restock.
+    /// </summary>
+    internal const int Pocket = 500;
+
     const int Party = 3;
 
     /// <summary>
@@ -70,6 +75,11 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         /// Made again, and seen, in this loaded game.
         /// </summary>
         public bool Again, Seen;
+
+        /// <summary>
+        /// The shop's restocks when last looked at, or -1.
+        /// </summary>
+        public int Fills = -1;
     }
 
     /// <summary>
@@ -99,7 +109,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// How many guests the bar draws at once.
     /// </summary>
     internal static int Draws(bool house, IReadOnlySet<string> done) =>
-        (house ? 6 : 2) + (!house && done.Contains(Upgrades.Table) ? 1 : 0) + (done.Contains(Upgrades.Benches) ? 2 : 0)
+        (house ? 6 : 2) + (!house && done.Contains(Upgrades.Table) ? 1 : 0) + (!done.Contains(Upgrades.Benches) ? 0 : house ? 1 : 2)
         + (done.Contains(Upgrades.Upstairs) ? 2 : 0) + (done.Contains(Upgrades.Canopy) ? 1 : 0);
 
     /// <summary>
@@ -174,9 +184,18 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
 
         foreach (int slot in slots)
         {
+            // The game gives a restocked shop 3,000 cats or more. A barkeep has pocket money, so nobody sells a day's loot here.
+            if (world.Squads.Find(world.Characters.Cold(slot)!.SquadId) is { Shop: { } shop } till && shop.Fills != keeper.Fills)
+            {
+                if (keeper.Fills >= 0 || till.Money >= 3000) till.Money = Pocket;
+                keeper.Fills = shop.Fills;
+            }
+
             if (keeper.Number > 0) world.Characters.Cold(slot)!.Name = Names[(keeper.Number - 1) % Names.Length];
+            bool house = books.Stage == BarStage.House;
             if (!bar.Ready) GoTo(world, slot, post);
-            else if (Floor(world, site, BarLayout.Barkeep(books.Stage == BarStage.House)) is { } counter) GoTo(world, slot, counter, 8);
+            else if (Floor(world, site, BarLayout.Barkeep(house)) is { } counter) GoTo(world, slot, counter, 8);
+            Look(world, slot, site, bar.Ready ? BarLayout.BarkeepYaw(house) : 0);
         }
     }
 
@@ -361,6 +380,17 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     }
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
+
+    /// <summary>
+    /// Turns somebody who stands about to <paramref name="yaw"/> in the building's measure.
+    /// </summary>
+    static void Look(World world, int slot, BuildSite site, float yaw)
+    {
+        if (!Free(world, slot) || world.Characters.Next[slot].Task != (byte)CharacterTask.Idle) return;
+
+        var way = Vector3.Transform(Vector3.Transform(Vector3.UnitZ, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw * MathF.PI / 180)), site.Rotation);
+        world.Characters.Next[slot].Yaw = MathF.Atan2(way.X, way.Z);
+    }
 
     static void GoTo(World world, int slot, Vector3 at, float within = 25)
     {

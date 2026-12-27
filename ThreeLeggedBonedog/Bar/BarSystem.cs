@@ -84,6 +84,11 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public bool ForSale => _bar.Stage == BarStage.ForSale;
 
     /// <summary>
+    /// Whether the bar is open, and its barkeep sells.
+    /// </summary>
+    public bool Pouring => _bar.Open;
+
+    /// <summary>
     /// The sale, agreed with Halen.
     /// </summary>
     public void Sell(World world) => Take(world, new BarCommand(BarOrder.Wreck) { Tick = world.Tick });

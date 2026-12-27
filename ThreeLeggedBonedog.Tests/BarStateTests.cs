@@ -83,7 +83,7 @@ public sealed class BarStateTests
     }
 
     [Fact]
-    public void An_upgrade_is_paid_once_takes_half_a_day_and_adds_renown()
+    public void An_upgrade_is_paid_once_takes_its_hours_and_adds_renown()
     {
         var bar = Dive();
         long cats = 5_000;
@@ -226,6 +226,17 @@ public sealed class BarStateTests
 
     const double Known = 24 + 24 * 5 + 1;
 
+    /// <summary>
+    /// Nobody is left with nothing to buy: everything open adds enough renown for the next pages, without a day gone by.
+    /// </summary>
+    [Fact]
+    public void Buying_everything_open_opens_what_comes_next()
+    {
+        int first = Upgrades.First.Sum(u => u.Renown);
+        Assert.InRange(first, BarState.PagesRenown, int.MaxValue);
+        Assert.InRange(first + Upgrades.Slots.Sum(s => Upgrades.For(s).Min(u => u.Renown)), BarState.HouseRenown, int.MaxValue);
+    }
+
     [Fact]
     public void Choices_wait_for_renown_and_the_seating_for_a_table()
     {
@@ -279,6 +290,7 @@ public sealed class BarStateTests
         var bar = KnownDive();
         long cats = 1_000_000;
         Assert.All(Upgrades.House.Concat(Upgrades.OwnRoom), u => Assert.Equal(BarAnswer.NotNow, bar.CanStart(u.Id, cats)));
+        Assert.All(Upgrades.Roof, u => Assert.Equal(BarAnswer.NotNow, bar.CanStart(u.Id, cats)));
         double now = 24 * 40;
         bar.Advance(now);
         Assert.Equal(BarAnswer.Done, bar.CanStartHouse(cats));
@@ -290,13 +302,13 @@ public sealed class BarStateTests
 
         int renown = bar.Renown;
         Assert.All(Upgrades.OwnRoom.Skip(1), u => Assert.Equal(BarAnswer.NeedsAnother, bar.CanStart(u.Id, cats)));
-        foreach (var u in Upgrades.OwnRoom.Concat(Upgrades.House))
+        foreach (var u in Upgrades.OwnRoom.Concat(Upgrades.House).Concat(Upgrades.Roof))
         {
             Assert.Equal(BarAnswer.Done, bar.Start(u.Id, ref cats, now));
             bar.Rush(ref cats, now);
         }
 
-        // The room is nobody else's business; the first page's barrels and the top shelf fill the till.
+        // The room and the roof are nobody else's business; the first page's barrels and the top shelf fill the till.
         Assert.Equal((renown + 2 * Upgrades.House.Count, 460), (bar.Renown, bar.Takings));
         Assert.All(Upgrades.House.Concat(Upgrades.OwnRoom), u => Assert.InRange(u.Price, 4_000, 15_000));
         Assert.Equal(Upgrades.Listed.Count + Upgrades.Choices.Count, Upgrades.Listed.Concat(Upgrades.Choices).Select(u => u.Id).Distinct().Count());

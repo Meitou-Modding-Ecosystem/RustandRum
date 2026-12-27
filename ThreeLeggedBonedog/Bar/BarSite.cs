@@ -92,7 +92,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             : books.Work == BarState.RaiseDive ? Between(WreckShare, done) : WreckShare;
         Build(world, site, share);
         Ready = site.Complete && books.Open;
-        if (Ready) Furnish(world, site, BarLayout.Of(house, books.Done));
+        if (Ready) Furnish(world, site, BarLayout.Between(house, books.Done, books.Coming, (float)Math.Min(done, 0.99)));
         return site;
     }
 
@@ -271,20 +271,21 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
     {
         var table = world.Characters;
         var back = Quaternion.Inverse(site.Rotation);
-        bool squad = false, anyone = false;
+        string? squad = null;
+        bool anyone = false;
         for (int i = 0; i < table.HighWater; i++)
         {
             if (!BarPeople.Lives(world, i) || table.Cold(i) is not { } cold) continue;
 
             var local = Vector3.Transform(table.Next[i].Position - site.Position, back);
-            if (MathF.Abs(local.X) > 112 || MathF.Abs(local.Z) > 78 || MathF.Abs(local.Y) > 200) continue;
+            if (MathF.Abs(local.X) > 82 || MathF.Abs(local.Z) > 70 || MathF.Abs(local.Y) > 200) continue;
             anyone = true;
-            squad |= cold.IsPlayer;
+            if (cold.IsPlayer) squad ??= cold.Name;
         }
 
-        if (squad && !_asked) world.Post("The work can't start with your squad in the bar. Get everybody out.");
-        _asked = squad;
-        return squad || anyone && starting;
+        if (squad is not null && !_asked) world.Post($"The work can't start with {squad} in the bar or up against its walls.");
+        _asked = squad is not null;
+        return _asked || anyone && starting;
     }
 
     /// <summary>
@@ -302,7 +303,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
 
     static void Build(World world, BuildSite site, float share)
     {
-        // Cats and the clock build it: with no materials asked for nobody hauls, and paused nobody builds.
+        // Cats and the clock build it: with no materials asked for there is nothing to haul or to build with, so nobody else works on it.
         if (site.Materials.Length > 0) site.Materials = [];
         if (share >= 1)
         {
@@ -313,7 +314,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
         }
 
         bool changed = site.Complete;
-        (site.Complete, site.Paused, site.Progress) = (false, true, site.Target * share);
+        (site.Complete, site.Paused, site.Progress) = (false, false, site.Target * share);
         if (changed) world.Buildings.Changed();
         else world.Buildings.Touch();
     }
@@ -323,10 +324,11 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
     #region The pieces
 
     /// <summary>
-    /// Takes out what shouldn't be there, puts back what was moved and puts in what is missing.
+    /// Takes out what shouldn't be there, puts back what was moved, puts in what is missing and has each stand as far as it is built.
     /// </summary>
-    void Furnish(World world, BuildSite site, IReadOnlyList<Piece> wanted)
+    void Furnish(World world, BuildSite site, IReadOnlyList<(Piece Piece, float Stands)> asked)
     {
+        List<Piece> wanted = [.. asked.Select(p => p.Piece)];
         var by = wanted.ToDictionary(p => p.Key, StringComparer.Ordinal);
         var freed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (key, id) in _pieces.ToList())
@@ -343,12 +345,17 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
 
         // A piece in another's place waits for the next step, when the other is gone.
         var plans = wanted.Where(p => !_pieces.ContainsKey(p.Key) && !freed.Contains(p.Key) && construction.Data(p.Record) is not null)
-            .Select(p => (p.Key, Plan: PlanOf(world, site, p))).Where(p => p.Plan is not null).ToList();
-        if (plans.Count == 0) return;
+            .Select(p => (p.Key, Plan: PlanOf(world, site, p)!)).Where(p => p.Plan is not null).ToList();
+        if (plans.Count > 0) PutIn(world, site, plans);
+        foreach (var (piece, stands) in asked)
+            if (_pieces.TryGetValue(piece.Key, out string? id) && world.Buildings.Find(id) is { } there) Build(world, there, stands);
+    }
 
+    void PutIn(World world, BuildSite site, List<(string Key, PlannedBuilding Plan)> plans)
+    {
         // The bar may stand right at The Hub's bounds, and the game refuses anything put down inside them: so all of it is put down where the bar
         // stands, and moved to its place at once.
-        var made = construction.PlaceSites(world, [.. plans.Select(p => p.Plan! with { Position = site.Position })], complete: true);
+        var made = construction.PlaceSites(world, [.. plans.Select(p => p.Plan with { Position = site.Position })], complete: true);
         for (int i = 0; i < made.Length; i++)
         {
             if (made[i] is not { } piece) { Once($"{plans[i].Key} was refused"); continue; }
@@ -356,7 +363,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             // The ledger's own: not to be taken apart.
             (piece.TownBuilt, piece.InNoTown) = (true, true);
             _pieces[plans[i].Key] = piece.Id;
-            enqueue(Move(piece.Id, plans[i].Plan!));
+            enqueue(Move(piece.Id, plans[i].Plan));
         }
         world.Buildings.Changed();
         if (made.Any(m => m is not null)) log($"put in {string.Join(", ", plans.Where((_, i) => made[i] is not null).Select(p => p.Key))}");
@@ -367,13 +374,24 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
     static PlannedBuilding? PlanOf(World world, BuildSite site, Piece piece)
     {
         var turn = site.Rotation * Turn(piece.Yaw * MathF.PI / 180);
-        if (piece.On != Rests.Ground)
-            return new(piece.Record, Out(site, new(piece.X, BarLayout.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On == Rests.Wall);
+        if (piece.On is Rests.Floor or Rests.Wall or Rests.Roof)
+            return new(piece.Record, Out(site, new(piece.X, BarLayout.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On != Rests.Floor);
 
         var at = Out(site, new(piece.X, 0, piece.Z));
         if (world.Walkability.AwaitsMesh(at.X, at.Z)) return null;
 
-        at.Y = world.Walkability.TerrainHeight(at.X, at.Z) + piece.Lift;
+        at.Y = world.Walkability.TerrainHeight(at.X, at.Z);
+        if (piece.On == Rests.Highest)
+            for (int x = -84; x <= 84; x += 28)
+                for (int z = -60; z <= 60; z += 30)
+                {
+                    var under = Out(site, new(piece.X + x, 0, piece.Z + z));
+                    if (world.Walkability.AwaitsMesh(under.X, under.Z)) return null;
+
+                    at.Y = MathF.Max(at.Y, world.Walkability.TerrainHeight(under.X, under.Z));
+                }
+
+        at.Y += piece.Lift;
         return new(piece.Record, at, turn);
     }
 

@@ -21,9 +21,6 @@ function torn(w, h, left) {
   return 'polygon(' + p.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',') + ')';
 }
 
-const ring = (x, y, r, o, turn) => `<g transform="rotate(${turn} ${x} ${y})" filter="url(#wobble)" fill="none" stroke="#5b3312">
-  <circle cx="${x}" cy="${y}" r="${r}" stroke-width="5" opacity="${o}" stroke-dasharray="${r * 4.6} ${r * .5}"/>
-  <circle cx="${x}" cy="${y}" r="${r - 5}" stroke-width="1.6" opacity="${o * .7}"/></g>`;
 const drips = list => list.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .86}" fill="#4a2508" opacity=".34" filter="url(#wobble)"/>`).join('');
 const wobble = '<filter id="wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>';
 const grime = (n, stains, specks, marks) => `<svg width="582" height="734" style="position:absolute;left:0;top:0;mix-blend-mode:multiply"><defs>${wobble}
@@ -43,8 +40,8 @@ const brass = `<svg width="1200" height="762" style="position:absolute;left:0;to
 // The books, one folder each: the paper's colour also fills the drawings, so that what is behind something stays behind it.
 const books = {
   stained: { paper: '#b89f72', html: cover('#33241a', '#221710',
-    page(true, '#b89f72', true, grime(1, 5, 3, ring(452, 640, 54, .55, 40) + ring(505, 600, 40, .3, 200) + drips([[380, 690, 7], [396, 704, 4], [366, 676, 3], [120, 40, 5]])))
-    + page(false, '#b89f72', true, grime(2, 23, 8, ring(500, 64, 50, .5, 120) + drips([[70, 650, 9], [92, 664, 4], [58, 672, 5], [300, 700, 4]])))) },
+    page(true, '#b89f72', true, grime(1, 5, 3, drips([[380, 690, 7], [396, 704, 4], [366, 676, 3], [120, 40, 5]])))
+    + page(false, '#b89f72', true, grime(2, 23, 8, drips([[70, 650, 9], [92, 664, 4], [58, 672, 5], [300, 700, 4]])))) },
   tidy: { paper: '#d9c7a0', html: cover('#4a2c1c', '#3a2115', page(true, '#d9c7a0', false, '') + page(false, '#d9c7a0', false, '')) },
   leather: { paper: '#e6d8b6', html: cover('#6e211b', '#4a130f', page(true, '#e6d8b6', false, '') + page(false, '#e6d8b6', false, '') + brass) },
 };
@@ -101,11 +98,15 @@ const house = `<path d="M22 60V312H480V60" fill="none"/><path d="M8 48H494V60H8z
 const bed = (x, y) => `<path d="M${x} ${y}V${y - 36}M${x + 64} ${y}V${y - 24}M${x} ${y - 9}h64v-9h-64z"/><path d="M${x + 3} ${y - 18}q2 -8 10 -8h6q5 1 5 8M${x + 24} ${y - 18}q18 -9 40 0"/>`;
 const fan = (x, y, v) => `<path d="M${x} ${y}v${v}M${x - 5} ${y + v}h10v7h-10z"/><path d="M${x - 5} ${y + v + 2}l-26 -3v6l26 1zM${x + 5} ${y + v + 2}l26 -3v6l-26 1z"/>`;
 const blade = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-22 -2H10l6 2l-6 2H-22z"/><path d="M-22 -5v10M-22 0h-9" stroke-width="2.6"/></g>`;
+// A mounted crossbow side on, aimed left; its foot at x, y.
+const crossbow = (x, y) => `<path d="M${x - 9} ${y}h18M${x} ${y}v-13" stroke-width="2.4"/><path d="M${x - 15} ${y - 17}h34v5h-34z"/><path d="M${x - 11} ${y - 28}q-8 13 0 25" stroke-width="2.2" fill="none"/><path d="M${x - 11} ${y - 28}L${x + 8} ${y - 15}L${x - 11} ${y - 3}M${x + 19} ${y - 15}l5 7" stroke-width="1.2" fill="none"/>`;
+const chair = (x, y) => `<path d="M${x} ${y - 11}h16v4h-16zM${x + 2} ${y - 7}v7M${x + 14} ${y - 7}v7M${x} ${y - 11}v-13h3v13"/>`;
 const houseLayers = {
   lamps: lamp(190, 170, 8) + lamp(310, 170, 8),
   sign: `<path d="M22 184h-14M10 184v6" /><g transform="translate(-20 184) scale(.68)">${sign}</g>`,
 };
 const newLayers = {
+  'roof-crossbow': crossbow(112, 40), 'roof-crossbow-back': `<g transform="translate(300 0) scale(-1 1)">${crossbow(0, 40)}</g>`, 'roof-chairs': chair(404, 40) + chair(436, 40),
   fans: fan(196, 60, 10) + fan(250, 170, 12),
   stove: '<path d="M34 134h34v26H34zM30 130h42v4H30zM38 160v6M64 160v6M42 141h18v12H42z"/><path d="M47 130V34h9v96"/><path d="M47 30q-5 -7 1 -12q6 -5 1 -12" stroke-width="1.3" fill="none"/>',
   boards: `<path d="M80 80h46v42H80z"/><path d="M80 80l-3 -4h52l-3 4" stroke-width="1.2"/>${blade(106, 92, 12)}${blade(106, 110, -12)}`,
@@ -143,6 +144,8 @@ const leatherIcons = {
   stove: '<path d="M14 26h32v24H14zM10 21h40v5H10zM18 50v6M42 50v6M21 33h18v11H21z"/><path d="M25 21V4h8v17"/>',
   boards: near('boards', 72, 72, 1), 'top-shelf': `<path d="M4 50h52M8 50v6M52 50v6"/>${bottle(14, 50, 34)}${bottle(30, 50, 42)}${bottle(46, 50, 30)}`,
   upstairs: `<path d="M4 56h12v-10h12v-10h12v-10h12" fill="none"/><path d="M4 40L40 9" stroke-width="1.3"/><g transform="translate(47 26) scale(.6)">${stool(0, 0)}</g>`,
+  'roof-crossbow': `<g transform="translate(28 52) scale(1.45)">${crossbow(0, 0)}</g>`, 'roof-crossbow-back': `<g transform="translate(32 52) scale(-1.45 1.45)">${crossbow(0, 0)}</g>`,
+  'roof-chairs': `<g transform="translate(4 52) scale(1.35)">${chair(0, 0)}${chair(22, 0)}</g>`,
   room: '<path d="M16 56V8h28V56M8 56h44M37 32h3"/><path d="M21 14h18v12H21zM21 34h18v14H21z" stroke-width="1.2"/>',
   'room-beds': `<g transform="translate(3 50) scale(.84)">${bed(0, 0)}</g>`, 'room-storage': near('room-storage', 268, 66, .92),
   'room-safe': '<path d="M12 10h36v42H12zM17 15h26v32H17zM16 52v4M44 52v4"/><path d="M30 24a7 7 0 1 0 .1 0M30 24v-4M37 31h4M23 31h-4" stroke-width="1.4"/>',

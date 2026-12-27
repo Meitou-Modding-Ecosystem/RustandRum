@@ -40,7 +40,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     {
         Upgrades.FirstPage => true,
         Upgrades.HousePage => Stage == BarStage.House || Raising || Renown >= BarState.HouseRenown,
-        Upgrades.RoomPage => Stage == BarStage.House,
+        Upgrades.RoomPage or Upgrades.RoofPage => Stage == BarStage.House,
         _ => PagesOpen,
     };
 
@@ -125,8 +125,8 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
             { Answer: BarAnswer.AlreadyDone } => "This is the one you have.",
             { Answer: BarAnswer.NeedsAnother } => $"{Upgrades.Find(picked.Upgrade.After)!.Name} first.",
             { Answer: BarAnswer.TooDear } => Short(picked.Upgrade.Price),
-            { Upgrade: { Slot.Length: > 0 } u } when Chosen(u.Slot).Length > 0 => "Ready in half a day. The old one goes.",
-            { Upgrade: var u } => $"Ready in {(u.Hours <= 12 ? "half a day" : "a day")}.{(u.Renown > 0 ? $" Adds {u.Renown} renown." : "")}",
+            { Upgrade: { Slot.Length: > 0 } u } when Chosen(u.Slot).Length > 0 => $"Ready in {u.Hours:0} hours. The old one goes.",
+            { Upgrade: var u } => $"Ready in {u.Hours:0} hours.{(u.Renown > 0 ? $" Adds {u.Renown} renown." : "")}",
         };
     }
 

@@ -115,8 +115,8 @@ public sealed class BarSystemTests
         save.Position = 0;
         second.Bar.Read(save);
         second.Pass(6);
-        Assert.Equal((Upgrades.Lamps, 6.0), (second.Ledger.View!.Work, second.Ledger.View.HoursLeft));
-        second.Pass(6.1);
+        Assert.Equal((Upgrades.Lamps, 3.0), (second.Ledger.View!.Work, second.Ledger.View.HoursLeft));
+        second.Pass(3.1);
         Assert.True(second.Ledger.View.Has(Upgrades.Lamps));
     }
 

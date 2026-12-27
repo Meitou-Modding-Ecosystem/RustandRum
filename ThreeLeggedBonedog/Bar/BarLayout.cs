@@ -18,9 +18,19 @@ enum Rests
     Wall,
 
     /// <summary>
+    /// The building's roof, under the open sky.
+    /// </summary>
+    Roof,
+
+    /// <summary>
     /// The ground outside.
     /// </summary>
     Ground,
+
+    /// <summary>
+    /// The highest ground outside under the canopy, whose feet reach down where it falls away.
+    /// </summary>
+    Highest,
 }
 
 /// <summary>
@@ -30,7 +40,7 @@ enum Rests
 /// <param name="Record">The record it is.</param>
 /// <param name="X">Its place to the right.</param>
 /// <param name="Z">Its place to the front.</param>
-/// <param name="Yaw">Its turn in degrees.</param>
+/// <param name="Yaw">Its turn in degrees; a seat is sat on facing that way.</param>
 /// <param name="Floor">The floor it stands on.</param>
 /// <param name="Lift">Its height over what it rests on.</param>
 /// <param name="On">What it rests on.</param>
@@ -38,13 +48,13 @@ enum Rests
 sealed record Piece(string Key, string Record, float X, float Z, float Yaw = 0, int Floor = 0, float Lift = 0, Rests On = Rests.Floor, bool Seat = false);
 
 /// <summary>
-/// Where everything in the bar stands, for the Dive and for the House. Measured from the models: the floors stand at 6 and 56. The Dive is 104 x 88
+/// Where everything in the bar stands, for the Dive and for the House. Measured from the models: the floors stand at 6 and 56, the House's roof at 100. The Dive is 104 x 88
 /// inside with the door in the front wall at x -24. The House is 108 x 96 below, its door at x -30 and its stairs along the back from x -36 to 22,
-/// and 148 x 104 above, the roof's stairs along the front from x -1 to 50.
+/// and 148 x 104 above, the roof's stairs along the front from x -1 to 50. The roof is flat, with a low wall front and back.
 /// </summary>
 static class BarLayout
 {
-    public static readonly float[] FloorAt = [6, 56];
+    public static readonly float[] FloorAt = [6, 56, 100];
 
     /// <summary>
     /// Out in front of the door, clear of the steps: where Halen waits while the bar is shut.
@@ -55,6 +65,11 @@ static class BarLayout
     /// Behind the counter.
     /// </summary>
     public static Vector3 Barkeep(bool house) => house ? new(41, FloorAt[0], -10) : new(20, FloorAt[0], -29);
+
+    /// <summary>
+    /// The way the barkeep looks there: over the counter.
+    /// </summary>
+    public static float BarkeepYaw(bool house) => house ? 270 : 0;
 
     /// <summary>
     /// Where somebody stands to read the ledger, by the end of the counter it lies on.
@@ -88,6 +103,22 @@ static class BarLayout
         return pieces;
     }
 
+    /// <summary>
+    /// The pieces while an upgrade is <paramref name="share"/> done, each with how much of it stands: the new ones rise, what goes for good sinks.
+    /// The ledger is away while its counter is changed.
+    /// </summary>
+    public static IReadOnlyList<(Piece Piece, float Stands)> Between(bool house, IReadOnlySet<string> done, IReadOnlySet<string> coming, float share)
+    {
+        var now = Of(house, done).ToDictionary(p => p.Key, StringComparer.Ordinal);
+        var then = Of(house, coming).ToDictionary(p => p.Key, StringComparer.Ordinal);
+        bool counter = now["counter"].Record != then["counter"].Record;
+        return
+        [
+            .. then.Values.Where(p => !counter || p.Key != "ledger").Select(p => (p, now.TryGetValue(p.Key, out var old) && old.Record == p.Record ? 1 : share)),
+            .. now.Values.Where(p => !then.ContainsKey(p.Key)).Select(p => (p, 1 - share)),
+        ];
+    }
+
     static string Counter(IReadOnlySet<string> done) => done.Contains(Upgrades.Polished) ? BarRecords.PolishedCounter
         : done.Contains(Upgrades.Scrap) ? BarRecords.ScrapCounter : BarRecords.PlankCounter;
 
@@ -107,7 +138,7 @@ static class BarLayout
         to.AddRange([CounterAt(done, 18, -18, 180), LedgerAt(done, 5, -18, 195), PortraitAt(done, 20, -46.2f, 0, 22)]);
         to.AddRange([
             new("shelf", BarRecords.Shelf, 20, -40, 90),
-            new("stool-1", BarRecords.Stool, 8, -5, Seat: true), new("stool-2", BarRecords.Stool, 20, -5, Seat: true), new("stool-3", BarRecords.Stool, 32, -5, Seat: true),
+            new("stool-1", BarRecords.Stool, 8, -5, 180, Seat: true), new("stool-2", BarRecords.Stool, 20, -5, 180, Seat: true), new("stool-3", BarRecords.Stool, 32, -5, 180, Seat: true),
             new("lamp", BarRecords.CeilingLamp, 0, 8, Lift: 42),
         ]);
 
@@ -117,7 +148,7 @@ static class BarLayout
                 new("junk-4", BarRecords.BrokenBarrel, 21, 35, 250),
             ]);
         if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 30, 22, Lift: -10), new("gas-2", BarRecords.GasLamp, -18, -16, Lift: -10)]);
-        if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-24, 52), FrontBoard(22, 53, 52)]);
+        if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-24, 53, 63), FrontBoard(22, 53, 52)]);
         if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 45, -30, 90), new("barrel-small", BarRecords.SmallBarrel, -4, -39)]);
 
         if (done.Contains(Upgrades.Benches))
@@ -148,14 +179,13 @@ static class BarLayout
             new("lamp", BarRecords.CeilingLamp, 16, 8, Lift: 44), new("lamp-2", BarRecords.CeilingLamp, -18, -6, Lift: 44),
         ]);
         if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 38, 36, Lift: -8), new("gas-2", BarRecords.GasLamp, -46, -20, Lift: -8)]);
-        if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-30, 57), FrontBoard(28, 61, 55)]);
+        if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-30, 62.5f, 56), FrontBoard(28, 61, 55)]);
         if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 40, -40), new("barrel-small", BarRecords.SmallBarrel, 49, -27)]);
 
         if (done.Contains(Upgrades.Benches))
             to.AddRange([
                 new("table", BarRecords.LongTable, 30, 34), new("seat-1", BarRecords.Bench, 30, 24, 0, Seat: true), new("seat-2", BarRecords.Bench, 30, 45, 180, Seat: true),
                 new("table-2", BarRecords.LongTable, -39, 2, 90), new("seat-3", BarRecords.Bench, -50, 2, 90, Seat: true), new("seat-4", BarRecords.Bench, -28, 2, 270, Seat: true),
-                new("table-3", BarRecords.LongTable, -8, 10), new("seat-5", BarRecords.Bench, -8, 0, 0, Seat: true), new("seat-6", BarRecords.Bench, -8, 21, 180, Seat: true),
             ]);
         else if (done.Contains(Upgrades.Booths))
             to.AddRange([
@@ -190,12 +220,21 @@ static class BarLayout
         if (done.Contains(Upgrades.Storage)) to.AddRange([new("room-cabinet-1", BarRecords.Cabinet, -69, -10, 90, 1), new("room-cabinet-2", BarRecords.Cabinet, -69, -22, 90, 1)]);
         if (done.Contains(Upgrades.Safe)) to.Add(new("room-safe", BarRecords.Safe, -69, 24, 90, 1));
         if (done.Contains(Upgrades.Furnishings)) to.AddRange([new("room-rug", BarRecords.Rug, -54, 0, Floor: 1), new("room-lamp", BarRecords.CeilingLamp, -56, 0, Floor: 1, Lift: 38), new("room-board", BarRecords.WeaponBoard, -69, 8, 90, 1, Lift: 14)]);
+
+        // The roof: each crossbow over a low wall with its place behind it, the chairs in the corner that looks out over the hills.
+        if (done.Contains(Upgrades.Crossbow)) to.Add(new("roof-crossbow", BarRecords.MountedCrossbow, -54, 46, Floor: 2, On: Rests.Roof));
+        if (done.Contains(Upgrades.BackCrossbow)) to.Add(new("roof-crossbow-back", BarRecords.MountedCrossbow, -54, -46, 180, 2, On: Rests.Roof));
+        if (done.Contains(Upgrades.Chairs))
+            to.AddRange([
+                new("roof-chair-1", BarRecords.Box, 46, -46, 135, 2, On: Rests.Roof), new("roof-chair-2", BarRecords.Box, 62, -30, 135, 2, On: Rests.Roof),
+                new("roof-barrel", BarRecords.SmallBarrel, 54, -38, Floor: 2, On: Rests.Roof),
+            ]);
     }
 
     /// <summary>
-    /// The sign lies along the wall, so it faces the way out.
+    /// The sign lies along the wall, so it faces the way out. The arch over the door sticks out: the Dive's sign hangs above it, the House's in front.
     /// </summary>
-    static Piece DoorSign(float x, float z) => new("sign", BarRecords.Sign, x, z, 270, Lift: 52, On: Rests.Wall);
+    static Piece DoorSign(float x, float z, float lift) => new("sign", BarRecords.Sign, x, z, 270, Lift: lift, On: Rests.Wall);
 
     /// <summary>
     /// The board with the bar's name, next to the lit sign and clear of the front's ledge.
@@ -207,7 +246,7 @@ static class BarLayout
         if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -62, 118, On: Rests.Ground), new("post-2", BarRecords.LampPost, 14, 118, On: Rests.Ground)]);
         if (done.Contains(Upgrades.Canopy))
             to.AddRange([
-                new("canopy", BarRecords.CanopyRoof, 215, 40, On: Rests.Ground),
+                new("canopy", BarRecords.CanopyRoof, 215, 40, Lift: 4, On: Rests.Highest),
                 new("canopy-table", BarRecords.LongTable, 190, 40, On: Rests.Ground), new("canopy-seat-1", BarRecords.Bench, 190, 30, 0, On: Rests.Ground, Seat: true),
                 new("canopy-seat-2", BarRecords.Bench, 190, 51, 180, On: Rests.Ground, Seat: true), new("canopy-barrel", BarRecords.Barrel, 245, 5, On: Rests.Ground),
                 new("canopy-table-2", BarRecords.LongTable, 240, 50, 90, On: Rests.Ground), new("canopy-seat-3", BarRecords.Bench, 230, 50, 90, On: Rests.Ground, Seat: true),

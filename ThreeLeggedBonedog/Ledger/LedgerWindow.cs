@@ -21,7 +21,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
     static readonly Vector4 Ink = Colour(0x2b2018), Faint = Colour(0x46301c), Gone = Colour(0x4f3c20), Red = Colour(0x8a2a1c), Cream = Colour(0xead9b4);
 
     static readonly (string Page, string Name)[] Tabs =
-        [(Upgrades.FirstPage, "The Dive"), (Upgrades.Counter, "Counter"), (Upgrades.Seating, "Seating"), (Upgrades.Outside, "Outside"), (Upgrades.Portrait, "Portrait"), (Upgrades.HousePage, "House"), (Upgrades.RoomPage, "Your room")];
+        [(Upgrades.FirstPage, "The Dive"), (Upgrades.Counter, "Counter"), (Upgrades.Seating, "Seating"), (Upgrades.Outside, "Outside"), (Upgrades.Portrait, "Portrait"), (Upgrades.HousePage, "House"), (Upgrades.RoomPage, "Your room"), (Upgrades.RoofPage, "Roof")];
 
     readonly Letters _letters = new(art);
     readonly Dictionary<string, string> _styles = [];
@@ -145,7 +145,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
             {
                 Placement = sheet.At(1176, top, on ? 130 : 122, 58), Style = _styles[on ? "tab-on-" + _book : open ? "tab-open" : "tab-shut"],
                 Action = open ? _press : "", Argument = open ? "page:" + page : "",
-                Tooltip = open ? "" : page == Upgrades.RoomPage ? "Needs the House" : page == Upgrades.HousePage ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown",
+                Tooltip = open ? "" : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : page == Upgrades.HousePage ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown",
             });
             Text(sheet, name, Face.Roman, 18, 1208, top + 35, on || open ? Ink : Colour(0x1f150d));
         }
@@ -153,7 +153,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void LeftPage(Sheet sheet, LedgerView view, string next)
     {
-        Text(sheet, "The Three-Legged Bonedog", _book == "stained" ? Face.Hand : Face.Roman, _book == "stained" ? 31 : 34, Left, 78, Ink);
+        Text(sheet, "The Three-Legged Bonedog", _book == "stained" ? Face.Hand : Face.Roman, _book == "stained" ? 31 : 30, Left, 78, Ink);
         Picture(sheet, "bonedog", "bonedog.png", Left + PageWide - 104, 40, 104, 78);
         Text(sheet, $"Outside the Hub. Day {Math.Max(1, view.Day)} since opening.", Face.Italic, 19, Left, 110, Faint);
 
@@ -195,9 +195,10 @@ public sealed class LedgerWindow(string art) : IUiExtension
     {
         var (title, line) = _page switch
         {
-            Upgrades.HousePage => ("The House", "Two floors to fill. The bar stays open while they work."),
+            Upgrades.HousePage => ("The House", "Two floors to fill. The bar stays open meanwhile."),
             Upgrades.RoomPage => ("Your room", "Upstairs, at the quiet end. Guests keep out."),
-            _ => ("First things", "Paid from the purse. The bar stays open while they work."),
+            Upgrades.RoofPage => ("The roof", "Up the second flight of stairs. Mind the edge."),
+            _ => ("First things", "Paid from the purse. The bar stays open meanwhile."),
         };
         Text(sheet, title, Face.Roman, 30, Right, 72, Ink);
         Text(sheet, line, Face.Italic, 19, Right, 102, Faint);

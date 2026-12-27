@@ -13,7 +13,7 @@ namespace ThreeLeggedBonedog.Bar;
 /// <param name="Renown">The renown it adds once done; a choice adds it only the first time its slot is filled.</param>
 /// <param name="Slot">The slot it is a choice for, or "": a slot holds one, and a new one takes the old one's place.</param>
 /// <param name="Page">The page of the ledger it is listed on, for one that is no choice.</param>
-public sealed record Upgrade(string Id, string Name, string Line, int Price, string After = "", int TillPercent = 0, double Hours = 12, int Renown = 1,
+public sealed record Upgrade(string Id, string Name, string Line, int Price, string After = "", int TillPercent = 0, double Hours = 9, int Renown = 1,
     string Slot = "", string Page = Upgrades.FirstPage)
 {
     /// <summary>
@@ -27,7 +27,7 @@ public sealed record Upgrade(string Id, string Name, string Line, int Price, str
 /// </summary>
 public static class Upgrades
 {
-    public const string FirstPage = "first", HousePage = "house", RoomPage = "room";
+    public const string FirstPage = "first", HousePage = "house", RoomPage = "room", RoofPage = "roof";
 
     public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels";
 
@@ -39,6 +39,8 @@ public static class Upgrades
     public const string Fans = "fans", Stove = "stove", Boards = "boards", TopShelf = "top-shelf", Upstairs = "upstairs";
 
     public const string Room = "room", Beds = "room-beds", Safe = "room-safe", Storage = "room-storage", Furnishings = "room-furnishings";
+
+    public const string Crossbow = "roof-crossbow", BackCrossbow = "roof-crossbow-back", Chairs = "roof-chairs";
 
     /// <summary>
     /// The first page of the ledger, open from the day the Dive is.
@@ -55,7 +57,7 @@ public static class Upgrades
     /// <summary>
     /// Everything the ledger sells.
     /// </summary>
-    public static IEnumerable<Upgrade> All => [.. First, .. Choices, .. House, .. OwnRoom];
+    public static IEnumerable<Upgrade> All => [.. First, .. Choices, .. House, .. OwnRoom, .. Roof];
 
     /// <summary>
     /// The slots, in the order of their pages.
@@ -86,7 +88,7 @@ public static class Upgrades
         new(Stove, "A stove", "Something hot, if you are not fussy", 5000, Renown: 2, Page: HousePage),
         new(Boards, "Weapon boards", "Hang up a blade and let them ask about it", 6000, Renown: 2, Page: HousePage),
         new(TopShelf, "A top shelf", "The good bottles. More in the till each day", 9000, TillPercent: 10, Renown: 2, Page: HousePage),
-        new(Upstairs, "Seats upstairs", "For those who like to look down on people", 15000, Hours: 24, Renown: 2, Page: HousePage),
+        new(Upstairs, "Seats upstairs", "For those who like to look down on people", 15000, Hours: 18, Renown: 2, Page: HousePage),
     ];
 
     /// <summary>
@@ -94,7 +96,7 @@ public static class Upgrades
     /// </summary>
     public static IReadOnlyList<Upgrade> OwnRoom { get; } =
     [
-        new(Room, "A room of your own", "A bed, a chest and a wall to keep them behind", 5000, Hours: 24, Renown: 0, Page: RoomPage),
+        new(Room, "A room of your own", "A bed, a chest and a wall to keep them behind", 5000, Hours: 18, Renown: 0, Page: RoomPage),
         new(Beds, "Another bed", "So the squad can stop drawing lots", 4000, After: Room, Renown: 0, Page: RoomPage),
         new(Storage, "Cabinets", "Somewhere to put it all", 4000, After: Room, Renown: 0, Page: RoomPage),
         new(Safe, "A safe", "For what you would rather not lose", 8000, After: Room, Renown: 0, Page: RoomPage),
@@ -102,9 +104,19 @@ public static class Upgrades
     ];
 
     /// <summary>
+    /// The House's roof: the squad's own, like the room, so it adds no renown.
+    /// </summary>
+    public static IReadOnlyList<Upgrade> Roof { get; } =
+    [
+        new(Crossbow, "A crossbow over the door", "Somebody has to stand behind it", 8000, Renown: 0, Page: RoofPage),
+        new(BackCrossbow, "A crossbow at the back", "For the ones who read the sign and went round", 8000, After: Crossbow, Renown: 0, Page: RoofPage),
+        new(Chairs, "Chairs with a view", "Two of them, and all that rock to look at", 2500, Renown: 0, Page: RoofPage),
+    ];
+
+    /// <summary>
     /// Everything that is listed and no choice, page by page.
     /// </summary>
-    public static IReadOnlyList<Upgrade> Listed { get; } = [.. First, .. House, .. OwnRoom];
+    public static IReadOnlyList<Upgrade> Listed { get; } = [.. First, .. House, .. OwnRoom, .. Roof];
 
     /// <summary>
     /// The choices for <paramref name="slot"/>.

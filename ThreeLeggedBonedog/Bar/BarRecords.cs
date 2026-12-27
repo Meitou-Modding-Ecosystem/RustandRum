@@ -13,7 +13,7 @@ static class BarRecords
     public const string Dive = "1-ThreeLeggedBonedog.mod", House = "2-ThreeLeggedBonedog.mod", CanopyRoof = "3-ThreeLeggedBonedog.mod";
     public const string Halen = "10-ThreeLeggedBonedog.mod", HalenSquad = "11-ThreeLeggedBonedog.mod", StandAbout = "12-ThreeLeggedBonedog.mod";
     public const string Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
-    public const string Keeper = "15-ThreeLeggedBonedog.mod", KeeperSquad = "16-ThreeLeggedBonedog.mod";
+    public const string Keeper = "15-ThreeLeggedBonedog.mod", KeeperSquad = "16-ThreeLeggedBonedog.mod", Bottles = "17-ThreeLeggedBonedog.mod", Sitting = "18-ThreeLeggedBonedog.mod", MountedCrossbow = "150-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
     public const string PlankCounter = "100-ThreeLeggedBonedog.mod", ScrapCounter = "101-ThreeLeggedBonedog.mod", PolishedCounter = "102-ThreeLeggedBonedog.mod",
@@ -35,9 +35,9 @@ static class BarRecords
     public const string Drifters = "51707-rebirth.mod";
 
     /// <summary>
-    /// The dialogue codes (README "Numbers"): whether the bar is for sale, and selling it.
+    /// The dialogue codes (README "Numbers"): whether the bar is for sale, whether it is open, and selling it.
     /// </summary>
-    public const int ForSale = 5600, Sold = 5600;
+    public const int ForSale = 5600, Pouring = 5601, Sold = 5600;
 
     const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
@@ -167,6 +167,13 @@ static class BarRecords
 
     static void Furniture(ModDataContext data)
     {
+        if (data.Data.Find("14497-gamedata.base")?.ToFcsRecord() is { } sitting)
+        {
+            (sitting.StringId, sitting.Name, sitting.Flags) = (Sitting, "The Three-Legged Bonedog: a seat", 0);
+            sitting.Ints["flags"] = 0;
+            data.Apply(sitting);
+        }
+
         Copy(data, "892-gamedata.base", PlankCounter, "Plank counter");
         Copy(data, "668-gamedata.base", ScrapCounter, "Scrap counter");
         Copy(data, "3469-otto.mod", PolishedCounter, "Bar counter");
@@ -196,6 +203,7 @@ static class BarRecords
         Copy(data, "3466-otto.mod", Chest, "Chest", holds: true);
         Copy(data, "3464-otto.mod", Safe, "Safe", holds: true);
         Copy(data, "50606-Newwworld.mod", Rug, "Rug");
+        Copy(data, "2881-gamedata.base", MountedCrossbow, "Mounted crossbow");
 
         // The game has no cabinet for just anything: the weapon cabinet's shape with the chest's insides.
         if (Copy(data, "3466-otto.mod", Cabinet, "Cabinet", holds: true) is { } cabinet && data.Data.Find("3462-otto.mod")?.ToFcsRecord() is { } shape)
@@ -227,6 +235,12 @@ static class BarRecords
             copy.Bools["has inventory"] = false;
             // A counter or a barrel is there to be looked at: as a shop's or a store's it would ask for a keeper or goods.
             if (id is PolishedCounter or BarrelRack) copy.References.Remove("functionality");
+            // The game turns a guest to the nearest table; ours look the way the seat stands, so that a stool at the counter faces the counter.
+            if (id is Stool or Bench or Box)
+            {
+                copy.References.Remove("functionality");
+                Ref(copy, "functionality", (Sitting, 0, 0, 0));
+            }
         }
 
         data.Apply(copy);
@@ -261,13 +275,18 @@ static class BarRecords
             return r;
         }
 
+        // Behind the counter: rum, sake and dried meat, restocked daily.
+        var bottles = data.Add(Bottles, FcsRecordType.VendorList, "The Three-Legged Bonedog's bottles");
+        bottles.Ints["items count"] = 14;
+        Ref(bottles, "items", ("1015-gamedata.base", 25, 0, 0), ("42310-changes_otto.mod", 35, 0, 0), ("42334-changes_otto.mod", 40, 0, 0));
+
         var halen = Barkeep(Halen, "Halen", Talk, 0, ("17-gamedata.quack", 100, 0, 0));
         // Not "named": that has the game pick a name of its own.
         halen.Bools["unique"] = true;
-        Squad(data, HalenSquad, "Halen", Halen, 0);
+        Pours(Squad(data, HalenSquad, "Halen", Halen, 0));
         // Whoever is hired after him: a Greenlander or a Scorchlander, named by the mod.
         Barkeep(Keeper, "Barkeep", KeeperTalk, 50, ("17-gamedata.quack", 60, 0, 0), ("18019-gamedata.base", 40, 0, 0));
-        Squad(data, KeeperSquad, "The Three-Legged Bonedog barkeep", Keeper, 0);
+        Pours(Squad(data, KeeperSquad, "The Three-Legged Bonedog barkeep", Keeper, 0));
 
         // The game's own drifter, voice and all.
         if (data.Data.Find("2205-gamedata.base")?.ToFcsRecord() is { } guest)
@@ -283,7 +302,18 @@ static class BarRecords
         Squad(data, GuestSquad, "The Three-Legged Bonedog guests", Guest, 2);
     }
 
-    static void Squad(ModDataContext data, string id, string name, string who, int more)
+    /// <summary>
+    /// Makes the squad a trader's, on the terms of the game's own bars.
+    /// </summary>
+    static void Pours(FcsRecord squad)
+    {
+        squad.Bools["is trader"] = true;
+        squad.Ints["vendors fill total amount"] = 14;
+        (squad.Floats["vendors refresh time"], squad.Floats["buy mult"]) = (24, 1);
+        Ref(squad, "vendors", (Bottles, 100, 0, 0));
+    }
+
+    static FcsRecord Squad(ModDataContext data, string id, string name, string who, int more)
     {
         var r = data.Add(id, FcsRecordType.SquadTemplate, name);
         r.Ints["force speed"] = 3;
@@ -291,6 +321,7 @@ static class BarRecords
         if (more > 0) Ref(r, "squad", (who, more, 0, 0));
         Ref(r, "AI packages", (StandAbout, 0, 0, 0));
         Ref(r, "faction", (Drifters, 0, 100, 0));
+        return r;
     }
 
     #endregion
@@ -302,13 +333,18 @@ static class BarRecords
     /// </summary>
     const int Money = 2, Less = 1, AtLeast = 2;
 
+    /// <summary>
+    /// The game's own effect that opens the trade window.
+    /// </summary>
+    const int Trade = 1;
+
     static void Dialogue(ModDataContext data)
     {
         int next = 201;
         string Id() => $"{next++}-ThreeLeggedBonedog.mod";
 
         // Conditions: code, value, compare by.
-        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, bool sells, float chance = 100, params string[] then)
+        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, int does, float chance = 100, params string[] then)
         {
             var r = data.Add(Id(), FcsRecordType.DialogueLine, "DIALOGUE_LINE");
             Always(r);
@@ -321,11 +357,11 @@ static class BarRecords
                 (a.Ints["condition name"], a.Ints["compare by"], a.Ints["who"], a.Ints["tag"]) = (code, by, 1, -1);
                 Ref(r, "conditions", (a.StringId, value, 0, 0));
             }
-            if (sells)
+            if (does != 0)
             {
                 var a = data.Add(Id(), FcsRecordType.DialogAction, "DIALOG_ACTION");
-                a.Ints["action name"] = Sold;
-                Ref(r, "effects", (a.StringId, 1, 0, 0));
+                a.Ints["action name"] = does;
+                Ref(r, "effects", (a.StringId, does == Sold ? 1 : 0, 0, 0));
             }
             Ref(r, "lines", [.. then.Select(t => (t, 100, 0, 0))]);
             return r.StringId;
@@ -335,15 +371,19 @@ static class BarRecords
         talk.Bools["monologue"] = true;
         Always(talk);
 
-        string yes = Line(true, "Twenty-five hundred. Done.", [(Money, BarState.WreckPrice, AtLeast)], false, 100,
-            Line(false, "Then she's yours, God help you. Mind the third step. There isn't one.", [], true));
-        string poor = Line(true, "I haven't got that kind of money.", [(Money, BarState.WreckPrice, Less)], false, 100,
-            Line(false, "No. Well. I'll be here. So will she.", [], false));
-        string no = Line(true, "Not today.", [], false);
+        // Only while the bar is open.
+        string wares = Line(true, "What have you got?", [(Pouring, 1, 0)], Trade);
+        string nothing = Line(true, "Nothing for me.", [(Pouring, 1, 0)], 0);
+
+        string yes = Line(true, "Twenty-five hundred. Done.", [(Money, BarState.WreckPrice, AtLeast)], 0, 100,
+            Line(false, "Then she's yours, God help you. Mind the third step. There isn't one.", [], Sold));
+        string poor = Line(true, "I haven't got that kind of money.", [(Money, BarState.WreckPrice, Less)], 0, 100,
+            Line(false, "No. Well. I'll be here. So will she.", [], 0));
+        string no = Line(true, "Not today.", [], 0);
         string offer = Line(false, "Built it myself, back when the Hub had folk enough for two bars. Knees are gone, roof's gone, and I'm not far behind. " +
-            "Give me twenty-five hundred and it's yours. I'll even pour, if you'll have me.", [(ForSale, 1, 0)], false, 100, yes, poor, no);
-        string after = Line(false, "She's yours now. I only pour.", [(ForSale, 0, 0)], false);
-        string dog = Line(false, "The dog? Had all four when I opened. Don't ask what was on the menu that week.", [(ForSale, 0, 0)], false, chance: 50);
+            "Give me twenty-five hundred and it's yours. I'll even pour, if you'll have me.", [(ForSale, 1, 0)], 0, 100, yes, poor, no);
+        string after = Line(false, "She's yours now. I only pour.", [(ForSale, 0, 0)], 0, 100, wares, nothing);
+        string dog = Line(false, "The dog? Had all four when I opened. Don't ask what was on the menu that week.", [(ForSale, 0, 0)], 0, 50, wares, nothing);
         Ref(talk, "lines", (offer, 100, 0, 0), (dog, 100, 0, 0), (after, 100, 0, 0));
 
         // The first line that passes its chance is said.
@@ -351,9 +391,9 @@ static class BarRecords
         hired.Bools["monologue"] = true;
         Always(hired);
         Ref(hired, "lines",
-            (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], false, chance: 35), 100, 0, 0),
-            (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], false, chance: 50), 100, 0, 0),
-            (Line(false, "I pour, they drink, nobody asks. Suits me.", [], false), 100, 0, 0));
+            (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], 0, 35, wares, nothing), 100, 0, 0),
+            (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], 0, 50, wares, nothing), 100, 0, 0),
+            (Line(false, "I pour, they drink, nobody asks. Suits me.", [], 0, 100, wares, nothing), 100, 0, 0));
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);
