@@ -221,9 +221,9 @@ static class BarLayout
         if (done.Contains(Upgrades.Safe)) to.Add(new("room-safe", BarRecords.Safe, -69, 24, 90, 1));
         if (done.Contains(Upgrades.Furnishings)) to.AddRange([new("room-rug", BarRecords.Rug, -54, 0, Floor: 1), new("room-lamp", BarRecords.CeilingLamp, -56, 0, Floor: 1, Lift: 38), new("room-board", BarRecords.WeaponBoard, -69, 8, 90, 1, Lift: 14)]);
 
-        // The roof: each crossbow over a low wall with its place behind it, the chairs in the corner that looks out over the hills.
-        if (done.Contains(Upgrades.Crossbow)) to.Add(new("roof-crossbow", BarRecords.MountedCrossbow, -54, 46, Floor: 2, On: Rests.Roof));
-        if (done.Contains(Upgrades.BackCrossbow)) to.Add(new("roof-crossbow-back", BarRecords.MountedCrossbow, -54, -46, 180, 2, On: Rests.Roof));
+        // The roof: a crossbow on each front corner, turned out to cover the front and its side (behind the bar the ground drops away), the chairs in the corner that looks out over the hills.
+        if (done.Contains(Upgrades.Crossbow)) to.Add(new("roof-crossbow", BarRecords.MountedCrossbow, -62, 46, 315, 2, On: Rests.Roof));
+        if (done.Contains(Upgrades.SecondCrossbow)) to.Add(new("roof-crossbow-2", BarRecords.MountedCrossbow, 62, 46, 45, 2, On: Rests.Roof));
         if (done.Contains(Upgrades.Chairs))
             to.AddRange([
                 new("roof-chair-1", BarRecords.Box, 46, -46, 135, 2, On: Rests.Roof), new("roof-chair-2", BarRecords.Box, 62, -30, 135, 2, On: Rests.Roof),

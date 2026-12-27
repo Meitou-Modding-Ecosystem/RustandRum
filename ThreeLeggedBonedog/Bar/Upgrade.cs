@@ -40,7 +40,7 @@ public static class Upgrades
 
     public const string Room = "room", Beds = "room-beds", Safe = "room-safe", Storage = "room-storage", Furnishings = "room-furnishings";
 
-    public const string Crossbow = "roof-crossbow", BackCrossbow = "roof-crossbow-back", Chairs = "roof-chairs";
+    public const string Crossbow = "roof-crossbow", SecondCrossbow = "roof-crossbow-2", Chairs = "roof-chairs";
 
     /// <summary>
     /// The first page of the ledger, open from the day the Dive is.
@@ -109,7 +109,7 @@ public static class Upgrades
     public static IReadOnlyList<Upgrade> Roof { get; } =
     [
         new(Crossbow, "A crossbow over the door", "Somebody has to stand behind it", 8000, Renown: 0, Page: RoofPage),
-        new(BackCrossbow, "A crossbow at the back", "For the ones who read the sign and went round", 8000, After: Crossbow, Renown: 0, Page: RoofPage),
+        new(SecondCrossbow, "Another crossbow", "For the ones who come round the other side", 8000, After: Crossbow, Renown: 0, Page: RoofPage),
         new(Chairs, "Chairs with a view", "Two of them, and all that rock to look at", 2500, Renown: 0, Page: RoofPage),
     ];
 

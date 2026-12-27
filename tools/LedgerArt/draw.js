@@ -106,7 +106,7 @@ const houseLayers = {
   sign: `<path d="M22 184h-14M10 184v6" /><g transform="translate(-20 184) scale(.68)">${sign}</g>`,
 };
 const newLayers = {
-  'roof-crossbow': crossbow(112, 40), 'roof-crossbow-back': `<g transform="translate(300 0) scale(-1 1)">${crossbow(0, 40)}</g>`, 'roof-chairs': chair(404, 40) + chair(436, 40),
+  'roof-crossbow': crossbow(112, 40), 'roof-crossbow-2': `<g transform="translate(300 0) scale(-1 1)">${crossbow(0, 40)}</g>`, 'roof-chairs': chair(404, 40) + chair(436, 40),
   fans: fan(196, 60, 10) + fan(250, 170, 12),
   stove: '<path d="M34 134h34v26H34zM30 130h42v4H30zM38 160v6M64 160v6M42 141h18v12H42z"/><path d="M47 130V34h9v96"/><path d="M47 30q-5 -7 1 -12q6 -5 1 -12" stroke-width="1.3" fill="none"/>',
   boards: `<path d="M80 80h46v42H80z"/><path d="M80 80l-3 -4h52l-3 4" stroke-width="1.2"/>${blade(106, 92, 12)}${blade(106, 110, -12)}`,
@@ -144,7 +144,7 @@ const leatherIcons = {
   stove: '<path d="M14 26h32v24H14zM10 21h40v5H10zM18 50v6M42 50v6M21 33h18v11H21z"/><path d="M25 21V4h8v17"/>',
   boards: near('boards', 72, 72, 1), 'top-shelf': `<path d="M4 50h52M8 50v6M52 50v6"/>${bottle(14, 50, 34)}${bottle(30, 50, 42)}${bottle(46, 50, 30)}`,
   upstairs: `<path d="M4 56h12v-10h12v-10h12v-10h12" fill="none"/><path d="M4 40L40 9" stroke-width="1.3"/><g transform="translate(47 26) scale(.6)">${stool(0, 0)}</g>`,
-  'roof-crossbow': `<g transform="translate(28 52) scale(1.45)">${crossbow(0, 0)}</g>`, 'roof-crossbow-back': `<g transform="translate(32 52) scale(-1.45 1.45)">${crossbow(0, 0)}</g>`,
+  'roof-crossbow': `<g transform="translate(28 52) scale(1.45)">${crossbow(0, 0)}</g>`, 'roof-crossbow-2': `<g transform="translate(32 52) scale(-1.45 1.45)">${crossbow(0, 0)}</g>`,
   'roof-chairs': `<g transform="translate(4 52) scale(1.35)">${chair(0, 0)}${chair(22, 0)}</g>`,
   room: '<path d="M16 56V8h28V56M8 56h44M37 32h3"/><path d="M21 14h18v12H21zM21 34h18v14H21z" stroke-width="1.2"/>',
   'room-beds': `<g transform="translate(3 50) scale(.84)">${bed(0, 0)}</g>`, 'room-storage': near('room-storage', 268, 66, .92),

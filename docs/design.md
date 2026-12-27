@@ -50,7 +50,7 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
 | From the start, 500 to 1,500 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar |
 | Some renown, 1,500 to 8,000 cats | a rug, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
 | With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
-| With the House, its roof | a mounted crossbow over the door (8,000), another at the back (8,000), two chairs with a view (2,500). No renown |
+| With the House, its roof | a mounted crossbow on one front corner (8,000), another on the other (8,000), two chairs with a view (2,500). No renown |
 | With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), cabinets (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
 | Once hires are built | a hiring board |
 

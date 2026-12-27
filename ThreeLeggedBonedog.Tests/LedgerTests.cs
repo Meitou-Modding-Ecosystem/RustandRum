@@ -416,7 +416,7 @@ public sealed class LedgerTests : IDisposable
         Save("house-sale", Books(81_250, 24 * 41, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy]), tab: Upgrades.HousePage);
         Save("house-first", HouseBooks(26_700, "", Upgrades.Fans, Upgrades.TopShelf), Upgrades.Upstairs, Upgrades.HousePage);
         Save("room", HouseBooks(31_900, "", [.. AllHouse, Upgrades.Room, Upgrades.Beds]), Upgrades.Safe, Upgrades.RoomPage);
-        Save("roof", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom, Upgrades.Crossbow, Upgrades.Chairs]), Upgrades.BackCrossbow, Upgrades.RoofPage);
+        Save("roof", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom, Upgrades.Crossbow, Upgrades.Chairs]), Upgrades.SecondCrossbow, Upgrades.RoofPage);
         Save("room-all", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom]), tab: Upgrades.RoomPage);
     }
 }
