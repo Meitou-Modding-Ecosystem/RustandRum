@@ -19,8 +19,8 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
   with upgrades, so it takes a very long time to earn back what it cost.
 - **Renown** opens the bigger upgrades. It rises by one with each day open and with most upgrades. It never falls, and buying everything that is open
   is always enough for what comes next, so nobody waits with nothing to buy.
-- **The barkeep sells** rum, sake and dried meat while the bar is open, restocked daily: about 24 things in the Dive (the game's own bars
-  keep 70) and twice that in the House, which opens with a full shelf. They have only 500 cats to buy with, so it is no place to sell loot.
+- **The barkeep sells** rum, grog and dried meat while the bar is open, restocked daily: about 24 things in the Dive (the game's own bars
+  keep 70) and twice that in the House, with sake and ration packs besides, and a full shelf on opening day. They have only 500 cats to buy with, so it is no place to sell loot.
 - **Everything goes through the ledger.** Build mode refuses anything placed inside the bar, and the bar's own pieces can't be taken apart. Each piece
   has a fixed place, laid out by hand.
 - **Counter, seating and outside** open at 5 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches

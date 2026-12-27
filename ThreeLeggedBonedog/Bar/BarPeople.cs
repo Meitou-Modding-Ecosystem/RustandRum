@@ -211,9 +211,13 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
                 if (keeper.Fills >= 0 || till.Money >= 3000)
                 {
                     till.Money = Pocket;
-                    // The House keeps twice as much behind the counter.
+                    // The House keeps twice as much behind the counter, and more kinds.
                     if (books.Stage == BarStage.House)
+                    {
                         foreach (var item in shop.Stock.Items) item.Quantity *= 2;
+                        foreach (var (good, count) in BarRecords.HouseGoods)
+                            if (data.Items.Create(good, count) is { } more) shop.Stock.Add(more);
+                    }
                 }
 
                 keeper.Fills = shop.Fills;

@@ -280,10 +280,10 @@ static class BarRecords
             return r;
         }
 
-        // Behind the counter: rum, sake and dried meat, restocked daily. A third of what the game's own bars keep; the House doubles it.
+        // Behind the counter: rum, grog and dried meat, restocked daily. A third of what the game's own bars keep; the House doubles it and adds to it.
         var bottles = data.Add(Bottles, FcsRecordType.VendorList, "The Three-Legged Bonedog's bottles");
         bottles.Ints["items count"] = Stock;
-        Ref(bottles, "items", ("1015-gamedata.base", 25, 0, 0), ("42310-changes_otto.mod", 35, 0, 0), ("42334-changes_otto.mod", 40, 0, 0));
+        Ref(bottles, "items", ("1015-gamedata.base", 25, 0, 0), ("42311-changes_otto.mod", 35, 0, 0), ("42334-changes_otto.mod", 40, 0, 0));
 
         var halen = Barkeep(Halen, "Halen", Talk, 0, ("17-gamedata.quack", 100, 0, 0));
         // Not "named": that has the game pick a name of its own.
@@ -310,6 +310,11 @@ static class BarRecords
     }
 
     const int Stock = 24;
+
+    /// <summary>
+    /// What the House sells each day besides: sake and ration packs.
+    /// </summary>
+    public static readonly (string Item, int Count)[] HouseGoods = [("42310-changes_otto.mod", 10), ("42337-changes_otto.mod", 4)];
 
     /// <summary>
     /// Makes the squad a trader's, on the terms of the game's own bars.
