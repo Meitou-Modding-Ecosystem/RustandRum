@@ -41,7 +41,7 @@ public static class Upgrades
     public const string Scrap = "counter-scrap", Polished = "counter-polished", Benches = "seating-benches", Booths = "seating-booths",
         LampPosts = "outside-lamps", Canopy = "outside-canopy", Plain = "portrait-plain", Framed = "portrait-framed";
 
-    public const string Fans = "fans", Stove = "stove", Boards = "boards", TopShelf = "top-shelf", Upstairs = "upstairs";
+    public const string Fans = "fans", Stove = "stove", Boards = "boards", Wrestling = "wrestling", TopShelf = "top-shelf", Upstairs = "upstairs";
 
     public const string Room = "room", Beds = "room-beds", Safe = "room-safe", Storage = "room-storage", Furnishings = "room-furnishings";
 
@@ -95,6 +95,7 @@ public static class Upgrades
         new(Boards, "Weapon boards", "Hang up a blade and let them ask about it", 6000, Renown: 2, Page: HousePage),
         new(TopShelf, "A top shelf", "The good bottles. More in the till each day", 9000, TillPercent: 10, Renown: 2, Page: HousePage),
         new(Upstairs, "Seats upstairs", "For those who like to look down on people", 15000, Hours: 18, Renown: 2, Page: HousePage),
+        new(Wrestling, "An arm wrestling table", "Upstairs. A Shek comes with it, and wants your arm", 8000, Renown: 2, Page: HousePage),
     ];
 
     /// <summary>

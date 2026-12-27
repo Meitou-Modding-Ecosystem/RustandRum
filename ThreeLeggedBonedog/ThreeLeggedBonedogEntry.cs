@@ -38,7 +38,9 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
             // A new world: the last one's books are no longer true.
             ledger.Close();
             ledger.View = null;
-            return _bar = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue);
+            // By now every mod is loaded, whatever their order.
+            bool wrestles = Minigames.Host(BarRecords.Wrestler, context.Log);
+            return _bar = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue) { Wrestles = wrestles };
         }, SystemAnchor.End);
         context.AddUi(ledger);
         // Tick 0 is long run, so an order applies at the next tick.
@@ -46,6 +48,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         context.AddUi(new BarPanel(ledger, () => _bar?.Sign, order => Order(order), who => context.Enqueue(new ReadLedger(who) { Tick = 0 })));
         context.AddDialogueCondition(BarRecords.ForSale, check => check.Matches(check.World.SystemOf<BarSystem>()?.ForSale == true));
         context.AddDialogueCondition(BarRecords.Pouring, check => check.Matches(check.World.SystemOf<BarSystem>()?.Pouring == true));
+        context.AddDialogueCondition(BarRecords.Wrestles, check => check.Matches(check.World.SystemOf<BarSystem>()?.Wrestles == true));
         context.AddDialogueEffect(BarRecords.Sold, act => act.World.SystemOf<BarSystem>()?.Sell(act.World));
         context.AddPlacementRule(new PlacementRule { Refuse = Refuse });
         AddTestRows(context, ledger, Order);

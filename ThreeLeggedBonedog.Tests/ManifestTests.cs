@@ -20,4 +20,14 @@ public sealed class ManifestTests
         Assert.True(typeof(IMod).IsAssignableFrom(entry));
         Assert.Equal(ThreeLeggedBonedogEntry.Id, root.GetProperty("id").GetString());
     }
+
+    /// <summary>
+    /// The game refuses a mod listed before one it names here, and the bar's people with it: nobody loses their bar over the order of their mods.
+    /// </summary>
+    [Fact]
+    public void It_loads_wherever_the_player_lists_it()
+    {
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "meitou.json")));
+        Assert.All((string[])["loadAfter", "dependencies"], key => Assert.False(manifest.RootElement.TryGetProperty(key, out _), key));
+    }
 }
