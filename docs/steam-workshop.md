@@ -10,7 +10,7 @@ The commands use these values. Set them once per PowerShell window:
 $Repo = "Meitou-Modding-Ecosystem/RustandRum"
 $Slug = "three-legged-bonedog"
 $Mod = "ThreeLeggedBonedog"
-$Version = "0.1.0"
+$Version = "0.2.0"
 $Work = "$HOME\Downloads\$Mod-Workshop"
 $Watcher = "$env:LOCALAPPDATA\WorkshopWatcher\WorkshopWatcher.ps1"
 $SteamUser = "your Steam account name"
@@ -27,6 +27,8 @@ $SteamUser = "your Steam account name"
 A release's tag is `$Slug-v$Version` (`three-legged-bonedog-v0.1.0`) and its ZIP is `$Mod-$Version.zip` (`ThreeLeggedBonedog-0.1.0.zip`), so the ZIP
 downloads from `https://github.com/$Repo/releases/download/$Slug-v$Version/$Mod-$Version.zip`. Copy `$Version` from a release that is not
 marked **Pre-release**: the `three-legged-bonedog-beta` and `three-legged-bonedog-<version>-beta.<commit>` prereleases have other tags and ZIP names.
+
+The page's text is [workshop-description.txt](workshop-description.txt) and its preview image is [workshop-preview.png](workshop-preview.png).
 
 ## 1. Release the mod
 
