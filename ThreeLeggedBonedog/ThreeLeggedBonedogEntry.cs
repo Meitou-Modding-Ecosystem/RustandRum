@@ -87,7 +87,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         });
         context.AddDebugCommand("The Three-Legged Bonedog: open the Dive, free", _ => { Order(BarOrder.OpenDive); return "Asked"; });
         context.AddDebugCommand("The Three-Legged Bonedog: finish the work now, free", _ => { Order(BarOrder.Finish); return "Asked"; });
-        context.AddDebugCommand("The Three-Legged Bonedog: add 30 renown", _ => { Order(BarOrder.Renown); return "Asked"; });
+        context.AddDebugCommand("The Three-Legged Bonedog: renown enough for the House", _ => { Order(BarOrder.Renown); return "Asked"; });
         context.AddDebugCommand("The Three-Legged Bonedog: give 100,000 cats", _ => { Order(BarOrder.Cats); return "Asked"; });
     }
 }
