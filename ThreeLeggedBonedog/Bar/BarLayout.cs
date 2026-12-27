@@ -31,6 +31,11 @@ enum Rests
     /// The highest ground outside under the canopy, whose feet reach down where it falls away.
     /// </summary>
     Highest,
+
+    /// <summary>
+    /// The canopy's own height, for what hangs from its roof.
+    /// </summary>
+    Canopy,
 }
 
 /// <summary>
@@ -277,12 +282,18 @@ static class BarLayout
     /// </summary>
     static Piece FrontBoard(float x, float z, float lift) => new("sign-board", BarRecords.Board, x, z, Lift: lift, On: Rests.Wall);
 
+    /// <summary>
+    /// The middle of the canopy, across and out from the bar.
+    /// </summary>
+    public static readonly Vector2 CanopyAt = new(215, 40);
+
     static void Outside(List<Piece> to, IReadOnlySet<string> done)
     {
         if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -62, 118, On: Rests.Ground), new("post-2", BarRecords.LampPost, 60, 118, On: Rests.Ground)]);
         if (done.Contains(Upgrades.Canopy))
             to.AddRange([
-                new("canopy", BarRecords.CanopyRoof, 215, 40, Lift: 4, On: Rests.Highest),
+                new("canopy", BarRecords.CanopyRoof, CanopyAt.X, CanopyAt.Y, Lift: 4, On: Rests.Highest),
+                new("canopy-lamp-1", BarRecords.CeilingLamp, 190, 40, Lift: 66, On: Rests.Canopy), new("canopy-lamp-2", BarRecords.CeilingLamp, 240, 40, Lift: 66, On: Rests.Canopy),
                 new("canopy-table", BarRecords.LongTable, 190, 40, On: Rests.Ground), new("canopy-seat-1", BarRecords.Bench, 190, 30, 0, On: Rests.Ground, Seat: true),
                 new("canopy-seat-2", BarRecords.Bench, 190, 51, 180, On: Rests.Ground, Seat: true), new("canopy-barrel", BarRecords.Barrel, 245, 5, On: Rests.Ground),
                 new("canopy-table-2", BarRecords.LongTable, 240, 50, 90, On: Rests.Ground), new("canopy-seat-3", BarRecords.Bench, 230, 50, 90, On: Rests.Ground, Seat: true),

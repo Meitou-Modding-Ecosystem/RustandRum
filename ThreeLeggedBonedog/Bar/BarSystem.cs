@@ -55,9 +55,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto
 {
     /// <summary>
-    /// 2 added the barkeeps after Halen.
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen.
     /// </summary>
-    const int PlaceFormat = 3;
+    const int PlaceFormat = 4;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(data, population, production, log);
@@ -221,6 +221,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
             BarState.NewKeeper => "The new barkeep starts today.",
             _ => $"{Upgrades.Find(work)?.Name ?? work}: done.",
         });
+        if (work == BarState.RaiseHouse) _people?.Restock(world);
         log($"finished {work}; renown {_bar.Renown}, till {_bar.Till}");
     }
 

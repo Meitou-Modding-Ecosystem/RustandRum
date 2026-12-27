@@ -19,7 +19,8 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
   with upgrades, so it takes a very long time to earn back what it cost.
 - **Renown** opens the bigger upgrades. It rises by one with each day open and with most upgrades. It never falls, and buying everything that is open
   is always enough for what comes next, so nobody waits with nothing to buy.
-- **The barkeep sells** rum, sake and dried meat while the bar is open, restocked daily. They have only 500 cats to buy with, so it is no place to sell loot.
+- **The barkeep sells** rum, sake and dried meat while the bar is open, restocked daily: about 24 things in the Dive (the game's own bars
+  keep 70) and twice that in the House, which opens with a full shelf. They have only 500 cats to buy with, so it is no place to sell loot.
 - **Everything goes through the ledger.** Build mode refuses anything placed inside the bar, and the bar's own pieces can't be taken apart. Each piece
   has a fixed place, laid out by hand.
 - **Counter, seating and outside** open at 5 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches
@@ -30,7 +31,7 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
 - **The card table brings a dealer:** the game's own Swamper Casino Dealer (`49317-Dialogue.mod`), with his own talk and his own text game of Cat
   Crawlers for 100 cats. PZA's Minigames knows him by that record, so with it installed the same talk opens its card table. Nothing of ours calls it. One who
   dies or is taken away is followed by another a day later. An arm wrestler waits for the Minigames release that has `RegisterHost`.
-- **Mercenaries drink under the House's canopy,** never inside: they are five to seven. The game's own crew from The Hub's bar comes by about every two days after the last one left and stays for one
+- **Mercenaries drink under the House's canopy,** by the light of its two lamps, never inside: they are five to seven. The game's own crew from The Hub's bar comes by about every two days after the last one left and stays for one
   to one and a half. Talk, price and contract are the game's; once hired, the bar lets go of them.
 - **The bar is on the map** from the start, as a small place like the game's Lone Shack: "Wrecked Bar" until it opens.
 - **The dog has a portrait.** A charcoal sketch over the shelf to begin with, then a plain or a framed painting. With the sign comes a board with her on

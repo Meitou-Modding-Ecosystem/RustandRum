@@ -208,7 +208,14 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             // The game gives a restocked shop 3,000 cats or more. A barkeep has pocket money, so nobody sells a day's loot here.
             if (world.Squads.Find(world.Characters.Cold(slot)!.SquadId) is { Shop: { } shop } till && shop.Fills != keeper.Fills)
             {
-                if (keeper.Fills >= 0 || till.Money >= 3000) till.Money = Pocket;
+                if (keeper.Fills >= 0 || till.Money >= 3000)
+                {
+                    till.Money = Pocket;
+                    // The House keeps twice as much behind the counter.
+                    if (books.Stage == BarStage.House)
+                        foreach (var item in shop.Stock.Items) item.Quantity *= 2;
+                }
+
                 keeper.Fills = shop.Fills;
             }
 
@@ -218,6 +225,14 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             else if (Floor(world, site, BarLayout.Barkeep(house)) is { } counter) GoTo(world, slot, counter, 8);
             Look(world, slot, site, bar.Ready ? BarLayout.BarkeepYaw(house) : 0);
         }
+    }
+
+    /// <summary>
+    /// Has the barkeep's shop restock now, not at the day's end.
+    /// </summary>
+    public void Restock(World world)
+    {
+        if (Find(world, _keeper.Tag) is { SquadId: >= 0 and var squad } && world.Squads.Find(squad)?.Shop is { } shop) shop.NextRestockTick = world.Tick;
     }
 
     /// <summary>
@@ -607,6 +622,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         w.Write(_dealt);
         w.Write(_dealerDue);
         w.Write(_dealerMissing);
+        w.Write(_keeper.Fills);
     }
 
     public void Read(BinaryReader r, int format)
@@ -624,6 +640,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
         if (r.ReadDouble() is >= 0 and var until) _crew = new(_crews - 1, 0, until);
         (_dealer, _dealt, _dealerDue, _dealerMissing) = (r.ReadInt32(), r.ReadBoolean(), r.ReadDouble(), r.ReadDouble());
+        if (format >= 4) _keeper.Fills = r.ReadInt32();
     }
 
     #endregion

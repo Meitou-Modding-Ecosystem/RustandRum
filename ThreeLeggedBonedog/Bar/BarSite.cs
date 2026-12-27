@@ -381,11 +381,11 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
         if (world.Walkability.AwaitsMesh(at.X, at.Z)) return null;
 
         at.Y = world.Walkability.TerrainHeight(at.X, at.Z);
-        if (piece.On == Rests.Highest)
+        if (piece.On is Rests.Highest or Rests.Canopy)
             for (int x = -84; x <= 84; x += 28)
                 for (int z = -60; z <= 60; z += 30)
                 {
-                    var under = Out(site, new(piece.X + x, 0, piece.Z + z));
+                    var under = Out(site, new(BarLayout.CanopyAt.X + x, 0, BarLayout.CanopyAt.Y + z));
                     if (world.Walkability.AwaitsMesh(under.X, under.Z)) return null;
 
                     at.Y = MathF.Max(at.Y, world.Walkability.TerrainHeight(under.X, under.Z));
