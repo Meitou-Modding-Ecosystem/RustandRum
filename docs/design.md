@@ -1,8 +1,8 @@
 # The Three-Legged Bonedog: design
 
-Built so far: the bar itself outside The Hub, Halen, the ledger with everything it sells, and the customers. Nobody has played it yet. Not yet: people to
-hire, bars in other places, arm wrestling and multiplayer. Every number is a first guess, and the design changes as it is tested. What makes it
-worth playing: spending cats and watching your bar, and who sits in it, change.
+Built so far: the bar itself outside The Hub, Halen, the ledger with everything it sells, the customers, the card dealer and the mercenaries. Not yet: people
+to hire one at a time, bars in other places, arm wrestling and multiplayer. The numbers may still change as more people play. What makes it worth
+playing: spending cats and watching your bar, and who sits in it, change.
 
 ## What you do
 
