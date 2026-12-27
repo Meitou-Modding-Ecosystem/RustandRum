@@ -89,9 +89,8 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     sealed record Guests(int Number, int Count, double Until);
 
     /// <summary>
-    /// How many guests a crew of mercenaries counts for (they are five to seven), and the hours between two crews.
+    /// The hours between two crews of mercenaries.
     /// </summary>
-    const int CrewPlaces = 5;
     const double CrewEvery = 48;
 
     readonly List<Guests> _parties = [];
@@ -269,16 +268,16 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             Hold(world, squad);
             var slots = Loaded(world, squad).Where(s => Lives(world, s)).ToList();
             bool leaves = now >= party.Until || !books.Open;
-            if (!leaves) { if (bar.Ready) Seat(world, bar, site, books, slots); }
+            if (!leaves) { if (bar.Ready) Seat(world, bar, books, slots); }
             else if (Leave(world, site, squad, slots, party.Until, road ?? post)) _parties.RemoveAt(i);
         }
 
         // Behind a locked door the bar is shut: they would only stand about in the wild.
         if (!bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
 
-        int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count) - (_crew is null ? 0 : CrewPlaces);
-        // Mercenaries are due: nobody else comes until there is room for them.
-        if (_crew is null && _crewDue >= 0 && now >= _crewDue) return;
+        int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count);
+        // The canopy is the mercenaries' while they are here.
+        if (_crew is not null && books.Done.Contains(Upgrades.Canopy)) room--;
 
         // Nobody in: it has been open a while without anyone to see it, so the first ones are at the door already.
         bool first = _parties.Count == 0;
@@ -377,12 +376,13 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     }
 
     /// <summary>
-    /// The game's own mercenary crew, the kind that drinks in The Hub: once the House stands one comes by every few days and stays for a day or so.
+    /// The game's own mercenary crew, the kind that drinks in The Hub: once the House and its canopy stand one comes by every few
+    /// days and drinks under the canopy for a day or so: five to seven at once are too many for the room inside.
     /// Their talk, price and contract are the game's. Once hired they are no longer ours, and go home to The Hub when the job is done.
     /// </summary>
     void StepCrew(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
     {
-        if (books.Stage != BarStage.House) return;
+        if (books.Stage != BarStage.House || !books.Done.Contains(Upgrades.Canopy)) return;
 
         double now = world.GameHours;
         if (_crewDue < 0) _crewDue = now + 6;
@@ -411,23 +411,23 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             if (now >= crew.Until || !books.Open) { if (Leave(world, site, squad, slots, crew.Until, RoadEnd(world, site, post) ?? post)) Next(); }
             else if (bar.Ready)
             {
-                Seat(world, bar, site, books, slots);
+                Seat(world, bar, books, slots, crew: true);
                 for (int i = 0; i < slots.Count; i++)
-                    if (world.Characters.Cold(slots[i])?.Running?.Row != SeatRow && Floor(world, site, BarLayout.Standing[i % BarLayout.Standing.Length]) is { } spot) GoTo(world, slots[i], spot, 10);
+                    if (world.Characters.Cold(slots[i])?.Running?.Row != SeatRow && Ground(world, site, BarLayout.Standing[i % BarLayout.Standing.Length]) is { } spot) GoTo(world, slots[i], spot, 10);
             }
 
             return;
         }
 
         if (now < _crewDue || !books.Open || !bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
-        if (Draws(true, books.Done) - _parties.Sum(p => p.Count) < CrewPlaces || RoadEnd(world, site, post) is not { } road) return;
+        if (RoadEnd(world, site, post) is not { } road) return;
 
         // Not while they would come to fight.
         int guild = data.FactionIndex(BarRecords.MercenaryGuild);
         if (guild < 0 || data.Relations.Get(guild, world.Player.Faction) <= FactionRelations.HostileThreshold) { _crewDue = now + CrewEvery; return; }
         if (!Send(world, bar, BarRecords.Mercenaries, CrewTag + _crews, road, 0, 80, 0, guild)) return;
 
-        _crew = new(_crews++, CrewPlaces, now + 24 + new Random(_crews * 7919 + 5).NextDouble() * 12);
+        _crew = new(_crews++, 0, now + 24 + new Random(_crews * 7919 + 5).NextDouble() * 12);
         log($"mercenaries {_crew.Number}, until hour {_crew.Until:0.0}");
         world.Post("Mercenaries are on their way to the bar. Their captain is for hire.");
 
@@ -462,21 +462,21 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// <summary>
     /// Finds each guest without one a seat.
     /// </summary>
-    void Seat(World world, BarSite bar, BuildSite site, BarState books, List<int> slots)
+    void Seat(World world, BarSite bar, BarState books, List<int> slots, bool crew = false)
     {
         if (production is null || slots.Count == 0) return;
 
-        var seats = BarLayout.Of(books.Stage == BarStage.House, books.Done).Where(p => p.Seat).Select(p => bar.Pieces.GetValueOrDefault(p.Key))
-            .Where(id => id is not null && world.Buildings.Find(id) is { Complete: true }).ToList();
+        var seats = BarLayout.Of(books.Stage == BarStage.House, books.Done).Where(p => p.Seat && (p.On == Rests.Ground ? crew || _crew is null : !crew))
+            .Select(p => (Id: bar.Pieces.GetValueOrDefault(p.Key), Out: p.On == Rests.Ground)).Where(p => p.Id is not null && world.Buildings.Find(p.Id) is { Complete: true }).ToList();
         foreach (int slot in slots)
         {
             if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) { Seated++; continue; }
             if (!Free(world, slot)) continue;
 
-            // Not the same seats every evening.
+            // Not the same seats every evening, and those outside once it is full inside.
             int from = (slot * 31 + _count) % Math.Max(1, seats.Count);
-            string? free = seats.Skip(from).Concat(seats.Take(from)).FirstOrDefault(id => production.CanSit(world, slot, id!) == SeatAnswer.Seated);
-            if (free is null) { if (seats.Count > 0) Once($"a guest finds no seat: {production.CanSit(world, slot, seats[0]!)}"); continue; }
+            string? free = seats.Skip(from).Concat(seats.Take(from)).OrderBy(p => p.Out).Select(p => p.Id).FirstOrDefault(id => production.CanSit(world, slot, id!) == SeatAnswer.Seated);
+            if (free is null) { if (seats.Count > 0) Once($"a guest finds no seat: {production.CanSit(world, slot, seats[0].Id!)}"); continue; }
             if (production.SitOn(world, slot, free, SeatRow, TaskSource.Goal) == SeatAnswer.Seated) Seated++;
         }
     }
@@ -562,6 +562,15 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     }
 
     /// <summary>
+    /// A spot on the ground outside; null until it can be walked.
+    /// </summary>
+    static Vector3? Ground(World world, BuildSite site, Vector3 local)
+    {
+        var at = BarSite.Out(site, local);
+        return world.Walkability.AwaitsMesh(at.X, at.Z) ? null : at with { Y = world.Walkability.TerrainHeight(at.X, at.Z) };
+    }
+
+    /// <summary>
     /// A point of the building's floor; null until its inside can be walked.
     /// </summary>
     static Vector3? Floor(World world, BuildSite site, Vector3 local)
@@ -613,7 +622,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         if (format < 3) return;
 
         (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
-        if (r.ReadDouble() is >= 0 and var until) _crew = new(_crews - 1, CrewPlaces, until);
+        if (r.ReadDouble() is >= 0 and var until) _crew = new(_crews - 1, 0, until);
         (_dealer, _dealt, _dealerDue, _dealerMissing) = (r.ReadInt32(), r.ReadBoolean(), r.ReadDouble(), r.ReadDouble());
     }
 

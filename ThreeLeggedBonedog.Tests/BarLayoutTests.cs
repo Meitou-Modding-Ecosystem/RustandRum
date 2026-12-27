@@ -18,8 +18,8 @@ public sealed class BarLayoutTests
             foreach (string[] others in new[] { [], rest })
                 foreach (string counter in new[] { "", Upgrades.Scrap, Upgrades.Polished })
                     foreach (string seating in new[] { "", Upgrades.Benches, Upgrades.Booths })
-                        foreach (string outside in new[] { "", Upgrades.LampPosts, Upgrades.Canopy })
-                            yield return (house, [.. others, .. new[] { counter, seating, outside }.Where(c => c.Length > 0)]);
+                        foreach (string[] outside in new string[][] { [], [Upgrades.LampPosts], [Upgrades.Canopy], [Upgrades.LampPosts, Upgrades.Canopy] })
+                            yield return (house, [.. others, .. new[] { counter, seating }.Concat(outside).Where(c => c.Length > 0)]);
     }
 
     [Fact]

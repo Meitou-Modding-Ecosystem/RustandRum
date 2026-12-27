@@ -412,6 +412,7 @@ public sealed class LedgerTests : IDisposable
         Save("seating", Books(24_300, 24 * 12, "", [.. AllFirst, Upgrades.Scrap]), Upgrades.Booths, Upgrades.Seating);
         Save("portrait", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths]), Upgrades.Framed, Upgrades.Portrait);
         Save("tidy-outside", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Benches, Upgrades.LampPosts, Upgrades.Plain]), Upgrades.Canopy, Upgrades.Outside);
+        Save("outside-both", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Benches, Upgrades.LampPosts, Upgrades.Canopy, Upgrades.Plain]), tab: Upgrades.Outside);
         Save("tidy-first", Books(38_400, 24 * 19, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy, Upgrades.Framed]), tab: "first");
         Save("house-sale", Books(81_250, 24 * 41, "", [.. AllFirst, Upgrades.Polished, Upgrades.Booths, Upgrades.Canopy]), tab: Upgrades.HousePage);
         Save("house-first", HouseBooks(26_700, "", Upgrades.Fans, Upgrades.TopShelf), Upgrades.Upstairs, Upgrades.HousePage);

@@ -244,7 +244,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
     {
         string stands = view.Chosen(_page);
         Text(sheet, _page switch { Upgrades.Counter => "The counter", Upgrades.Seating => "The seating", Upgrades.Portrait => "The portrait", _ => "Outside" }, Face.Roman, 30, Right, 72, Ink);
-        Text(sheet, stands.Length > 0 ? "You can change it for the price of the new one." : "Pick one. You can change it later for the price of the new one.",
+        Text(sheet, _page == Upgrades.Outside ? "There is room out here for both." : stands.Length > 0 ? "You can change it for the price of the new one." : "Pick one. You can change it later for the price of the new one.",
             Face.Italic, 19, Right, 102, Faint);
         Line(sheet, Right, 118, PageWide, 2);
 
@@ -280,7 +280,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
     /// </summary>
     void Foot(Sheet sheet, LedgerView view, LedgerRow? picked)
     {
-        string note = picked is null && view.Work.Length == 0 && Upgrades.Slots.Contains(_page) ? "Pick one to see it in the drawing." : view.Note(picked);
+        string note = picked is null && view.Work.Length == 0 && view.Choices.Any(r => r.Upgrade.Slot == _page && r.Answer != BarAnswer.AlreadyDone) ? "Pick one to see it in the drawing." : view.Note(picked);
         Foot(sheet, view, note, picked?.Answer, "buy:" + picked?.Upgrade.Id, picked?.Upgrade.Price ?? 0);
     }
 

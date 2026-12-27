@@ -196,7 +196,7 @@ public sealed class BarState
         {
             if (Upgrades.Find(Work) is not { } next) return Done;
 
-            var then = _done.Where(id => next.Slot.Length == 0 || Upgrades.Find(id)?.Slot != next.Slot).ToHashSet(StringComparer.Ordinal);
+            var then = _done.Where(id => !next.Swaps || Upgrades.Find(id)?.Slot != next.Slot).ToHashSet(StringComparer.Ordinal);
             then.Add(next.Id);
             return then;
         }
@@ -411,7 +411,7 @@ public sealed class BarState
                 break;
             default:
                 var upgrade = Upgrades.Find(work);
-                bool swap = upgrade is { Slot.Length: > 0 } && _done.RemoveWhere(id => Upgrades.Find(id)?.Slot == upgrade.Slot) > 0;
+                bool swap = upgrade is { Swaps: true } && _done.RemoveWhere(id => Upgrades.Find(id)?.Slot == upgrade.Slot) > 0;
                 if (_done.Add(work) && !swap) Renown += upgrade?.Renown ?? 0;
                 break;
         }

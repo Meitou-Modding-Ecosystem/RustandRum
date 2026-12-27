@@ -87,7 +87,12 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
         foreach (string s in Upgrades.Slots)
         {
             string stands = Chosen(s);
-            if (s == slot) yield return $"bar-{next}-next";
+            if (s == Upgrades.Outside)
+            {
+                foreach (string id in Upgrades.For(s).Select(u => u.Id))
+                    if (id == next || Choices.Any(r => r.Upgrade.Id == id && r.Answer == BarAnswer.AlreadyDone)) yield return id == next ? $"bar-{id}-next" : $"bar-{id}";
+            }
+            else if (s == slot) yield return $"bar-{next}-next";
             else if (stands.Length > 0) yield return $"bar-{stands}";
             else if (s is Upgrades.Counter or Upgrades.Portrait) yield return $"bar-{s}";
         }
@@ -125,7 +130,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
             { Answer: BarAnswer.AlreadyDone } => "This is the one you have.",
             { Answer: BarAnswer.NeedsAnother } => $"{Upgrades.Find(picked.Upgrade.After)!.Name} first.",
             { Answer: BarAnswer.TooDear } => Short(picked.Upgrade.Price),
-            { Upgrade: { Slot.Length: > 0 } u } when Chosen(u.Slot).Length > 0 => $"Ready in {u.Hours:0} hours. The old one goes.",
+            { Upgrade: { Swaps: true } u } when Chosen(u.Slot).Length > 0 => $"Ready in {u.Hours:0} hours. The old one goes.",
             { Upgrade: var u } => $"Ready in {u.Hours:0} hours.{(u.Renown > 0 ? $" Adds {u.Renown} renown." : "")}",
         };
     }

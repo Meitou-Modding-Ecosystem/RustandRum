@@ -73,9 +73,9 @@ static class BarLayout
     public static float BarkeepYaw(bool house) => house ? 270 : 0;
 
     /// <summary>
-    /// Open floor of the House, for mercenaries who find no seat.
+    /// Open ground under the canopy, for mercenaries who find no seat.
     /// </summary>
-    public static readonly Vector3[] Standing = [new(-18, 6, 8), new(6, 6, -2), new(-20, 6, 22), new(2, 6, -14), new(-20, 6, 34), new(-10, 6, -12)];
+    public static readonly Vector3[] Standing = [new(195, 0, 76), new(175, 0, 76), new(195, 0, 8), new(172, 0, 8), new(215, 0, 82), new(218, 0, 8)];
 
     /// <summary>
     /// Where somebody stands to read the ledger, by the end of the counter it lies on.
@@ -279,7 +279,7 @@ static class BarLayout
 
     static void Outside(List<Piece> to, IReadOnlySet<string> done)
     {
-        if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -62, 118, On: Rests.Ground), new("post-2", BarRecords.LampPost, 14, 118, On: Rests.Ground)]);
+        if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -62, 118, On: Rests.Ground), new("post-2", BarRecords.LampPost, 60, 118, On: Rests.Ground)]);
         if (done.Contains(Upgrades.Canopy))
             to.AddRange([
                 new("canopy", BarRecords.CanopyRoof, 215, 40, Lift: 4, On: Rests.Highest),
@@ -287,6 +287,7 @@ static class BarLayout
                 new("canopy-seat-2", BarRecords.Bench, 190, 51, 180, On: Rests.Ground, Seat: true), new("canopy-barrel", BarRecords.Barrel, 245, 5, On: Rests.Ground),
                 new("canopy-table-2", BarRecords.LongTable, 240, 50, 90, On: Rests.Ground), new("canopy-seat-3", BarRecords.Bench, 230, 50, 90, On: Rests.Ground, Seat: true),
                 new("canopy-seat-4", BarRecords.Bench, 251, 50, 270, On: Rests.Ground, Seat: true),
+                new("canopy-seat-5", BarRecords.Stool, 160, 40, 90, On: Rests.Ground, Seat: true), new("canopy-seat-6", BarRecords.Stool, 240, 81, 180, On: Rests.Ground, Seat: true),
             ]);
     }
 }

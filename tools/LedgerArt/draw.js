@@ -90,7 +90,8 @@ const layers = {
   'portrait-framed': `<path d="M220 184h70v54h-70z"/><path d="M216 180h9v9h-9zM285 180h9v9h-9zM216 233h9v9h-9zM285 233h9v9h-9z" stroke-width="1.3"/>${picture(227, 191, 56, 40)}`,
   sign: `<g transform="translate(37 158)">${sign}</g>`,
   barrels: `<g transform="translate(279 312) scale(.62)">${keg(0, 0)}</g>`,
-  'outside-lamps': post(512, 312, 112) + post(560, 312, 112),
+  // One at each end of the canopy, whose lamps clear its roof.
+  'outside-lamps': post(489, 312, 175) + `<g transform="translate(1174 0) scale(-1 1)">${post(587, 312, 175)}</g>`,
   'outside-canopy': `<path d="M494 178L584 200V210L494 190z"/><path d="M500 192V312M578 209V312"/><path d="M508 193l5 9l5 -7l5 9l6 -7l5 9l5 -7l5 9l6 -6l5 9l5 -6l5 8" stroke-width="1.2" fill="none"/><g transform="translate(539 312) scale(.72)">${table(0, 0)}</g><g transform="translate(518 312) scale(.6)">${stool(0, 0)}</g><g transform="translate(562 312) scale(.6)">${stool(0, 0)}</g>`,
 };
 // The House over the shack's ground floor: the floors stand at 312 and 166, the roof at 60. The room is at the right, upstairs.

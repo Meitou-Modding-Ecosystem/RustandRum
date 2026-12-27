@@ -11,7 +11,7 @@ namespace ThreeLeggedBonedog.Bar;
 /// <param name="TillPercent">What it adds to a day's takings, in percent of the stage's own.</param>
 /// <param name="Hours">The game hours the crew needs.</param>
 /// <param name="Renown">The renown it adds once done; a choice adds it only the first time its slot is filled.</param>
-/// <param name="Slot">The slot it is a choice for, or "": a slot holds one, and a new one takes the old one's place.</param>
+/// <param name="Slot">The slot it is a choice for, or "".</param>
 /// <param name="Page">The page of the ledger it is listed on, for one that is no choice.</param>
 public sealed record Upgrade(string Id, string Name, string Line, int Price, string After = "", int TillPercent = 0, double Hours = 9, int Renown = 1,
     string Slot = "", string Page = Upgrades.FirstPage)
@@ -20,6 +20,11 @@ public sealed record Upgrade(string Id, string Name, string Line, int Price, str
     /// Whether it needs the House's two floors.
     /// </summary>
     public bool NeedsHouse => Page != Upgrades.FirstPage;
+
+    /// <summary>
+    /// Whether it takes the place of the other one in its slot. Outside there is room for both.
+    /// </summary>
+    public bool Swaps => Slot is not ("" or Upgrades.Outside);
 }
 
 /// <summary>
@@ -75,7 +80,7 @@ public static class Upgrades
         new(Benches, "Benches", "Everyone budges up. Room for a couple more.", 3000, After: Table, Renown: 2, Slot: Seating),
         new(Booths, "Booths", "Fewer seats, but a better class of drinker.", 6000, After: Table, Renown: 2, Slot: Seating),
         new(LampPosts, "Lamp posts", "They can find the door in the dark. Finding it again is up to them.", 3000, Renown: 2, Slot: Outside),
-        new(Canopy, "Canopy", "Shade, and somewhere to sit when it is full inside.", 8000, Renown: 2, Slot: Outside),
+        new(Canopy, "Canopy", "Shade, and more seats. Once the House stands, mercenaries like to drink here.", 8000, Renown: 2, Slot: Outside),
         new(Plain, "Plain", "She sat for it. She could hardly do much else.", 2500, Renown: 2, Slot: Portrait),
         new(Framed, "Framed", "Proper oils, in a noble's frame. Nobody asks which noble.", 7000, Renown: 2, Slot: Portrait),
     ];

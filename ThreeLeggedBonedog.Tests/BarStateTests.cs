@@ -269,6 +269,25 @@ public sealed class BarStateTests
     }
 
     [Fact]
+    public void Outside_has_room_for_both()
+    {
+        var bar = KnownDive();
+        long cats = 50_000;
+        int renown = bar.Renown;
+        foreach (string id in (string[])[Upgrades.Canopy, Upgrades.LampPosts])
+        {
+            bar.Start(id, ref cats, Known);
+            Assert.Contains(id, bar.Coming);
+            Assert.All(bar.Done, d => Assert.Contains(d, bar.Coming));
+            bar.Rush(ref cats, Known);
+        }
+
+        Assert.Equal(renown + 4, bar.Renown);
+        Assert.Superset(new HashSet<string> { Upgrades.Canopy, Upgrades.LampPosts }, bar.Done.ToHashSet());
+        Assert.All(Upgrades.For(Upgrades.Outside), u => Assert.Equal(BarAnswer.AlreadyDone, bar.CanStart(u.Id, cats)));
+    }
+
+    [Fact]
     public void The_book_is_tidy_once_every_slot_has_something()
     {
         var bar = KnownDive();
