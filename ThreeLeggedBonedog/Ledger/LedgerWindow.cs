@@ -66,6 +66,9 @@ public sealed class LedgerWindow(string art) : IUiExtension
         Style("line", Ink);
         Style("thin", Colour(0x6d5334));
         Style("row", Vector4.Zero, Colour(0x9d8152, 0.45f));
+        Style("paper-stained", Colour(0xb49b6e));
+        Style("paper-tidy", Colour(0xd9c79f));
+        Style("paper-leather", Colour(0xe6d7b6));
         Style("picked-stained", Colour(0x9d8152));
         Style("picked-tidy", Colour(0xc4a873));
         Style("picked-leather", Colour(0xcfb27c));
@@ -119,8 +122,9 @@ public sealed class LedgerWindow(string art) : IUiExtension
         _line = 0;
         _book = view.Book;
         DrawTabs(sheet, view);
-        // The book takes the pointer, so that a click on it doesn't give the squad an order behind it.
-        sheet.Add(new UiNode("book") { Placement = sheet.At(0, 0, 1200, 762), Style = _styles["clear"] });
+        // The book takes the pointer, so that a click on it doesn't give the squad an order behind it. Its picture is loaded the first time
+        // it is opened: until then the ink stands on plain paper.
+        sheet.Add(new UiNode("book") { Placement = sheet.At(0, 0, 1200, 762), Style = _styles["paper-" + _book] });
         Picture(sheet, "book-" + _book, "book.jpg", 0, 0, 1200, 762);
         if (!view.CanTurnTo(_page)) _page = Upgrades.FirstPage;   // a loaded game's books may be older
         bool choice = Upgrades.Slots.Contains(_page), sale = _page == Upgrades.HousePage && view.Stage != BarStage.House;
