@@ -26,6 +26,11 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
   (3,000) or booths (6,000), lamp posts (3,000) or a canopy (8,000). Pay again to change your mind: the new one takes the old one's place.
 - **The ledger is a book on the counter.** Reading it (from the book, the counter or the bar) sends somebody of the squad there first, and it opens
   when they arrive.
+- **The card table brings a dealer:** the game's own Swamper Casino Dealer (`49317-Dialogue.mod`), with his own talk and his own text game of Cat
+  Crawlers for 100 cats. PZA's Minigames knows him by that record, so with it installed the same talk opens its card table. Nothing of ours calls it. One who
+  dies or is taken away is followed by another a day later. An arm wrestler waits for the Minigames release that has `RegisterHost`.
+- **Mercenaries drink at the House.** The game's own crew from The Hub's bar comes by about every two days after the last one left and stays for one
+  to one and a half. Talk, price and contract are the game's; once hired, the bar lets go of them.
 - **The bar is on the map** from the start, as a small place like the game's Lone Shack: "Wrecked Bar" until it opens.
 - **The dog has a portrait.** A charcoal sketch over the shelf to begin with, then a plain or a framed painting. With the sign comes a board with her on
   the front.
@@ -47,9 +52,9 @@ worth playing: spending cats and watching your bar, and who sits in it, change.
 
 | When | Upgrades |
 | --- | --- |
-| From the start, 500 to 1,500 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar |
+| From the start, 500 to 3,000 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar, a card table (after the first table) |
 | Some renown, 1,500 to 8,000 cats | a rug, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
-| With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
+| With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons, with a few blades on them for show (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
 | With the House, its roof | a mounted crossbow on one front corner (8,000), another on the other (8,000), two chairs with a view (2,500). No renown |
 | With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), cabinets (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
 | Once hires are built | a hiring board |

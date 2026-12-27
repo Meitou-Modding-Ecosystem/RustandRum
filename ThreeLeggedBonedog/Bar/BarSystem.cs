@@ -57,7 +57,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// <summary>
     /// 2 added the barkeeps after Halen.
     /// </summary>
-    const int PlaceFormat = 2;
+    const int PlaceFormat = 3;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(data, population, production, log);
@@ -171,7 +171,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         long spent = world.Player.Money - cats;
         world.Player.Money = cats;
         log($"{command.Order} {command.Upgrade}: {answer}, {spent} cats spent, {cats} left");
-        Follow(world);
+        Follow(world, people: false);
         Publish(world);
     }
 
@@ -198,14 +198,15 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     }
 
     /// <summary>
-    /// Has the building and its people follow the books.
+    /// Has the building and its people follow the books. The people wait for the slow tick when it is an order's: guests may be due to leave the
+    /// world, and the game has nobody removed while it takes orders.
     /// </summary>
-    void Follow(World world)
+    void Follow(World world, bool people = true)
     {
         if (_site?.Step(world, _bar) is { } site)
         {
-            _people!.Step(world, _site, site, _bar);
-            var sign = new BarSign(site.Id, site.Position, _people.NoteUp, _site.Pieces.GetValueOrDefault("counter", ""), _site.Pieces.GetValueOrDefault("ledger", ""));
+            if (people) _people!.Step(world, _site, site, _bar);
+            var sign = new BarSign(site.Id, site.Position, _people!.NoteUp, _site.Pieces.GetValueOrDefault("counter", ""), _site.Pieces.GetValueOrDefault("ledger", ""));
             if (sign != _sign) _sign = sign;
         }
         else _sign = null;

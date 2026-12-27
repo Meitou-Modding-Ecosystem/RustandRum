@@ -29,7 +29,7 @@ public static class Upgrades
 {
     public const string FirstPage = "first", HousePage = "house", RoomPage = "room", RoofPage = "roof";
 
-    public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels";
+    public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels", Cards = "cards";
 
     public const string Counter = "counter", Seating = "seating", Outside = "outside", Portrait = "portrait";
 
@@ -52,6 +52,7 @@ public static class Upgrades
         new(Table, "A table and more stools", "Room for one more guest", 800, After: Junk),
         new(Sign, "A sign over the door", "Guests come more often", 1200),
         new(Barrels, "Barrels behind the bar", "A little more in the till each day", 1500, TillPercent: 5),
+        new(Cards, "A card table", "A dealer comes with it, and a game of Cat Crawlers", 3000, After: Table),
     ];
 
     /// <summary>

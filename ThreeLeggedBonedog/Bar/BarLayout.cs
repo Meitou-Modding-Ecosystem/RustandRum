@@ -45,7 +45,8 @@ enum Rests
 /// <param name="Lift">Its height over what it rests on.</param>
 /// <param name="On">What it rests on.</param>
 /// <param name="Seat">Whether a guest may sit on it.</param>
-sealed record Piece(string Key, string Record, float X, float Z, float Yaw = 0, int Floor = 0, float Lift = 0, Rests On = Rests.Floor, bool Seat = false);
+/// <param name="Hung">Whether it is a blade on a board: its point to the right, flat to the wall.</param>
+sealed record Piece(string Key, string Record, float X, float Z, float Yaw = 0, int Floor = 0, float Lift = 0, Rests On = Rests.Floor, bool Seat = false, bool Hung = false);
 
 /// <summary>
 /// Where everything in the bar stands, for the Dive and for the House. Measured from the models: the floors stand at 6 and 56, the House's roof at 100. The Dive is 104 x 88
@@ -70,6 +71,11 @@ static class BarLayout
     /// The way the barkeep looks there: over the counter.
     /// </summary>
     public static float BarkeepYaw(bool house) => house ? 270 : 0;
+
+    /// <summary>
+    /// Open floor of the House, for mercenaries who find no seat.
+    /// </summary>
+    public static readonly Vector3[] Standing = [new(-18, 6, 8), new(6, 6, -2), new(-20, 6, 22), new(2, 6, -14), new(-20, 6, 34), new(-10, 6, -12)];
 
     /// <summary>
     /// Where somebody stands to read the ledger, by the end of the counter it lies on.
@@ -133,6 +139,11 @@ static class BarLayout
         return new("counter", record, x - middle * MathF.Cos(turn), z + middle * MathF.Sin(turn), yaw, Lift: lift);
     }
 
+    /// <summary>
+    /// The key of the card dealer's stool.
+    /// </summary>
+    public const string DealerSeat = "card-stool";
+
     static void Dive(List<Piece> to, IReadOnlySet<string> done)
     {
         to.AddRange([CounterAt(done, 18, -18, 180), LedgerAt(done, 5, -18, 195), PortraitAt(done, 20, -46.2f, 0, 22)]);
@@ -149,6 +160,7 @@ static class BarLayout
             ]);
         if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 30, 22, Lift: -10), new("gas-2", BarRecords.GasLamp, -18, -16, Lift: -10)]);
         if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-24, 53, 63), FrontBoard(22, 53, 52)]);
+        if (done.Contains(Upgrades.Cards)) to.AddRange(CardTable(-44, 26));
         if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 45, -30, 90), new("barrel-small", BarRecords.SmallBarrel, -4, -39)]);
 
         if (done.Contains(Upgrades.Benches))
@@ -168,6 +180,11 @@ static class BarLayout
             ]);
     }
 
+    /// <summary>
+    /// The card table and the dealer's own stool behind it, which no guest takes.
+    /// </summary>
+    static Piece[] CardTable(float x, float z) => [new("card-table", BarRecords.SmallTable, x, z), new(DealerSeat, BarRecords.Stool, x, z + 10, 180)];
+
     // The way behind the counter is round its front end, and it takes a gap of more than a metre to walk through.
     // The stairs up start in the left back corner: nothing stands left of -26 and behind -20 there, or nobody gets upstairs.
     static void House(List<Piece> to, IReadOnlySet<string> done)
@@ -180,6 +197,7 @@ static class BarLayout
         ]);
         if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 38, 36, Lift: -8), new("gas-2", BarRecords.GasLamp, -46, -20, Lift: -8)]);
         if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-30, 62.5f, 56), FrontBoard(28, 61, 55)]);
+        if (done.Contains(Upgrades.Cards)) to.AddRange(CardTable(-6, 14));
         if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 40, -40), new("barrel-small", BarRecords.SmallBarrel, 49, -27)]);
 
         if (done.Contains(Upgrades.Benches))
@@ -202,7 +220,11 @@ static class BarLayout
 
         if (done.Contains(Upgrades.Fans)) to.AddRange([new("fan-1", BarRecords.Fan, 0, 26, Lift: 44), new("fan-2", BarRecords.Fan, 54, 0, Floor: 1, Lift: 38)]);
         if (done.Contains(Upgrades.Stove)) to.Add(new("stove", BarRecords.Stove, 0, 42, 180));
-        if (done.Contains(Upgrades.Boards)) to.AddRange([new("board-1", BarRecords.WeaponBoard, -49, 30, 90), new("board-2", BarRecords.WeaponBoard, 68, 20, 270, 1)]);
+        if (done.Contains(Upgrades.Boards))
+            to.AddRange([
+                .. Armed(new("board-1", BarRecords.WeaponBoard, -49, 30, 90), BarRecords.Katana, BarRecords.Chopper),
+                .. Armed(new("board-2", BarRecords.WeaponBoard, 68, 20, 270, 1), BarRecords.Sabre, BarRecords.Cleaver),
+            ]);
         if (done.Contains(Upgrades.TopShelf)) to.Add(new("top-shelf", BarRecords.TopShelf, 50, 17, 180));
         if (done.Contains(Upgrades.Upstairs))
             to.AddRange([
@@ -229,6 +251,20 @@ static class BarLayout
                 new("roof-chair-1", BarRecords.Box, 46, -46, 135, 2, On: Rests.Roof), new("roof-chair-2", BarRecords.Box, 62, -30, 135, 2, On: Rests.Roof),
                 new("roof-barrel", BarRecords.SmallBarrel, 54, -38, Floor: 2, On: Rests.Roof),
             ]);
+    }
+
+    /// <summary>
+    /// A weapon board with a blade on each of its two rails, for the look of it: what the player keeps there does not show.
+    /// </summary>
+    static Piece[] Armed(Piece board, string upper, string lower)
+    {
+        float turn = board.Yaw * MathF.PI / 180;
+        var (cos, sin) = (MathF.Cos(turn), MathF.Sin(turn));
+
+        // A blade's model starts at its guard: its middle is 4 further on.
+        Piece On(string key, string blade, float up) =>
+            board with { Key = $"{board.Key}-{key}", Record = blade, X = board.X - 4 * cos + 1.6f * sin, Z = board.Z + 4 * sin + 1.6f * cos, Lift = up, Hung = true };
+        return [board, On("upper", upper, 13.6f), On("lower", lower, 7.3f)];
     }
 
     /// <summary>

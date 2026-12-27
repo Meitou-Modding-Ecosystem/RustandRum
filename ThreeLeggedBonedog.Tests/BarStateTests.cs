@@ -200,7 +200,7 @@ public sealed class BarStateTests
     [Fact]
     public void Everything_sold_first_costs_what_the_design_says()
     {
-        Assert.All(Upgrades.First, u => Assert.InRange(u.Price, 500, 1_500));
+        Assert.All(Upgrades.First, u => Assert.InRange(u.Price, 500, 3_000));
         Assert.Equal(Upgrades.First.Count, Upgrades.First.Select(u => u.Id).Distinct().Count());
         Assert.All(Upgrades.First.Where(u => u.After.Length > 0), u => Assert.NotNull(Upgrades.Find(u.After)));
     }
@@ -211,7 +211,7 @@ public sealed class BarStateTests
     static BarState KnownDive()
     {
         var bar = Dive();
-        long cats = 5_000;
+        long cats = 8_000;
         foreach (var u in Upgrades.First)
         {
             Assert.Equal(BarAnswer.Done, bar.Start(u.Id, ref cats, 24));

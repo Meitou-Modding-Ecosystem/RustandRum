@@ -204,11 +204,12 @@ public sealed class LedgerWindow(string art) : IUiExtension
         Text(sheet, line, Face.Italic, 19, Right, 102, Faint);
         Line(sheet, Right, 118, PageWide, 2);
 
-        float top = 120;
+        // Five rows are as tall as a page likes them; a sixth has them all move up.
+        float top = 120, high = Math.Min(84, 420f / view.On(_page).Count());
         foreach (var row in view.On(_page))
         {
-            Row(sheet, view, row, row == picked, top);
-            top += 84;
+            Row(sheet, view, row, row == picked, top, high);
+            top += high;
         }
 
         Foot(sheet, view, picked);
@@ -294,21 +295,21 @@ public sealed class LedgerWindow(string art) : IUiExtension
         Button(sheet, "close", "Close the book", Right + PageWide, 682, true, fromRight: true);
     }
 
-    void Row(Sheet sheet, LedgerView view, LedgerRow row, bool picked, float top)
+    void Row(Sheet sheet, LedgerView view, LedgerRow row, bool picked, float top, float high)
     {
         var u = row.Upgrade;
         bool done = row.Answer == BarAnswer.AlreadyDone, working = view.Work == u.Id;
         sheet.Add(new UiNode("row-" + u.Id, done ? UiNodeKind.Panel : UiNodeKind.Button)
         {
-            Placement = sheet.At(Right - 12, top, PageWide + 24, 83), Style = _styles[picked && !done ? "picked-" + _book : done ? "clear" : "row"],
+            Placement = sheet.At(Right - 12, top, PageWide + 24, high - 1), Style = _styles[picked && !done ? "picked-" + _book : done ? "clear" : "row"],
             Action = done ? "" : _press, Argument = done ? "" : "pick:" + u.Id,
         });
-        Picture(sheet, "icon-" + u.Id, $"icon-{u.Id}.png", Right, top + 12, 60, 60, done ? 0.6f : 1);
-        Text(sheet, u.Name, Face.Roman, 23, Right + 76, top + 38, done ? Gone : Ink);
-        Text(sheet, u.Line, Face.Italic, 17, Right + 76, top + 61, done ? Gone : Faint);
-        if (done || working) Text(sheet, done ? "paid" : "at work", Face.Hand, 23, Right + PageWide, top + 49, Red, fromRight: true);
-        else Text(sheet, Cats(u.Price), Face.Roman, 24, Right + PageWide, top + 49, Ink, fromRight: true);
-        Line(sheet, Right, top + 83, PageWide, 1, "thin");
+        Picture(sheet, "icon-" + u.Id, $"icon-{u.Id}.png", Right, top + (high - 60) / 2, 60, 60, done ? 0.6f : 1);
+        Text(sheet, u.Name, Face.Roman, 23, Right + 76, top + high / 2 - 4, done ? Gone : Ink);
+        Text(sheet, u.Line, Face.Italic, 17, Right + 76, top + high / 2 + 19, done ? Gone : Faint);
+        if (done || working) Text(sheet, done ? "paid" : "at work", Face.Hand, 23, Right + PageWide, top + high / 2 + 7, Red, fromRight: true);
+        else Text(sheet, Cats(u.Price), Face.Roman, 24, Right + PageWide, top + high / 2 + 7, Ink, fromRight: true);
+        Line(sheet, Right, top + high - 1, PageWide, 1, "thin");
     }
 
     #endregion

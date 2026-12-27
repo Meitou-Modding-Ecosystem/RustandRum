@@ -69,6 +69,8 @@ const post = (x, y, h) => `<path d="M${x} ${y}V${y - h}M${x} ${y - h}h14v6M${x -
 // The dog, her box's corner at x, y; and her pictures on the wall, by how grand they are.
 const hound = (x, y, scale, width = 1.5) => (paper, ink) => `<g transform="translate(${x} ${y}) scale(${scale})">${dog.draw({ ink, width, coat: paper, skin: paper, bone: paper, tip: 'none', band: paper })}</g>`;
 const picture = (x, y, w, h) => `<path d="M${x} ${y}h${w}v${h}h-${w}z"/><g transform="translate(${x + w / 2 - 22} ${y + h / 2 - 18}) scale(.22)">${dog.small('currentColor', 5)}</g>`;
+// A small table with cards on it; its middle on the floor at x, y.
+const cards = (x, y) => `<path d="M${x - 18} ${y - 30}h36v5h-36zM${x - 13} ${y - 25}V${y}M${x + 13} ${y - 25}V${y}"/><path d="M${x - 12} ${y - 30}l-3 -13l9 -2l3 13zM${x - 3} ${y - 30}v-14h9v14zM${x + 6} ${y - 30}l4 -13l8 3l-4 11" stroke-width="1.4"/>`;
 // Everything but the ground is drawn a little smaller and to the left: the space at its right is the outside.
 const layers = {
   // Behind the counter, which is drawn over it.
@@ -81,6 +83,8 @@ const layers = {
   table: table(190, 312) + stool(136, 312) + stool(246, 312),
   'seating-benches': `<path d="M118 288h146v7H118zM126 295V312M256 295V312"/><path d="M128 268h126v7H128zM146 275V312M236 275V312"/>`,
   'seating-booths': `<path d="M112 238h13V290h26V312H112zM270 238h-13V290h-26V312H270z"/><path d="M112 250h13M270 250h-13M125 298h26M257 298h-26" stroke-width="1.2"/>${table(191, 312)}`,
+  // In front of the door: the only wall left.
+  cards: cards(67, 312),
   portrait: `<path d="M232 196h46v3l1 29h-47z" stroke-width="1.3"/><g transform="translate(234 196) scale(.21)">${dog.small('currentColor', 5)}</g>`,
   'portrait-plain': picture(228, 192, 54, 38),
   'portrait-framed': `<path d="M220 184h70v54h-70z"/><path d="M216 180h9v9h-9zM285 180h9v9h-9zM216 233h9v9h-9zM285 233h9v9h-9z" stroke-width="1.3"/>${picture(227, 191, 56, 40)}`,
@@ -136,7 +140,7 @@ Object.assign(choices, {
   'portrait-plain': `<path d="M22 12h186v132H22zM32 22h166v112H32z"/><path d="M22 12l10 10M208 12l-10 10M22 144l10 -10M208 144l-10 -10M36 112q40 -10 80 0t78 -2" stroke-width="1.3" fill="none"/>`,
   'portrait-framed': `<path d="M8 4h214v152H8zM32 26h166v108H32z"/><path d="M15 11h200v138H15zM26 20h178v120H26z" stroke-width="1.2" fill="none"/><path d="M2 -1h28v28H2zM200 -1h28v28h-28zM2 133h28v28H2zM200 133h28v28h-28z"/><path d="M16 5q9 8 0 16q-9 -8 0 -16M214 5q9 8 0 16q-9 -8 0 -16M16 139q9 8 0 16q-9 -8 0 -16M214 139q9 8 0 16q-9 -8 0 -16M100 4q15 14 30 0M100 156q15 -14 30 0" stroke-width="1.3"/><path d="M34 112q40 -10 80 0t82 -2" stroke-width="1.3" fill="none"/>`,
 });
-const icons = { junk, lamps: lamp(30, 2, 6), table: `<g transform="translate(30 54) scale(.84)">${table(0, 0)}</g>`, sign, barrels: keg(30, 54) };
+const icons = { cards: `<g transform="translate(26 52) scale(1.05)">${cards(0, 0)}</g>`, junk, lamps: lamp(30, 2, 6), table: `<g transform="translate(30 54) scale(.84)">${table(0, 0)}</g>`, sign, barrels: keg(30, 54) };
 // Those of the House's pages are its drawing's own pieces, brought near.
 const near = (id, x, y, scale) => `<g transform="scale(${scale}) translate(${-x} ${-y})">${newLayers[id]}</g>`;
 const leatherIcons = {

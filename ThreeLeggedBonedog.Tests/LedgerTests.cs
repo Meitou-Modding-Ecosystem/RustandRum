@@ -135,7 +135,7 @@ public sealed class LedgerTests : IDisposable
         _ledger.View = Books(5_000, done: [Upgrades.Junk, Upgrades.Lamps]);
         Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table-next", "bar-counter", "bar-portrait"], Layers());
         _ledger.View = Books(5_000, done: [.. Upgrades.First.Select(u => u.Id)]);
-        Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table", "bar-sign", "bar-barrels", "bar-counter", "bar-portrait"], Layers());
+        Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table", "bar-sign", "bar-barrels", "bar-cards", "bar-counter", "bar-portrait"], Layers());
         Assert.DoesNotContain(Arrange(), c => c.Name.StartsWith("button-buy", StringComparison.Ordinal));
     }
 

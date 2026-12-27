@@ -12,8 +12,9 @@ static class BarRecords
 {
     public const string Dive = "1-ThreeLeggedBonedog.mod", House = "2-ThreeLeggedBonedog.mod", CanopyRoof = "3-ThreeLeggedBonedog.mod";
     public const string Halen = "10-ThreeLeggedBonedog.mod", HalenSquad = "11-ThreeLeggedBonedog.mod", StandAbout = "12-ThreeLeggedBonedog.mod";
-    public const string Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
+    public const string Mercenaries = "5462-gamedata.base", MercenaryGuild = "1214-gamedata.base", GoHome = "2668-gamedata.base", HangOut = "14499-gamedata.base", Dealer = "49317-Dialogue.mod", DealerSquad = "19-ThreeLeggedBonedog.mod", Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
     public const string Keeper = "15-ThreeLeggedBonedog.mod", KeeperSquad = "16-ThreeLeggedBonedog.mod", Bottles = "17-ThreeLeggedBonedog.mod", Sitting = "18-ThreeLeggedBonedog.mod", MountedCrossbow = "150-ThreeLeggedBonedog.mod";
+    public const string Katana = "151-ThreeLeggedBonedog.mod", Chopper = "152-ThreeLeggedBonedog.mod", Sabre = "153-ThreeLeggedBonedog.mod", Cleaver = "154-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
     public const string PlankCounter = "100-ThreeLeggedBonedog.mod", ScrapCounter = "101-ThreeLeggedBonedog.mod", PolishedCounter = "102-ThreeLeggedBonedog.mod",
@@ -39,7 +40,7 @@ static class BarRecords
     /// </summary>
     public const int ForSale = 5600, Pouring = 5601, Sold = 5600;
 
-    const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod";
+    const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
 
     public static void Edit(ModDataContext data)
@@ -91,6 +92,10 @@ static class BarRecords
         foreach (var (id, part, name, model) in new[] { (Sketch, 70, "Charcoal sketch", "sketch"), (PlainPortrait, 71, "The dog's portrait", "portrait"),
             (FramedPortrait, 72, "The dog's portrait", "framed"), (Board, 73, "Bar sign", "board") })
             Made(data, id, name, part, Models + "dog_" + model + ".mesh", DogSheet);
+        Cloth(data, Steel, "Old steel", @".\data\items\weapons\tex\04_HI.dds", @".\data\items\weapons\tex\04_n_HI.dds");
+        foreach (var (id, part, name, model) in new[] { (Katana, 75, "A katana, wired to its board", "katana05"), (Chopper, 76, "A horse chopper, wired to its board", "sabre05"),
+            (Sabre, 77, "A desert sabre, wired to its board", "sabre01"), (Cleaver, 78, "A flesh cleaver, wired to its board", "hacker07") })
+            Made(data, id, name, part, $@".\data\items\weapons\mesh\{model}.mesh", Steel);
         Made(data, Ledger, "The ledger", 74, @".\data\items\meshes\Item_Book.mesh", BookCover);
     }
 
@@ -299,6 +304,8 @@ static class BarRecords
             data.Apply(guest);
         }
         else data.LogError("the game has no 2205-gamedata.base: the bar gets no guests");
+        // The game's own card dealer, with his own talk and game: PZA's Minigames knows them by this record and opens its table for it.
+        Squad(data, DealerSquad, "The Three-Legged Bonedog card dealer", Dealer, 0);
         Squad(data, GuestSquad, "The Three-Legged Bonedog guests", Guest, 2);
     }
 

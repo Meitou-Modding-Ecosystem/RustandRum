@@ -373,7 +373,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
 
     static PlannedBuilding? PlanOf(World world, BuildSite site, Piece piece)
     {
-        var turn = site.Rotation * Turn(piece.Yaw * MathF.PI / 180);
+        var turn = site.Rotation * Turn(piece.Yaw * MathF.PI / 180) * (piece.Hung ? new Quaternion(-0.5f, -0.5f, -0.5f, 0.5f) : Quaternion.Identity);
         if (piece.On is Rests.Floor or Rests.Wall or Rests.Roof)
             return new(piece.Record, Out(site, new(piece.X, BarLayout.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On != Rests.Floor);
 

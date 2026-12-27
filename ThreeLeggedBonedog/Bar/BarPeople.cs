@@ -1,5 +1,6 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Gameplay;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
@@ -22,7 +23,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// The shared tag of Halen's squad, and the starts of a hired barkeep's and of every guests' squad's: other mods know our
     /// guests by theirs.
     /// </summary>
-    public const string HalenTag = "threeleggedbonedog.halen", KeeperTag = "threeleggedbonedog.keeper.", GuestTag = "threeleggedbonedog.guests.";
+    public const string HalenTag = "threeleggedbonedog.halen", KeeperTag = "threeleggedbonedog.keeper.", GuestTag = "threeleggedbonedog.guests.", CrewTag = "threeleggedbonedog.mercenaries.", DealerTag = "threeleggedbonedog.dealer.";
 
     /// <summary>
     /// The task row a guest sits on (README "Numbers").
@@ -87,9 +88,28 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// </summary>
     sealed record Guests(int Number, int Count, double Until);
 
+    /// <summary>
+    /// How many guests a crew of mercenaries counts for (they are five to seven), and the hours between two crews.
+    /// </summary>
+    const int CrewPlaces = 5;
+    const double CrewEvery = 48;
+
     readonly List<Guests> _parties = [];
     Keeper _keeper = new(0);
     bool _note;
+    /// <summary>
+    /// The mercenaries at the bar, and the game hour the next ones are due at; negative before the House stands.
+    /// </summary>
+    Guests? _crew;
+    double _crewDue = -1;
+    int _crews;
+
+    /// <summary>
+    /// The card dealer's number, whether they were sent, the game hour the next one is due at, and the hour this one was first missed at, or -1.
+    /// </summary>
+    int _dealer;
+    bool _dealt, _dealtAgain, _dealerSeen;
+    double _dealerDue, _dealerMissing = -1;
     double _next;
     int _count, _roadTry, _refusals;
     Vector3? _road;
@@ -122,6 +142,8 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         var post = BarSite.Out(site, BarLayout.Post);
         StepKeeper(world, bar, site, books, post);
         StepGuests(world, bar, site, books, post);
+        StepCrew(world, bar, site, books, post);
+        StepDealer(world, bar, site, books, post);
     }
 
     void Once(string line)
@@ -247,23 +269,17 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             Hold(world, squad);
             var slots = Loaded(world, squad).Where(s => Lives(world, s)).ToList();
             bool leaves = now >= party.Until || !books.Open;
-            if (!leaves) { if (bar.Ready) Seat(world, bar, site, books, slots); continue; }
-
-            // Off up the road, and gone once well away, or at once with nobody of theirs in sight of anyone.
-            bool away = slots.All(s => Flat(world.Characters.Next[s].Position, site.Position) > Road - 250) || now >= party.Until + 2;
-            if (away && population.DespawnPlatoon(world, squad.Id)) { _parties.RemoveAt(i); continue; }
-            foreach (int slot in slots)
-            {
-                if (!Free(world, slot)) continue;
-                if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
-                GoTo(world, slot, road ?? post);
-            }
+            if (!leaves) { if (bar.Ready) Seat(world, bar, site, books, slots); }
+            else if (Leave(world, site, squad, slots, party.Until, road ?? post)) _parties.RemoveAt(i);
         }
 
         // Behind a locked door the bar is shut: they would only stand about in the wild.
         if (!bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
 
-        int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count);
+        int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count) - (_crew is null ? 0 : CrewPlaces);
+        // Mercenaries are due: nobody else comes until there is room for them.
+        if (_crew is null && _crewDue >= 0 && now >= _crewDue) return;
+
         // Nobody in: it has been open a while without anyone to see it, so the first ones are at the door already.
         bool first = _parties.Count == 0;
         if (room <= 0 || !first && now < _next) return;
@@ -279,6 +295,147 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         _parties.Add(new(number, count, now + 5 + dice.NextDouble() * 6));
         _next = now + (first ? 0.5 : Wait(books) * (0.6 + dice.NextDouble() * 0.8));
         log($"guests {number}: {count}, until hour {_parties[^1].Until:0.0}");
+    }
+
+    /// <summary>
+    /// Sends a squad off up the road. True once it is gone: well away, or two hours late.
+    /// </summary>
+    bool Leave(World world, BuildSite site, Platoon squad, List<int> slots, double until, Vector3 to)
+    {
+        bool away = slots.All(s => Flat(world.Characters.Next[s].Position, site.Position) > Road - 250) || world.GameHours >= until + 2;
+        if (away && population.DespawnPlatoon(world, squad.Id)) return true;
+
+        foreach (int slot in slots)
+        {
+            if (!Free(world, slot)) continue;
+            if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
+            GoTo(world, slot, to);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The card dealer, once there is a table: they walk in, keep to their stool, and wait outside while the bar is rebuilt. One who dies, is taken away or
+    /// stays lost for a day is followed by another the day after.
+    /// </summary>
+    void StepDealer(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
+    {
+        if (!books.Done.Contains(Upgrades.Cards)) return;
+
+        double now = world.GameHours;
+        string tag = DealerTag + _dealer;
+        var squad = Find(world, tag);
+        if (_dealt && squad is null)
+        {
+            // As with the barkeep: a save drops a squad that never loaded.
+            if (_dealerSeen || _dealtAgain) { Lost("gone"); return; }
+            (_dealt, _dealtAgain) = (false, true);
+        }
+
+        if (!_dealt)
+        {
+            if (now < _dealerDue || !bar.Ready || !bar.PlayerNear(world, Watched)) return;
+            _dealt = Send(world, bar, BarRecords.DealerSquad, tag, RoadEnd(world, site, post) ?? post, 0, 80, 0);
+            squad = Find(world, tag);
+            if (_dealt) log($"dealer {_dealer} is on the way");
+        }
+
+        if (squad is null) return;
+
+        Hold(world, squad);
+        var slots = Members(world, squad);
+        if (slots.Count == 0) return;
+
+        _dealerSeen = true;
+        int slot = slots[0];
+        if (!Lives(world, slot)) { Lost("dead"); return; }
+
+        // The road is the way they come, so it is not lost.
+        if (AtLarge(world.Characters.Cold(slot)!) && Flat(world.Characters.Next[slot].Position, site.Position) < Road + 500) _dealerMissing = -1;
+        else if (_dealerMissing < 0) _dealerMissing = now;
+        if (_dealerMissing >= 0 && now - _dealerMissing >= Patience) { Lost("taken away"); return; }
+        if (!Free(world, slot)) return;
+
+        if (!bar.Ready) { GoTo(world, slot, post, 40); return; }
+        if (production is null || world.Characters.Cold(slot)!.Running?.Row == SeatRow) return;
+        if (bar.Pieces.GetValueOrDefault(BarLayout.DealerSeat) is { } stool && world.Buildings.Find(stool) is { Complete: true } && production.CanSit(world, slot, stool) == SeatAnswer.Seated)
+            production.SitOn(world, slot, stool, SeatRow, TaskSource.Goal);
+
+        void Lost(string how)
+        {
+            if (squad is not null)
+            {
+                PopulationSystem.HoldPlatoon(world, squad.Id, false);
+                squad.ModTag = "";
+            }
+
+            log($"dealer {_dealer} is {how}");
+            world.Post("The card dealer is gone. Another will hear of the empty stool soon enough.");
+            (_dealer, _dealt, _dealtAgain, _dealerSeen, _dealerDue, _dealerMissing) = (_dealer + 1, false, false, false, now + 24, -1);
+        }
+    }
+
+    /// <summary>
+    /// The game's own mercenary crew, the kind that drinks in The Hub: once the House stands one comes by every few days and stays for a day or so.
+    /// Their talk, price and contract are the game's. Once hired they are no longer ours, and go home to The Hub when the job is done.
+    /// </summary>
+    void StepCrew(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
+    {
+        if (books.Stage != BarStage.House) return;
+
+        double now = world.GameHours;
+        if (_crewDue < 0) _crewDue = now + 6;
+        if (_crew is { } crew)
+        {
+            if (Find(world, CrewTag + crew.Number) is not { } squad) { Next(); return; }
+
+            var board = squad.SquadId < 0 ? null : world.Squads.Find(squad.SquadId)?.Ai;
+            if (board?.Contract is not null)
+            {
+                PopulationSystem.HoldPlatoon(world, squad.Id, false);
+                squad.ModTag = "";
+                // Back to what the game gives them, for when the contract is over.
+                if (data.Ai.Package(BarRecords.GoHome) is { } home && data.Ai.Package(BarRecords.HangOut) is { } hang) board.ReplaceAll([new(0, home), new(1, hang)]);
+                foreach (int slot in Members(world, squad))
+                    if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
+                log($"mercenaries {crew.Number}: hired");
+                Next();
+                return;
+            }
+
+            Hold(world, squad);
+            // Theirs would take them to The Hub's bar.
+            if (board is not null && board.Replacement?.Id != BarRecords.StandAbout && data.Ai.Package(BarRecords.StandAbout) is { } stand) board.Replace(stand);
+            var slots = Members(world, squad).Where(s => Lives(world, s)).ToList();
+            if (now >= crew.Until || !books.Open) { if (Leave(world, site, squad, slots, crew.Until, RoadEnd(world, site, post) ?? post)) Next(); }
+            else if (bar.Ready)
+            {
+                Seat(world, bar, site, books, slots);
+                for (int i = 0; i < slots.Count; i++)
+                    if (world.Characters.Cold(slots[i])?.Running?.Row != SeatRow && Floor(world, site, BarLayout.Standing[i % BarLayout.Standing.Length]) is { } spot) GoTo(world, slots[i], spot, 10);
+            }
+
+            return;
+        }
+
+        if (now < _crewDue || !books.Open || !bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
+        if (Draws(true, books.Done) - _parties.Sum(p => p.Count) < CrewPlaces || RoadEnd(world, site, post) is not { } road) return;
+
+        // Not while they would come to fight.
+        int guild = data.FactionIndex(BarRecords.MercenaryGuild);
+        if (guild < 0 || data.Relations.Get(guild, world.Player.Faction) <= FactionRelations.HostileThreshold) { _crewDue = now + CrewEvery; return; }
+        if (!Send(world, bar, BarRecords.Mercenaries, CrewTag + _crews, road, 0, 80, 0, guild)) return;
+
+        _crew = new(_crews++, CrewPlaces, now + 24 + new Random(_crews * 7919 + 5).NextDouble() * 12);
+        log($"mercenaries {_crew.Number}, until hour {_crew.Until:0.0}");
+        world.Post("Mercenaries are on their way to the bar. Their captain is for hire.");
+
+        void Next()
+        {
+            _crew = null;
+            _crewDue = now + CrewEvery;
+        }
     }
 
     /// <summary>
@@ -330,12 +487,12 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
 
     static Platoon? Find(World world, string tag) => world.Platoons.All.FirstOrDefault(p => p.ModTag == tag);
 
-    bool Send(World world, BarSite bar, string template, string tag, Vector3 at, float from, float to, int most)
+    bool Send(World world, BarSite bar, string template, string tag, Vector3 at, float from, float to, int most, int faction = -1)
     {
         if (Find(world, tag) is not null) return true;
 
         // The game tries the same few spots each time it is asked, so after a refusal it is asked for a wider ring.
-        int id = population.SpawnPlatoon(world, data.FactionIndex(BarRecords.Drifters), template, bar.HubIndex, new(at.X, at.Z), from, to + 10 * (_refusals % 20),
+        int id = population.SpawnPlatoon(world, faction < 0 ? data.FactionIndex(BarRecords.Drifters) : faction, template, bar.HubIndex, new(at.X, at.Z), from, to + 10 * (_refusals % 20),
             new SpawnOptions(IgnoreCaps: true) { MaxMembers = most });
         if (id < 0 || world.Platoons.Find(id) is not { } platoon) { _refusals++; Once($"{tag}: no open ground for them, looking further out"); return false; }
 
@@ -356,7 +513,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// Whether the game may not clear a squad away: it is ours.
     /// </summary>
     public static bool Keeps(World world, in RemovalAsk ask) => ask.Kind is RemovalKind.PlatoonDespawned or RemovalKind.PlatoonOrphaned
-        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal));
+        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal) || tag.StartsWith(CrewTag, StringComparison.Ordinal) || tag.StartsWith(DealerTag, StringComparison.Ordinal));
 
     /// <summary>
     /// <see cref="CharacterHot.Alive"/> says only that the slot is taken: the dead lie in theirs.
@@ -368,14 +525,17 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// </summary>
     static bool Free(World world, int slot) => world.Characters.Cold(slot) is { InCombat: false, Fleeing: false, IsImprisoned: false } cold && CharacterFacts.Conscious(cold);
 
-    static List<int> Loaded(World world, Platoon squad)
+    static List<int> Loaded(World world, Platoon squad) =>
+        Members(world, squad).Where(i => world.Characters.Cold(i)!.RecordId is BarRecords.Halen or BarRecords.Keeper or BarRecords.Guest).ToList();
+
+    static List<int> Members(World world, Platoon squad)
     {
         var slots = new List<int>();
         if (squad.SquadId < 0) return slots;
 
         var table = world.Characters;
         for (int i = 0; i < table.HighWater; i++)
-            if (table.Next[i].Alive && table.Cold(i) is { } cold && cold.SquadId == squad.SquadId && cold.RecordId is BarRecords.Halen or BarRecords.Keeper or BarRecords.Guest) slots.Add(i);
+            if (table.Next[i].Alive && table.Cold(i) is { } cold && cold.SquadId == squad.SquadId) slots.Add(i);
         return slots;
     }
 
@@ -430,6 +590,14 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             w.Write(party.Count);
             w.Write(party.Until);
         }
+
+        w.Write(_crewDue);
+        w.Write(_crews);
+        w.Write(_crew?.Until ?? -1);
+        w.Write(_dealer);
+        w.Write(_dealt);
+        w.Write(_dealerDue);
+        w.Write(_dealerMissing);
     }
 
     public void Read(BinaryReader r, int format)
@@ -440,6 +608,13 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         (_next, _count) = (r.ReadDouble(), r.ReadInt32());
         _parties.Clear();
         for (int n = r.ReadInt32(); n > 0; n--) _parties.Add(new(r.ReadInt32(), r.ReadInt32(), r.ReadDouble()));
+        (_crewDue, _crews, _crew) = (-1, 0, null);
+        (_dealer, _dealt, _dealtAgain, _dealerSeen, _dealerDue, _dealerMissing) = (0, false, false, false, 0, -1);
+        if (format < 3) return;
+
+        (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
+        if (r.ReadDouble() is >= 0 and var until) _crew = new(_crews - 1, CrewPlaces, until);
+        (_dealer, _dealt, _dealerDue, _dealerMissing) = (r.ReadInt32(), r.ReadBoolean(), r.ReadDouble(), r.ReadDouble());
     }
 
     #endregion
