@@ -148,7 +148,7 @@ static class BarLayout
             new("lamp", BarRecords.CeilingLamp, 16, 8, Lift: 44), new("lamp-2", BarRecords.CeilingLamp, -18, -6, Lift: 44),
         ]);
         if (done.Contains(Upgrades.Lamps)) to.AddRange([new("gas-1", BarRecords.GasLamp, 38, 36, Lift: -8), new("gas-2", BarRecords.GasLamp, -46, -20, Lift: -8)]);
-        if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-30, 57), FrontBoard(20, 61, 55)]);
+        if (done.Contains(Upgrades.Sign)) to.AddRange([DoorSign(-30, 57), FrontBoard(28, 61, 55)]);
         if (done.Contains(Upgrades.Barrels)) to.AddRange([new("barrels", BarRecords.BarrelRack, 40, -40), new("barrel-small", BarRecords.SmallBarrel, 49, -27)]);
 
         if (done.Contains(Upgrades.Benches))
