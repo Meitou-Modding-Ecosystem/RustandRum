@@ -1,7 +1,7 @@
 // Draws the ledger as the game's interface lays it out, without the game: run the tests with LEDGER_PREVIEW=<folder>, then
 // node tools/LedgerArt/preview.js <folder>. Close to the game's own drawing, not the same.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const folder = path.resolve(process.argv[2]), art = path.resolve(__dirname, '../../RustAndRum/items/ledger');
+const folder = path.resolve(process.argv[2]), art = path.resolve(__dirname, '../../ThreeLeggedBonedog/items/ledger');
 const data = f => `data:image/${f.endsWith('jpg') ? 'jpeg' : 'png'};base64,` + fs.readFileSync(path.join(art, f)).toString('base64');
 (async () => {
   const browser = await chromium.launch(), p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });

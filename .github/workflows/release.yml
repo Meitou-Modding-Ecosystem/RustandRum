@@ -7,7 +7,7 @@ name: Release
 on:
   push:
     branches: [release]
-    tags: ["rust-and-rum-v*"]
+    tags: ["three-legged-bonedog-v*"]
 
 permissions:
   contents: read
@@ -24,9 +24,9 @@ jobs:
       contents: write
     uses: TheIvoryDisaster/GutenStructure/.github/workflows/package-meitou-mod.yml@5dc76952e11014b8c75699f474734c4e444eb5ea
     with:
-      mod-folder: RustAndRum
-      slug: rust-and-rum
+      mod-folder: ThreeLeggedBonedog
+      slug: three-legged-bonedog
       channel: release
       test-project: .
-      # true for a code mod without data: the zip gets an empty RustAndRum.mod. false when <Mod>.Data generates one.
+      # true for a code mod without data: the zip gets an empty ThreeLeggedBonedog.mod. false when <Mod>.Data generates one.
       empty-data-mod: true

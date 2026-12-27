@@ -1,0 +1,10 @@
+{
+  "id": "threeleggedbonedog.mod",
+  "version": "0.2.0",
+  "apiVersion": 2,
+  "gameVersion": ">=0.45.0",
+  "assemblies": [
+    "ThreeLeggedBonedog.dll"
+  ],
+  "entry": "ThreeLeggedBonedog.ThreeLeggedBonedogEntry"
+}

@@ -1,13 +1,13 @@
-# Rust and Rum: design
+# The Three-Legged Bonedog: design
 
-Built so far: the bar's books (prices, building work, renown, the till, saving) and all of the ledger's pages (the Dive, counter, seating,
-outside, the House and your own room). Not yet: the building, its owner and its customers. Every number is a first guess, and the design changes
-as it is tested. What makes it worth playing: spending cats and watching your bar, and who sits in it, change.
+Built so far: the bar itself outside The Hub, Halen, the ledger with everything it sells, and the customers. Nobody has played it yet. Not yet: people to
+hire, bars in other places, arm wrestling and multiplayer. Every number is a first guess, and the design changes as it is tested. What makes it
+worth playing: spending cats and watching your bar, and who sits in it, change.
 
 ## What you do
 
 1. Find a wrecked bar just outside The Hub, with its owner standing by it, and buy it for 2,500 cats.
-2. Open the ledger, pay 10,000 and wait a day while a crew works. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
+2. Select the building, pay 10,000 and wait a day. The wreck becomes the **Dive**: a metal shack with a counter, a few stools and
    a lamp.
 3. Buy upgrades from the ledger, a piece at a time, and pick how the place looks. The bar earns a little, which you collect by hand.
 4. As the bar makes a name for itself, pay 75,000 and wait two days for the **House**: two floors, more seats and more to buy.
@@ -17,19 +17,35 @@ as it is tested. What makes it worth playing: spending cats and watching your ba
 
 - **A cats sink.** Buying in is cheap and finishing is dear. The bar pays about 100 cats a day as the Dive and 400 as the House, up to a quarter more
   with upgrades, so it takes a very long time to earn back what it cost.
-- **Renown** opens the bigger upgrades. It rises with each day open, more on a full day, and with some upgrades. It never falls, and there are no
-  errands.
+- **Renown** opens the bigger upgrades. It rises by one with each day open and with most upgrades. It never falls, and buying everything that is open
+  is always enough for what comes next, so nobody waits with nothing to buy.
+- **The barkeep sells** rum, grog and dried meat while the bar is open, restocked daily: about 24 things in the Dive (the game's own bars
+  keep 70) and twice that in the House, with sake and ration packs besides, and a full shelf on opening day. They have only 500 cats to buy with, so it is no place to sell loot.
 - **Everything goes through the ledger.** Build mode refuses anything placed inside the bar, and the bar's own pieces can't be taken apart. Each piece
   has a fixed place, laid out by hand.
-- **Counter, seating and outside** open at 8 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches
-  (3,000) or booths (6,000), lamp posts (3,000) or a canopy (8,000). Pay again to change your mind: the new one takes the old one's place.
-- **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating and outside are done, red leather and
+- **Counter, seating and outside** open at 5 renown, two choices each: a scrap counter (4,000) or a polished one (7,000, 10% more in the till), benches
+  (3,000) or booths (6,000), lamp posts (3,000) and a canopy (8,000). Pay again to change your mind: the new one takes the old one's place, except outside, where there is
+  room for both.
+- **The ledger is a book on the counter.** Reading it (from the book, the counter or the bar) sends somebody of the squad there first, and it opens
+  when they arrive.
+- **The card table brings a dealer:** the game's own Swamper Casino Dealer (`49317-Dialogue.mod`), with his own talk and his own text game of Cat
+  Crawlers for 100 cats. PZA's Minigames knows him by that record, so with it installed the same talk opens its card table. Nothing of ours calls it. One who
+  dies or is taken away is followed by another a day later. An arm wrestler waits for the Minigames release that has `RegisterHost`.
+- **Mercenaries drink under the House's canopy,** by the light of its two lamps, never inside: they are five to seven. The game's own crew from The Hub's bar comes by about every two days after the last one left and stays for one
+  to one and a half. Talk, price and contract are the game's; once hired, the bar lets go of them.
+- **The bar is on the map** from the start, as a small place like the game's Lone Shack: "Wrecked Bar" until it opens.
+- **The dog has a portrait.** A charcoal sketch over the shelf to begin with, then a plain or a framed painting. With the sign comes a board with her on
+  the front.
+- **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating, outside and portrait are done, red leather and
   brass for the House.
-- **The House** goes on sale at 30 renown. The bar shuts for the two days it takes.
-- **Building shows.** The new stage rises over game days while the crew works, with a progress bar. Finishing at once costs the full price again.
-- **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first,
-  and another barkeep can be hired.
-- **Customers** come in, sit for a while and leave. Losing one costs nothing.
+- **The House** goes on sale at 13 renown. The bar shuts for the two days it takes.
+- **Building shows.** A new stage, and each upgrade's pieces, rise bit by bit by themselves; junk sinks away the same way. Finishing at once costs the full price again.
+- **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first
+  or is carried off.
+- **A lost barkeep can be replaced.** With nobody behind the counter the till takes half. The ledger then hires a new one for 1,500 cats, who walks in a
+  day later under a name of their own, and who can be lost and replaced in turn. One who is held or far away for a day counts as lost.
+- **Customers** walk up from the road in ones, twos and threes, sit for 5 to 11 hours and leave: up to 3 at once in the first Dive, 11 in a full House.
+  Losing one costs nothing. They only turn up while someone of yours is within about 500 m.
 - **Hires** come one at a time and leave after a few days. Most are craftsmen, some are fighters.
 - **Your own room** is upstairs in the House: beds your squad can sleep in, with a few ledger upgrades of its own.
 - In-game text is in a British voice. Characters who say nothing in vanilla say nothing here.
@@ -38,10 +54,11 @@ as it is tested. What makes it worth playing: spending cats and watching your ba
 
 | When | Upgrades |
 | --- | --- |
-| From the start, 500 to 1,500 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar |
-| Some renown, 1,500 to 8,000 cats | a rug, the counter (scrap or polished), seating (benches or booths), outside (lamp posts or a canopy) |
-| With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
-| With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), shelves (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
+| From the start, 500 to 3,000 cats | clear out the junk, gas lamps, a table and more stools, a sign, barrels behind the bar, a card table (after the first table) |
+| Some renown, 1,500 to 8,000 cats | a rug, the counter (scrap or polished), seating (benches or booths), outside (lamp posts and a canopy) |
+| With the House, 4,000 to 15,000 cats | ceiling fans (4,000), a stove (5,000), boards for your weapons, with a few blades on them for show (6,000), a top shelf (9,000, 10% more in the till), seats upstairs (15,000) |
+| With the House, its roof | a mounted crossbow on one front corner (8,000), another on the other (8,000), two chairs with a view (2,500). No renown |
+| With the House, your own room | the room itself with a bed and a chest (5,000), then another bed (4,000), cabinets (4,000), a safe (8,000), furnishings (10,000). No renown: guests never see it |
 | Once hires are built | a hiring board |
 
 ## Other mods
@@ -58,8 +75,9 @@ Hunters). Each needs a clear spot, a check of the place's lore, and a look that 
 
 ## To test first
 
-- Customers finding their seats, and getting up again, for days and across a save.
-- Furniture when the Dive becomes the House.
+Checked by tests in small made-up worlds: customers sitting, leaving and coming back for days and across a save, the swap from Dive to House, moved or
+lost pieces put back, and a save with the mod taken out (the bar, its pieces and its people go, and nothing else changes). Still to see in the game itself:
+
 - The spot: level ground, clear of other places, and quiet enough.
+- Where each piece stands, how it looks, and whether everyone gets through the door and up the stairs.
 - Sleeping in, and storing things in, furniture the ledger placed.
-- A save with the mod taken out. Nothing is promised until this is known.
