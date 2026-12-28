@@ -61,7 +61,8 @@ Block 5600-5699 (not registered yet).
 ## Credits
 
 The ledger's letters are drawn from IM Fell English (Igino Marini) and Nothing You Could Do (Kimberly Geswein), both under the SIL Open Font License.
-The Dive, the House and the canopy are models from Jame's Building Variety, which its author put in the public domain.
+The Dive, the House and the canopy are models from Jame's [Building Variety](https://steamcommunity.com/sharedfiles/filedetails/?id=3846561746), which
+Jame put in the public domain. Have a look at [Jame's other mods](https://steamcommunity.com/id/thenamejame/myworkshopfiles/?appid=233860) too.
 
 ## Branches
 
