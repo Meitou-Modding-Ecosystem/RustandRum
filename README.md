@@ -2,6 +2,7 @@
 
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod for Kenshi: buy a wrecked bar outside The Hub and build it
 up. Single player only for now. Needs no other mod. GPL-3.0-or-later.
+Play it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3864845109).
 
 - What the mod will be, and what is still open: [docs/design.md](docs/design.md).
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
@@ -61,7 +62,8 @@ Block 5600-5699 (not registered yet).
 ## Credits
 
 The ledger's letters are drawn from IM Fell English (Igino Marini) and Nothing You Could Do (Kimberly Geswein), both under the SIL Open Font License.
-The Dive, the House and the canopy are models from Jame's Building Variety, which its author put in the public domain.
+The Dive, the House and the canopy are models from Jame's [Building Variety](https://steamcommunity.com/sharedfiles/filedetails/?id=3846561746), which
+Jame put in the public domain. Have a look at [Jame's other mods](https://steamcommunity.com/id/thenamejame/myworkshopfiles/?appid=233860) too.
 
 ## Branches
 
