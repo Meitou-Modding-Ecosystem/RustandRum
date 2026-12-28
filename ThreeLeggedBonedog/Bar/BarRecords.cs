@@ -12,7 +12,7 @@ static class BarRecords
 {
     public const string Dive = "1-ThreeLeggedBonedog.mod", House = "2-ThreeLeggedBonedog.mod", CanopyRoof = "3-ThreeLeggedBonedog.mod";
     public const string Halen = "10-ThreeLeggedBonedog.mod", HalenSquad = "11-ThreeLeggedBonedog.mod", StandAbout = "12-ThreeLeggedBonedog.mod";
-    public const string Mercenaries = "5462-gamedata.base", MercenaryGuild = "1214-gamedata.base", GoHome = "2668-gamedata.base", HangOut = "14499-gamedata.base", Dealer = "49317-Dialogue.mod", DealerSquad = "19-ThreeLeggedBonedog.mod", Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
+    public const string Mercenaries = "5462-gamedata.base", MercenaryGuild = "1214-gamedata.base", GoHome = "2668-gamedata.base", HangOut = "14499-gamedata.base", Dealer = "49317-Dialogue.mod", DealerSquad = "19-ThreeLeggedBonedog.mod", Wrestler = "24-ThreeLeggedBonedog.mod", WrestlerSquad = "25-ThreeLeggedBonedog.mod", Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
     public const string Keeper = "15-ThreeLeggedBonedog.mod", KeeperSquad = "16-ThreeLeggedBonedog.mod", Bottles = "17-ThreeLeggedBonedog.mod", Sitting = "18-ThreeLeggedBonedog.mod", MountedCrossbow = "150-ThreeLeggedBonedog.mod";
     public const string Katana = "151-ThreeLeggedBonedog.mod", Chopper = "152-ThreeLeggedBonedog.mod", Sabre = "153-ThreeLeggedBonedog.mod", Cleaver = "154-ThreeLeggedBonedog.mod";
 
@@ -38,9 +38,9 @@ static class BarRecords
     /// <summary>
     /// The dialogue codes (README "Numbers"): whether the bar is for sale, whether it is open, and selling it.
     /// </summary>
-    public const int ForSale = 5600, Pouring = 5601, Sold = 5600;
+    public const int ForSale = 5600, Pouring = 5601, Wrestles = 5602, Sold = 5600;
 
-    const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod";
+    const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod", WrestlerTalk = "191-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
 
     public static void Edit(ModDataContext data)
@@ -306,6 +306,19 @@ static class BarRecords
         else data.LogError("the game has no 2205-gamedata.base: the bar gets no guests");
         // The game's own card dealer, with his own talk and game: PZA's Minigames knows them by this record and opens its table for it.
         Squad(data, DealerSquad, "The Three-Legged Bonedog card dealer", Dealer, 0);
+
+        // A Shek of our own, a man as the matches' own words have him, whom PZA's Minigames plays arm wrestling with once told to (Minigames.Host). Dressed like the game's own Shek warriors, arms bare.
+        var wrestler = data.Add(Wrestler, FcsRecordType.Character, "Arm Wrestler");
+        (wrestler.Ints["NPC class"], wrestler.Ints["armour grade"], wrestler.Ints["money max"], wrestler.Ints["stats randomise"], wrestler.Ints["female chance"]) = (9, 1, 200, 5, 0);
+        wrestler.Floats["faction importance"] = 0.05f;
+        Ref(wrestler, "stats", ("467-gamedata.base", 0, 100, 0));
+        Ref(wrestler, "weapons", ("52295-rebirth.mod", 1, 100, 0));
+        Ref(wrestler, "weapon level", ("1057-gamedata.base", 0, 100, 0));
+        Ref(wrestler, "faction", (Drifters, 0, 0, 0));
+        Ref(wrestler, "race", ("5276-chareditor.mod", 100, 0, 0));
+        Ref(wrestler, "clothing", ("2326-gamedata.base", 1, 100, 0), ("2150-gamedata.base", 1, 100, 0), ("556-gamedata.base", 1, 100, 0));
+        Ref(wrestler, "dialogue", (WrestlerTalk, 0, 0, 0));
+        Squad(data, WrestlerSquad, "The Three-Legged Bonedog arm wrestler", Wrestler, 0);
         Squad(data, GuestSquad, "The Three-Legged Bonedog guests", Guest, 2);
     }
 
@@ -351,6 +364,11 @@ static class BarRecords
     /// The game's own effect that opens the trade window.
     /// </summary>
     const int Trade = 1;
+
+    /// <summary>
+    /// The effect of PZA's Minigames that opens the arm wrestling table of whoever is talked to (its BarGamesApi, version 4).
+    /// </summary>
+    const int LockArms = 1002;
 
     static void Dialogue(ModDataContext data)
     {
@@ -408,6 +426,18 @@ static class BarRecords
             (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], 0, 35, wares, nothing), 100, 0, 0),
             (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], 0, 50, wares, nothing), 100, 0, 0),
             (Line(false, "I pour, they drink, nobody asks. Suits me.", [], 0, 100, wares, nothing), 100, 0, 0));
+
+        // Without PZA's Minigames there is nobody to run the match.
+        var strong = data.Add(WrestlerTalk, FcsRecordType.Dialogue, "Arm wrestler talk");
+        strong.Bools["monologue"] = true;
+        Always(strong);
+        string arm = Line(true, "Lock arms.", [], LockArms);
+        string keep = Line(true, "I need this arm.", [], 0, 100, Line(false, "Then drink with it.", [], 0));
+        Ref(strong, "lines",
+            (Line(false, "My people settle things with steel. This is cheaper, and you can come back tomorrow.", [(Wrestles, 1, 0)], 0, 35, arm, keep), 100, 0, 0),
+            (Line(false, "The last one said it was the table's fault. We changed the table. Sit.", [(Wrestles, 1, 0)], 0, 50, arm, keep), 100, 0, 0),
+            (Line(false, "Elbow down, hand up, cats on the table.", [(Wrestles, 1, 0)], 0, 100, arm, keep), 100, 0, 0),
+            (Line(false, "No matches today. Today I drink.", [(Wrestles, 0, 0)], 0), 100, 0, 0));
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);

@@ -106,6 +106,8 @@ const blade = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn}
 // A mounted crossbow side on, aimed left; its foot at x, y.
 const crossbow = (x, y) => `<path d="M${x - 9} ${y}h18M${x} ${y}v-13" stroke-width="2.4"/><path d="M${x - 15} ${y - 17}h34v5h-34z"/><path d="M${x - 11} ${y - 28}q-8 13 0 25" stroke-width="2.2" fill="none"/><path d="M${x - 11} ${y - 28}L${x + 8} ${y - 15}L${x - 11} ${y - 3}M${x + 19} ${y - 15}l5 7" stroke-width="1.2" fill="none"/>`;
 const chair = (x, y) => `<path d="M${x} ${y - 11}h16v4h-16zM${x + 2} ${y - 7}v7M${x + 14} ${y - 7}v7M${x} ${y - 11}v-13h3v13"/>`;
+// A small table with two arms locked over it; its middle on the floor at x, y.
+const arms = (x, y) => `<path d="M${x - 20} ${y - 28}h40v5h-40zM${x - 15} ${y - 23}V${y}M${x + 15} ${y - 23}V${y}"/><path d="M${x - 16} ${y - 28}l11 -17l5 4l-7 13zM${x + 16} ${y - 28}l-11 -17l-5 4l7 13z"/><path d="M${x - 6} ${y - 46}q0 -7 6 -7t6 7q0 6 -6 6t-6 -6zM${x - 2} ${y - 52}l4 9" stroke-width="1.6"/>`;
 const houseLayers = {
   lamps: lamp(190, 170, 8) + lamp(310, 170, 8),
   sign: `<path d="M22 184h-14M10 184v6" /><g transform="translate(-20 184) scale(.68)">${sign}</g>`,
@@ -117,6 +119,7 @@ const newLayers = {
   boards: `<path d="M80 80h46v42H80z"/><path d="M80 80l-3 -4h52l-3 4" stroke-width="1.2"/>${blade(106, 92, 12)}${blade(106, 110, -12)}`,
   'top-shelf': `<path d="M400 189h70"/>${[408, 420, 433, 447, 461].map(x => bottle(x, 189, 16)).join('')}`,
   upstairs: table(190, 166) + stool(146, 166) + stool(234, 166),
+  wrestling: `<g transform="translate(104 166) scale(.8)">${arms(0, 0)}</g>`,
   room: `<path d="M258 60h6V162h-6z"/>${bed(404, 162)}<path d="M376 144h22v18h-22zM376 150h22M385 149h4v4h-4z"/>`,
   'room-beds': bed(270, 162),
   'room-storage': [272, 303].map(x => `<path d="M${x} 72h26v48h-26zM${x + 13} 76v40M${x - 2} 72h30M${x + 3} 120v5M${x + 23} 120v5"/><path d="M${x + 3} 77h7v17h-7zM${x + 16} 77h7v17h-7zM${x + 3} 98h7v17h-7zM${x + 16} 98h7v17h-7zM${x + 11} 94v5M${x + 15} 94v5" stroke-width="1.2"/>`).join(''),
@@ -148,6 +151,7 @@ const leatherIcons = {
   fans: `<g transform="translate(30 8)">${fan(0, 0, 18)}</g><path d="M8 44q8 5 15 0M37 44q8 5 15 0" stroke-width="1.3" fill="none"/>`,
   stove: '<path d="M14 26h32v24H14zM10 21h40v5H10zM18 50v6M42 50v6M21 33h18v11H21z"/><path d="M25 21V4h8v17"/>',
   boards: near('boards', 72, 72, 1), 'top-shelf': `<path d="M4 50h52M8 50v6M52 50v6"/>${bottle(14, 50, 34)}${bottle(30, 50, 42)}${bottle(46, 50, 30)}`,
+  wrestling: `<g transform="translate(30 56) scale(.95)">${arms(0, 0)}</g>`,
   upstairs: `<path d="M4 56h12v-10h12v-10h12v-10h12" fill="none"/><path d="M4 40L40 9" stroke-width="1.3"/><g transform="translate(47 26) scale(.6)">${stool(0, 0)}</g>`,
   'roof-crossbow': `<g transform="translate(28 52) scale(1.45)">${crossbow(0, 0)}</g>`, 'roof-crossbow-2': `<g transform="translate(32 52) scale(-1.45 1.45)">${crossbow(0, 0)}</g>`,
   'roof-chairs': `<g transform="translate(4 52) scale(1.35)">${chair(0, 0)}${chair(22, 0)}</g>`,

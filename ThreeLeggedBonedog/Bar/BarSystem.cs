@@ -55,9 +55,14 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto
 {
     /// <summary>
-    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen.
+    /// Whether PZA's Minigames runs the arm wrestling, so that the ledger sells the table for it.
     /// </summary>
-    const int PlaceFormat = 4;
+    public bool Wrestles { get; init; }
+
+    /// <summary>
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler.
+    /// </summary>
+    const int PlaceFormat = 5;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(data, population, production, log);
@@ -230,7 +235,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// </summary>
     void Publish(World world)
     {
-        var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours);
+        var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours, Wrestles);
         view = view with { HoursLeft = Math.Ceiling(view.HoursLeft) };
         if (ledger.View?.Same(view) == true) return;
 

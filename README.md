@@ -28,6 +28,7 @@ Block 5600-5699 (not registered yet).
 | 5600 | Task type (no `AddGoalType`: the bar starts it itself) | A guest sits on one of the bar's seats |
 | 5600 | Dialogue condition | The bar is still for sale |
 | 5601 | Dialogue condition | The bar is open |
+| 5602 | Dialogue condition | PZA's Minigames runs the arm wrestling |
 | 5600 | Dialogue effect | Halen sells the bar |
 
 ## Layout

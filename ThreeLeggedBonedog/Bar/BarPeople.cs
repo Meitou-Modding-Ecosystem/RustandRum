@@ -23,7 +23,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// The shared tag of Halen's squad, and the starts of a hired barkeep's and of every guests' squad's: other mods know our
     /// guests by theirs.
     /// </summary>
-    public const string HalenTag = "threeleggedbonedog.halen", KeeperTag = "threeleggedbonedog.keeper.", GuestTag = "threeleggedbonedog.guests.", CrewTag = "threeleggedbonedog.mercenaries.", DealerTag = "threeleggedbonedog.dealer.";
+    public const string HalenTag = "threeleggedbonedog.halen", KeeperTag = "threeleggedbonedog.keeper.", GuestTag = "threeleggedbonedog.guests.", CrewTag = "threeleggedbonedog.mercenaries.", DealerTag = "threeleggedbonedog.dealer.", WrestlerTag = "threeleggedbonedog.wrestler.";
 
     /// <summary>
     /// The task row a guest sits on (README "Numbers").
@@ -104,11 +104,49 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     int _crews;
 
     /// <summary>
-    /// The card dealer's number, whether they were sent, the game hour the next one is due at, and the hour this one was first missed at, or -1.
+    /// Somebody who comes with a piece of the bar and keeps to its stool: the card dealer and the arm wrestler.
     /// </summary>
-    int _dealer;
-    bool _dealt, _dealtAgain, _dealerSeen;
-    double _dealerDue, _dealerMissing = -1;
+    sealed class Regular(string name, string tag, string squad, string upgrade, string seat, string loss)
+    {
+        public string Name => name;
+        public string Tag => tag + Number;
+        public string Squad => squad;
+        public string Upgrade => upgrade;
+        public string Seat => seat;
+        public string Loss => loss;
+
+        /// <summary>
+        /// The number of this one, the first being 0.
+        /// </summary>
+        public int Number;
+
+        /// <summary>
+        /// Whether they were sent; sent again, and seen, in this loaded game.
+        /// </summary>
+        public bool Sent, Again, Seen;
+
+        /// <summary>
+        /// The game hour the next one is due at, and the hour this one was first missed at, or -1.
+        /// </summary>
+        public double Due, Missing = -1;
+
+        public void Set(int number, bool sent, double due, double missing) => (Number, Sent, Again, Seen, Due, Missing) = (number, sent, false, false, due, missing);
+
+        public void Write(BinaryWriter w)
+        {
+            w.Write(Number);
+            w.Write(Sent);
+            w.Write(Due);
+            w.Write(Missing);
+        }
+
+        public void Read(BinaryReader r) => Set(r.ReadInt32(), r.ReadBoolean(), r.ReadDouble(), r.ReadDouble());
+    }
+
+    readonly Regular _dealer = new("dealer", DealerTag, BarRecords.DealerSquad, Upgrades.Cards, BarLayout.DealerSeat,
+        "The card dealer is gone. Another will hear of the empty stool soon enough.");
+    readonly Regular _wrestler = new("arm wrestler", WrestlerTag, BarRecords.WrestlerSquad, Upgrades.Wrestling, BarLayout.WrestlerSeat,
+        "The arm wrestler is gone. Another will come for the table soon enough.");
     double _next;
     int _count, _roadTry, _refusals;
     Vector3? _road;
@@ -142,7 +180,8 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         StepKeeper(world, bar, site, books, post);
         StepGuests(world, bar, site, books, post);
         StepCrew(world, bar, site, books, post);
-        StepDealer(world, bar, site, books, post);
+        StepRegular(_dealer, world, bar, site, books, post);
+        StepRegular(_wrestler, world, bar, site, books, post);
     }
 
     void Once(string line)
@@ -334,29 +373,29 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     }
 
     /// <summary>
-    /// The card dealer, once there is a table: they walk in, keep to their stool, and wait outside while the bar is rebuilt. One who dies, is taken away or
+    /// The card dealer or the arm wrestler, once there is a table for them: they walk in, keep to their stool, and wait outside while the bar is rebuilt. One who dies, is taken away or
     /// stays lost for a day is followed by another the day after.
     /// </summary>
-    void StepDealer(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
+    void StepRegular(Regular who, World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
     {
-        if (!books.Done.Contains(Upgrades.Cards)) return;
+        if (!books.Done.Contains(who.Upgrade)) return;
 
         double now = world.GameHours;
-        string tag = DealerTag + _dealer;
+        string tag = who.Tag;
         var squad = Find(world, tag);
-        if (_dealt && squad is null)
+        if (who.Sent && squad is null)
         {
             // As with the barkeep: a save drops a squad that never loaded.
-            if (_dealerSeen || _dealtAgain) { Lost("gone"); return; }
-            (_dealt, _dealtAgain) = (false, true);
+            if (who.Seen || who.Again) { Lost("gone"); return; }
+            (who.Sent, who.Again) = (false, true);
         }
 
-        if (!_dealt)
+        if (!who.Sent)
         {
-            if (now < _dealerDue || !bar.Ready || !bar.PlayerNear(world, Watched)) return;
-            _dealt = Send(world, bar, BarRecords.DealerSquad, tag, RoadEnd(world, site, post) ?? post, 0, 80, 0);
+            if (now < who.Due || !bar.Ready || !bar.PlayerNear(world, Watched)) return;
+            who.Sent = Send(world, bar, who.Squad, tag, RoadEnd(world, site, post) ?? post, 0, 80, 0);
             squad = Find(world, tag);
-            if (_dealt) log($"dealer {_dealer} is on the way");
+            if (who.Sent) log($"{who.Name} {who.Number} is on the way");
         }
 
         if (squad is null) return;
@@ -365,19 +404,19 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         var slots = Members(world, squad);
         if (slots.Count == 0) return;
 
-        _dealerSeen = true;
+        who.Seen = true;
         int slot = slots[0];
         if (!Lives(world, slot)) { Lost("dead"); return; }
 
         // The road is the way they come, so it is not lost.
-        if (AtLarge(world.Characters.Cold(slot)!) && Flat(world.Characters.Next[slot].Position, site.Position) < Road + 500) _dealerMissing = -1;
-        else if (_dealerMissing < 0) _dealerMissing = now;
-        if (_dealerMissing >= 0 && now - _dealerMissing >= Patience) { Lost("taken away"); return; }
+        if (AtLarge(world.Characters.Cold(slot)!) && Flat(world.Characters.Next[slot].Position, site.Position) < Road + 500) who.Missing = -1;
+        else if (who.Missing < 0) who.Missing = now;
+        if (who.Missing >= 0 && now - who.Missing >= Patience) { Lost("taken away"); return; }
         if (!Free(world, slot)) return;
 
         if (!bar.Ready) { GoTo(world, slot, post, 40); return; }
         if (production is null || world.Characters.Cold(slot)!.Running?.Row == SeatRow) return;
-        if (bar.Pieces.GetValueOrDefault(BarLayout.DealerSeat) is { } stool && world.Buildings.Find(stool) is { Complete: true } && production.CanSit(world, slot, stool) == SeatAnswer.Seated)
+        if (bar.Pieces.GetValueOrDefault(who.Seat) is { } stool && world.Buildings.Find(stool) is { Complete: true } && production.CanSit(world, slot, stool) == SeatAnswer.Seated)
             production.SitOn(world, slot, stool, SeatRow, TaskSource.Goal);
 
         void Lost(string how)
@@ -388,9 +427,9 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
                 squad.ModTag = "";
             }
 
-            log($"dealer {_dealer} is {how}");
-            world.Post("The card dealer is gone. Another will hear of the empty stool soon enough.");
-            (_dealer, _dealt, _dealtAgain, _dealerSeen, _dealerDue, _dealerMissing) = (_dealer + 1, false, false, false, now + 24, -1);
+            log($"{who.Name} {who.Number} is {how}");
+            world.Post(who.Loss);
+            who.Set(who.Number + 1, false, now + 24, -1);
         }
     }
 
@@ -532,7 +571,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// Whether the game may not clear a squad away: it is ours.
     /// </summary>
     public static bool Keeps(World world, in RemovalAsk ask) => ask.Kind is RemovalKind.PlatoonDespawned or RemovalKind.PlatoonOrphaned
-        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal) || tag.StartsWith(CrewTag, StringComparison.Ordinal) || tag.StartsWith(DealerTag, StringComparison.Ordinal));
+        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal) || tag.StartsWith(CrewTag, StringComparison.Ordinal) || tag.StartsWith(DealerTag, StringComparison.Ordinal) || tag.StartsWith(WrestlerTag, StringComparison.Ordinal));
 
     /// <summary>
     /// <see cref="CharacterHot.Alive"/> says only that the slot is taken: the dead lie in theirs.
@@ -622,11 +661,9 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         w.Write(_crewDue);
         w.Write(_crews);
         w.Write(_crew?.Until ?? -1);
-        w.Write(_dealer);
-        w.Write(_dealt);
-        w.Write(_dealerDue);
-        w.Write(_dealerMissing);
+        _dealer.Write(w);
         w.Write(_keeper.Fills);
+        _wrestler.Write(w);
     }
 
     public void Read(BinaryReader r, int format)
@@ -638,13 +675,15 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         _parties.Clear();
         for (int n = r.ReadInt32(); n > 0; n--) _parties.Add(new(r.ReadInt32(), r.ReadInt32(), r.ReadDouble()));
         (_crewDue, _crews, _crew) = (-1, 0, null);
-        (_dealer, _dealt, _dealtAgain, _dealerSeen, _dealerDue, _dealerMissing) = (0, false, false, false, 0, -1);
+        _dealer.Set(0, false, 0, -1);
+        _wrestler.Set(0, false, 0, -1);
         if (format < 3) return;
 
         (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
         if (r.ReadDouble() is >= 0 and var until) _crew = new(_crews - 1, 0, until);
-        (_dealer, _dealt, _dealerDue, _dealerMissing) = (r.ReadInt32(), r.ReadBoolean(), r.ReadDouble(), r.ReadDouble());
+        _dealer.Read(r);
         if (format >= 4) _keeper.Fills = r.ReadInt32();
+        if (format >= 5) _wrestler.Read(r);
     }
 
     #endregion

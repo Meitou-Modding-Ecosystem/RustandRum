@@ -16,10 +16,13 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
 {
     /// <summary>
     /// The books as they stand at game hour <paramref name="now"/>, with <paramref name="cats"/> in the player's purse.
+    /// The arm wrestling table is only listed while there is somebody to run the matches (<paramref name="wrestles"/>), or once it is bought.
     /// </summary>
-    public static LedgerView Of(BarState bar, long cats, double now) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
-        Of(bar, Upgrades.Listed, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats),
+    public static LedgerView Of(BarState bar, long cats, double now, bool wrestles = false) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
+        Of(bar, wrestles || bar.Done.Contains(Upgrades.Wrestling) || bar.Work == Upgrades.Wrestling ? Upgrades.Listed : Unwrestled, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats),
         bar.Pouring, bar.CanHire(cats));
+
+    static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
     static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
 

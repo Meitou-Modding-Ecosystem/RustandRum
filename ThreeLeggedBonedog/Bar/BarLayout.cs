@@ -149,6 +149,11 @@ static class BarLayout
     /// </summary>
     public const string DealerSeat = "card-stool";
 
+    /// <summary>
+    /// The key of the arm wrestler's stool.
+    /// </summary>
+    public const string WrestlerSeat = "wrestling-stool";
+
     static void Dive(List<Piece> to, IReadOnlySet<string> done)
     {
         to.AddRange([CounterAt(done, 18, -18, 180), LedgerAt(done, 5, -18, 195), PortraitAt(done, 20, -46.2f, 0, 22)]);
@@ -235,6 +240,14 @@ static class BarLayout
             to.AddRange([
                 new("up-table", BarRecords.RoundTable, 54, -26, Floor: 1), new("up-seat-1", BarRecords.Stool, 38, -26, 90, 1, Seat: true), new("up-seat-2", BarRecords.Stool, 70, -26, 270, 1, Seat: true),
                 new("up-lamp", BarRecords.CeilingLamp, 40, -10, Floor: 1, Lift: 38),
+            ]);
+
+        // Between the room and the roof's stairs. The wrestler looks to the stairs up; whoever takes him on has the other side.
+        // The lamp hangs behind him: over the table it would hide him from a click, and be in the way of the match's camera.
+        if (done.Contains(Upgrades.Wrestling))
+            to.AddRange([
+                new("wrestling-table", BarRecords.SmallTable, -20, 14, Floor: 1), new(WrestlerSeat, BarRecords.Stool, -20, 24, 180, 1),
+                new("wrestling-lamp", BarRecords.CeilingLamp, -33, 37, Floor: 1, Lift: 38),
             ]);
 
         // The player's own room, at the left end upstairs behind two lengths of wall.
