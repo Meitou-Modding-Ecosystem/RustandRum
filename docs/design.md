@@ -35,7 +35,7 @@ playing: spending cats and watching your bar, and who sits in it, change.
   ledger only sells the table with it installed. Without it later, the table and the Shek stay and there are no matches. A lost one is followed by another.
 - **Mercenaries drink under the House's canopy,** by the light of its two lamps, never inside: they are five to seven. The game's own crew from The Hub's bar comes by about every two days after the last one left and stays for one
   to one and a half. Talk, price and contract are the game's; once hired, the bar lets go of them.
-- **The bar is on the map** from the start, as a small place like the game's Lone Shack: "Wrecked Bar" until it opens.
+- **The bar is on the map** once somebody of the player's has been near The Hub, as a small place like the game's Lone Shack: "Wrecked Bar" until it opens.
 - **The dog has a portrait.** A charcoal sketch over the shelf to begin with, then a plain or a framed painting. With the sign comes a board with her on
   the front.
 - **The ledger improves with the bar:** a stained old book for the Dive, a tidy one once the counter, seating, outside and portrait are done, red leather and
