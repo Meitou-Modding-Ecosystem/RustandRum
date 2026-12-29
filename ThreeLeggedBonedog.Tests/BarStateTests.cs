@@ -201,6 +201,29 @@ public sealed class BarStateTests
     }
 
     [Fact]
+    public void The_setting_turns_the_takings_up_and_never_takes_from_the_till()
+    {
+        var bar = Dive();
+        bar.Times = 5;
+        Assert.Equal(500, bar.Takings);
+        Assert.Equal(31, BarPeople.Price(bar, 0, 0.5));
+        bar.Advance(24 + 24 * 30);
+        Assert.Equal(3_500, bar.Till);
+        bar.LoseKeeper();
+        Assert.Equal(250, bar.Takings);
+
+        bar.Times = 1;
+        Assert.Equal(0, bar.Drink(8));
+        bar.Advance(24 + 24 * 31);
+        Assert.Equal(3_500, bar.Till);
+
+        bar.Times = 99;
+        Assert.Equal(BarState.MostTimes, bar.Times);
+        bar.Times = 0;
+        Assert.Equal(1, bar.Times);
+    }
+
+    [Fact]
     public void One_long_step_gives_what_many_small_ones_do()
     {
         BarState Run(double step)

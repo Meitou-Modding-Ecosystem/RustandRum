@@ -169,6 +169,18 @@ public sealed class BarState
     public string Chosen(string slot) => Upgrades.For(slot).FirstOrDefault(u => _done.Contains(u.Id))?.Id ?? "";
 
     /// <summary>
+    /// The most <see cref="Times"/> can be.
+    /// </summary>
+    public const int MostTimes = 5;
+
+    /// <summary>
+    /// How many times the usual takings the bar makes, 1 to <see cref="MostTimes"/>. The player's setting, not the save's.
+    /// </summary>
+    public int Times { get => _times; set => _times = Math.Clamp(value, 1, MostTimes); }
+
+    int _times = 1;
+
+    /// <summary>
     /// A day's takings in cats.
     /// </summary>
     public int Takings
@@ -177,7 +189,7 @@ public sealed class BarState
         {
             int stage = Stage switch { BarStage.Dive => 100, BarStage.House => 400, _ => 0 };
             int more = Math.Min(MostTillPercent, _done.Sum(id => Upgrades.Find(id)?.TillPercent ?? 0));
-            return (stage + stage * more / 100) / (Pouring ? 1 : 2);
+            return (stage + stage * more / 100) * Times / (Pouring ? 1 : 2);
         }
     }
 

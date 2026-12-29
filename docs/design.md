@@ -16,7 +16,7 @@ playing: spending cats and watching your bar, and who sits in it, change.
 ## Rules
 
 - **A cats sink.** Buying in is cheap and finishing is dear. The bar pays about 100 cats a day as the Dive and 400 as the House, up to a quarter more
-  with upgrades, so it takes a very long time to earn back what it cost.
+  with upgrades, so it takes a very long time to earn back what it cost. A setting turns the takings up, to five times as much, for those who want a business.
 - **Renown** opens the bigger upgrades. It rises by one with each day open and with most upgrades. It never falls, and buying everything that is open
   is always enough for what comes next, so nobody waits with nothing to buy.
 - **The barkeep sells** rum, grog and dried meat while the bar is open, restocked daily: about 24 things in the Dive (the game's own bars
