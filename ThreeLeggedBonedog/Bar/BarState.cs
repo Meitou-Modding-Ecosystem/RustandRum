@@ -92,9 +92,9 @@ public sealed class BarState
     public const string NewKeeper = "keeper";
 
     /// <summary>
-    /// 2 added the barkeep.
+    /// 2 added the barkeep, 3 what the day's guests have paid.
     /// </summary>
-    const int Format = 2;
+    const int Format = 3;
 
     readonly HashSet<string> _done = new(StringComparer.Ordinal);
 
@@ -115,6 +115,11 @@ public sealed class BarState
     public int Renown { get; private set; }
 
     public int Till { get; private set; }
+
+    /// <summary>
+    /// What guests have put in the till since the day began: part of the day's takings, never on top of them.
+    /// </summary>
+    public int Today { get; private set; }
 
     /// <summary>
     /// The game hour the bar first opened at; negative before.
@@ -347,6 +352,19 @@ public sealed class BarState
     }
 
     /// <summary>
+    /// A guest pays for a drink. Returns what went in the till: no more than is left of the day's takings, and nothing into a full till.
+    /// </summary>
+    public int Drink(int price)
+    {
+        if (!Open) return 0;
+
+        int paid = Math.Max(0, Math.Min(price, Math.Min(Takings - Today, Takings * TillDays - Till)));
+        Till += paid;
+        Today += paid;
+        return paid;
+    }
+
+    /// <summary>
     /// Takes everything out of the till.
     /// </summary>
     public int EmptyTill()
@@ -418,16 +436,18 @@ public sealed class BarState
     }
 
     /// <summary>
-    /// The day's end: takings and renown, or nothing while the House goes up.
+    /// The day's end: renown and what guests haven't already paid of the takings, or nothing while the House goes up.
     /// </summary>
     void CloseDay()
     {
         NextDay += 24;
+        int rest = Math.Max(0, Takings - Today);
+        Today = 0;
         if (!Open) return;
 
         Renown++;
         // A till fuller than now allowed (fewer days' worth after a change of the numbers) keeps what it has.
-        Till = Math.Max(Till, Math.Min(Till + Takings, Takings * TillDays));
+        Till = Math.Max(Till, Math.Min(Till + rest, Takings * TillDays));
     }
 
     #endregion
@@ -451,6 +471,7 @@ public sealed class BarState
         w.Write(Pouring);
         w.Write(Keepers);
         w.Write(KeeperAt);
+        w.Write(Today);
     }
 
     /// <summary>
@@ -476,6 +497,7 @@ public sealed class BarState
         // An id this version doesn't know is kept: it is one a later version sells, and the player paid for it.
         for (int n = r.ReadInt32(); n > 0; n--) state._done.Add(r.ReadString());
         if (format >= 2) (state.Pouring, state.Keepers, state.KeeperAt) = (r.ReadBoolean(), r.ReadInt32(), r.ReadDouble());
+        if (format >= 3) state.Today = r.ReadInt32();
         return state;
     }
 

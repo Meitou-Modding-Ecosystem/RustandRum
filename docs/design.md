@@ -44,6 +44,8 @@ playing: spending cats and watching your bar, and who sits in it, change.
 - **Building shows.** A new stage, and each upgrade's pieces, rise bit by bit by themselves; junk sinks away the same way. Finishing at once costs the full price again.
 - **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first
   or is carried off.
+- **Guests pay by the drink.** One on a seat drinks about every three hours, and what they paid floats over their head ("+8 cats") as it goes into the
+  till. It is part of the day's takings, never on top: what they haven't spent is added at the day's end, so a day nobody watched pays the same.
 - **A lost barkeep can be replaced.** With nobody behind the counter the till takes half. The ledger then hires a new one for 1,500 cats, who walks in a
   day later under a name of their own, and who can be lost and replaced in turn. One who is held or far away for a day counts as lost.
 - **Customers** walk up from the road in ones, twos and threes, sit for 5 to 11 hours and leave: up to 3 at once in the first Dive, 11 in a full House.
