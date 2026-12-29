@@ -60,6 +60,11 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public bool Wrestles { get; init; }
 
     /// <summary>
+    /// How many times its usual takings the bar makes: the player's setting, which may change at any time.
+    /// </summary>
+    public Func<int> Times { get; init; } = () => 1;
+
+    /// <summary>
     /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler.
     /// </summary>
     const int PlaceFormat = 5;
@@ -119,6 +124,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     {
         long cats = world.Player.Money;
         double now = world.GameHours;
+        _bar.Times = Times();
         BarAnswer answer;
         switch (command.Order)
         {
@@ -197,6 +203,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     {
         if (world.Tick % 30 != 0) return;
 
+        _bar.Times = Times();
         foreach (string work in _bar.Advance(world.GameHours)) Finished(world, work);
         Follow(world);
         Publish(world);

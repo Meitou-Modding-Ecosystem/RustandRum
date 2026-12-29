@@ -18,10 +18,11 @@ public sealed class BarSystemTests
         public BarSystem Bar { get; }
         public World World { get; }
         public List<string> Log { get; } = [];
+        public int Times { get; set; } = 1;
 
         public Rig()
         {
-            Bar = new BarSystem(Ledger, Log.Add);
+            Bar = new BarSystem(Ledger, Log.Add) { Times = () => Times };
             World = new World(new WorldSettings { Seed = 3, Threads = 1, PublishSnapshots = false, MinPartitionSize = 1 },
                 new OpenGroundWalkability((_, _) => 0), [new PlayerSystem(), Bar]);
             World.Player.Money = 0;
@@ -98,6 +99,21 @@ public sealed class BarSystemTests
         Assert.Equal((200, 0L), (rig.Ledger.View!.Till, rig.Ledger.View.Cats));
         rig.Order(BarOrder.EmptyTill);
         Assert.Equal((0, 200L), (rig.Ledger.View.Till, rig.World.Player.Money));
+    }
+
+    [Fact]
+    public void The_takings_follow_the_setting_as_it_changes()
+    {
+        var rig = new Rig();
+        rig.Order(BarOrder.OpenDive);
+        rig.Pass(24.1);
+        Assert.Equal(100, rig.Ledger.View!.Till);
+        rig.Times = 3;
+        rig.Pass(24);
+        Assert.Equal(400, rig.Ledger.View.Till);
+        rig.Times = 1;
+        rig.Pass(24);
+        Assert.Equal(500, rig.Ledger.View.Till);
     }
 
     [Fact]

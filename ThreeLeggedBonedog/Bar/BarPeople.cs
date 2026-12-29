@@ -89,6 +89,26 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     sealed record Guests(int Number, int Count, double Until);
 
     /// <summary>
+    /// The game hours between two drinks of one guest, give or take a third.
+    /// </summary>
+    const double DrinkEvery = 3;
+
+    /// <summary>
+    /// The colour the game floats a shopper's price in, as its text boxes take it.
+    /// </summary>
+    internal const string PriceYellow = "#FFFF99";
+
+    /// <summary>
+    /// How near its seat somebody sits rather than walks there.
+    /// </summary>
+    const float OnSeat = 12;
+
+    /// <summary>
+    /// The game hour each one on a seat pays for a drink at. Not saved: after a load they start on another.
+    /// </summary>
+    readonly Dictionary<CharacterId, double> _drinks = [];
+
+    /// <summary>
     /// The hours between two crews of mercenaries.
     /// </summary>
     const double CrewEvery = 48;
@@ -101,7 +121,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// </summary>
     Guests? _crew;
     double _crewDue = -1;
-    int _crews;
+    int _crews, _crewCount;
 
     /// <summary>
     /// Somebody who comes with a piece of the bar and keeps to its stool: the card dealer and the arm wrestler.
@@ -466,6 +486,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             // Theirs would take them to The Hub's bar.
             if (board is not null && board.Replacement?.Id != BarRecords.StandAbout && data.Ai.Package(BarRecords.StandAbout) is { } stand) board.Replace(stand);
             var slots = Members(world, squad).Where(s => Lives(world, s)).ToList();
+            _crewCount = slots.Count;
             if (now >= crew.Until || !books.Open) { if (Leave(world, site, squad, slots, crew.Until, RoadEnd(world, site, post) ?? post)) Next(); }
             else if (bar.Ready)
             {
@@ -492,6 +513,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         void Next()
         {
             _crew = null;
+            _crewCount = 0;
             _crewDue = now + CrewEvery;
         }
     }
@@ -528,7 +550,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             .Select(p => (Id: bar.Pieces.GetValueOrDefault(p.Key), Out: p.On == Rests.Ground)).Where(p => p.Id is not null && world.Buildings.Find(p.Id) is { Complete: true }).ToList();
         foreach (int slot in slots)
         {
-            if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) { Seated++; continue; }
+            if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) { Seated++; Drink(world, books, slot); continue; }
             if (!Free(world, slot)) continue;
 
             // Not the same seats every evening, and those outside once it is full inside.
@@ -537,6 +559,41 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
             if (free is null) { if (seats.Count > 0) Once($"a guest finds no seat: {production.CanSit(world, slot, seats[0].Id!)}"); continue; }
             if (production.SitOn(world, slot, free, SeatRow, TaskSource.Goal) == SeatAnswer.Seated) Seated++;
         }
+    }
+
+    /// <summary>
+    /// What a drink costs: the day's takings shared out over what as many guests as the bar draws, and the <paramref name="crew"/> outside, drink in a
+    /// day. <paramref name="dice"/>, 0 to 1, makes it a quarter more or less.
+    /// </summary>
+    internal static int Price(BarState books, int crew, double dice)
+    {
+        double drinks = (Draws(books.Stage == BarStage.House, books.Done) + crew) * 24 / DrinkEvery;
+        return Math.Max(1, (int)Math.Round(books.Takings / drinks * (0.75 + dice / 2)));
+    }
+
+    /// <summary>
+    /// Has somebody on a seat pay for a drink when one is due, and floats what they paid over their head as the game does a shopper's price.
+    /// </summary>
+    void Drink(World world, BarState books, int slot)
+    {
+        ref readonly var hot = ref world.Characters.Next[slot];
+        if (world.Characters.Cold(slot)?.OperateSite is not { } id || world.Buildings.Find(id) is not { } seat || Flat(hot.Position, seat.Position) > OnSeat) return;
+
+        double now = world.GameHours;
+        var who = world.Characters.IdOf(slot);
+        var dice = new Random(slot * 7919 + (int)(now * 60));
+        if (!_drinks.TryGetValue(who, out double due))
+        {
+            foreach (var gone in _drinks.Where(d => d.Value < now - DrinkEvery).Select(d => d.Key).ToList()) _drinks.Remove(gone);
+            _drinks[who] = now + 0.25 + dice.NextDouble();
+            return;
+        }
+
+        if (now < due) return;
+
+        _drinks[who] = now + DrinkEvery * (2 + 2 * dice.NextDouble()) / 3;
+        int paid = books.Drink(Price(books, _crewCount, dice.NextDouble()));
+        if (paid > 0) world.Floaters?.Enqueue(new Floater(FloaterKind.Text, who, hot.Position, false, false, $"{PriceYellow}+{paid} cat{(paid == 1 ? "" : "s")}", default, default));
     }
 
     #endregion
@@ -673,6 +730,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         else _note = _keeper.Gone;
         (_next, _count) = (r.ReadDouble(), r.ReadInt32());
         _parties.Clear();
+        _drinks.Clear();
         for (int n = r.ReadInt32(); n > 0; n--) _parties.Add(new(r.ReadInt32(), r.ReadInt32(), r.ReadDouble()));
         (_crewDue, _crews, _crew) = (-1, 0, null);
         _dealer.Set(0, false, 0, -1);

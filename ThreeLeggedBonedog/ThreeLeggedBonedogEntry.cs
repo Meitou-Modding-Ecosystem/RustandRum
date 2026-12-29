@@ -30,7 +30,8 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
 
     public void Initialize(ModContext context)
     {
-        WhatsNewWindow.Add(context, context.AddSettings(new ThreeLeggedBonedogSettings()));
+        var settings = new ThreeLeggedBonedogSettings();
+        WhatsNewWindow.Add(context, context.AddSettings(settings));
 
         var ledger = new LedgerWindow(Path.Combine(context.Folder, "items", "ledger"));
         context.AddSystem("bar", c =>
@@ -40,7 +41,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
             ledger.View = null;
             // By now every mod is loaded, whatever their order.
             bool wrestles = Minigames.Host(BarRecords.Wrestler, context.Log);
-            return _bar = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue) { Wrestles = wrestles };
+            return _bar = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue) { Wrestles = wrestles, Times = () => settings.Takings };
         }, SystemAnchor.End);
         context.AddUi(ledger);
         // Tick 0 is long run, so an order applies at the next tick.

@@ -16,7 +16,7 @@ playing: spending cats and watching your bar, and who sits in it, change.
 ## Rules
 
 - **A cats sink.** Buying in is cheap and finishing is dear. The bar pays about 100 cats a day as the Dive and 400 as the House, up to a quarter more
-  with upgrades, so it takes a very long time to earn back what it cost.
+  with upgrades, so it takes a very long time to earn back what it cost. A setting turns the takings up, to five times as much, for those who want a business.
 - **Renown** opens the bigger upgrades. It rises by one with each day open and with most upgrades. It never falls, and buying everything that is open
   is always enough for what comes next, so nobody waits with nothing to buy.
 - **The barkeep sells** rum, grog and dried meat while the bar is open, restocked daily: about 24 things in the Dive (the game's own bars
@@ -44,6 +44,8 @@ playing: spending cats and watching your bar, and who sits in it, change.
 - **Building shows.** A new stage, and each upgrade's pieces, rise bit by bit by themselves; junk sinks away the same way. Finishing at once costs the full price again.
 - **The owner is Halen,** an old Greenlander, who stays on as barkeep. Nothing depends on him living: a note on the door sells the bar if he dies first
   or is carried off.
+- **Guests pay by the drink.** One on a seat drinks about every three hours, and what they paid floats over their head ("+8 cats") as it goes into the
+  till. It is part of the day's takings, never on top: what they haven't spent is added at the day's end, so a day nobody watched pays the same.
 - **A lost barkeep can be replaced.** With nobody behind the counter the till takes half. The ledger then hires a new one for 1,500 cats, who walks in a
   day later under a name of their own, and who can be lost and replaced in turn. One who is held or far away for a day counts as lost.
 - **Customers** walk up from the road in ones, twos and threes, sit for 5 to 11 hours and leave: up to 3 at once in the first Dive, 11 in a full House.

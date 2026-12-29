@@ -136,6 +136,94 @@ public sealed class BarStateTests
     }
 
     [Fact]
+    public void Drinks_are_part_of_the_days_takings_and_never_on_top()
+    {
+        var bar = Dive();
+        bar.Advance(30);
+        Assert.Equal((8, 8), (bar.Drink(8), bar.Till));
+        Assert.Equal(8, bar.EmptyTill());
+
+        // Half the day on, saved and loaded.
+        using var saved = new MemoryStream();
+        bar.Write(saved);
+        saved.Position = 0;
+        bar = BarState.Read(saved);
+        bar.Advance(48);
+        Assert.Equal((92, 0), (bar.Till, bar.Today));
+
+        // A thirsty day stops at its takings, and the next begins anew.
+        for (int i = 0; i < 30; i++) bar.Drink(8);
+        Assert.Equal((192, 0), (bar.Till, bar.Drink(8)));
+        bar.Advance(72);
+        Assert.Equal((192, 8), (bar.Till, bar.Drink(8)));
+    }
+
+    [Fact]
+    public void Nobody_pays_into_a_full_till_or_a_shut_bar()
+    {
+        var bar = new BarState();
+        Assert.Equal(0, bar.Drink(8));
+        bar = Dive();
+        bar.Advance(24 + 24 * 30);
+        Assert.Equal((0, 700), (bar.Drink(8), bar.Till));
+
+        bar.EmptyTill();
+        bar.Drink(8);
+        long cats = BarState.HousePrice;
+        double now = 24 + 24 * 30 + 1;
+        bar.StartHouse(ref cats, now);
+        Assert.Equal(0, bar.Drink(8));
+        // The day before is not held against the House's first.
+        bar.Advance(now + 48);
+        Assert.Equal((8, 0), (bar.Till, bar.Today));
+    }
+
+    [Fact]
+    public void Losing_the_barkeep_halfway_takes_nothing_back()
+    {
+        var bar = Dive();
+        for (int i = 0; i < 10; i++) bar.Drink(8);
+        bar.LoseKeeper();
+        Assert.Equal(0, bar.Drink(8));
+        bar.Advance(48);
+        Assert.Equal(80, bar.Till);
+        Assert.Equal(8, bar.Drink(8));
+    }
+
+    [Fact]
+    public void A_full_bar_drinks_about_a_days_takings()
+    {
+        var bar = Dive();
+        // Two guests, eight drinks each.
+        Assert.Equal((5, 6, 8), (BarPeople.Price(bar, 0, 0), BarPeople.Price(bar, 0, 0.5), BarPeople.Price(bar, 0, 1)));
+        Assert.True(BarPeople.Price(bar, 6, 0.5) < 3);
+        Assert.Equal(1, BarPeople.Price(bar, 100, 0));
+    }
+
+    [Fact]
+    public void The_setting_turns_the_takings_up_and_never_takes_from_the_till()
+    {
+        var bar = Dive();
+        bar.Times = 5;
+        Assert.Equal(500, bar.Takings);
+        Assert.Equal(31, BarPeople.Price(bar, 0, 0.5));
+        bar.Advance(24 + 24 * 30);
+        Assert.Equal(3_500, bar.Till);
+        bar.LoseKeeper();
+        Assert.Equal(250, bar.Takings);
+
+        bar.Times = 1;
+        Assert.Equal(0, bar.Drink(8));
+        bar.Advance(24 + 24 * 31);
+        Assert.Equal(3_500, bar.Till);
+
+        bar.Times = 99;
+        Assert.Equal(BarState.MostTimes, bar.Times);
+        bar.Times = 0;
+        Assert.Equal(1, bar.Times);
+    }
+
+    [Fact]
     public void One_long_step_gives_what_many_small_ones_do()
     {
         BarState Run(double step)
