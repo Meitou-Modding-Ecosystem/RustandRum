@@ -71,6 +71,24 @@ It needs none. With [Apprenticeship](https://github.com/Meitou-Modding-Ecosystem
 The Wasteland Remembers, customers may pass on its rumors. The metal buildings come from Building Variety, whose author put them in the public
 domain, and will be credited.
 
+## Next: Big Gristle, the bouncer (planned, nothing built)
+
+Asked for by malebolgiabalaam, who was killed by a garru next to a barkeep who only pours the drinks. The name grew out of Alcomancer's "Big Beef".
+
+- **Who:** a huge, ugly Greenlander, named after the dried gristle flaps he lives on. You put up with him more than you welcome him.
+- **Hiring:** from the ledger, from the Dive on, for about 3,000 cats. New players need him most.
+- **What he does:** leans by the door, and steps in when someone attacks your squad, the barkeep or the customers near the bar. He never follows you
+  about or goes hunting, and he keeps out of a fight your squad started.
+- **How strong:** a match for a garru, bonedogs or a few hungry bandits, not for a raid.
+- **The price of him:** he eats from the barkeep's shelf, a little dried meat each day, and is rude to you when you talk to him.
+- **If he dies:** the ledger hires another, who also says he is Big Gristle.
+- **Lines:** "Big Gristle. No, there isn't a small one." / "You own this place? Thought you were the cleaner." / "I ate something out the back. Hope
+  it wasn't yours." Halen, after a fight: "I did say. I just pour the drinks."
+
+To test before the rest is written: whether the game's own "Protect allies" goal makes him help the squad, the barkeep and the customers, who may not
+all count as his allies; that he stays out of fights the squad starts, and goes back to the door afterwards; how he does against a garru; and how big
+and ugly the body settings can make him.
+
 ## Later: bars in other places
 
 The first version has one bar, outside The Hub. For players who settle elsewhere, other places could each get their own wreck, with an owner who has
