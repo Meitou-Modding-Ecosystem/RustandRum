@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.3.1",
+    "lines": [
+      "The bar no longer shares an internal number with Repopulate the Wasteland, so the two can't mix each other up."
+    ]
+  },
+  {
     "version": "0.3.0",
     "lines": [
       "Customers now pay as they drink. You'll see what each one paid over their head, and it goes straight into the till.",

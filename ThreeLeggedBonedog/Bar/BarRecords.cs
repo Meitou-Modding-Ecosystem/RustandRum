@@ -38,7 +38,7 @@ static class BarRecords
     /// <summary>
     /// The dialogue codes (README "Numbers"): whether the bar is for sale, whether it is open, and selling it.
     /// </summary>
-    public const int ForSale = 5600, Pouring = 5601, Wrestles = 5602, Sold = 5600;
+    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, Sold = 5800;
 
     const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod", WrestlerTalk = "191-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";

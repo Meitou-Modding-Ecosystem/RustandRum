@@ -22,15 +22,15 @@ game refuses a mod that claims one already taken. Each mod claims numbers only i
 ([mod number blocks](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md)) and lists them here; `NumbersTests` checks
 the list against the block.
 
-Block 5600-5699 (not registered yet).
+Block 5800-5899 (not registered yet).
 
 | Number | Pool | Use |
 | --- | --- | --- |
-| 5600 | Task type (no `AddGoalType`: the bar starts it itself) | A guest sits on one of the bar's seats |
-| 5600 | Dialogue condition | The bar is still for sale |
-| 5601 | Dialogue condition | The bar is open |
-| 5602 | Dialogue condition | PZA's Minigames runs the arm wrestling |
-| 5600 | Dialogue effect | Halen sells the bar |
+| 5800 | Task type (no `AddGoalType`: the bar starts it itself) | A guest sits on one of the bar's seats |
+| 5800 | Dialogue condition | The bar is still for sale |
+| 5801 | Dialogue condition | The bar is open |
+| 5802 | Dialogue condition | PZA's Minigames runs the arm wrestling |
+| 5800 | Dialogue effect | Halen sells the bar |
 
 ## Layout
 

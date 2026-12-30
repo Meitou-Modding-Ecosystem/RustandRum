@@ -28,7 +28,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// <summary>
     /// The task row a guest sits on (README "Numbers").
     /// </summary>
-    public const TaskType SeatRow = (TaskType)5600;
+    public const TaskType SeatRow = (TaskType)5800;
 
     /// <summary>
     /// Guests come and go this far out, and only while someone of the player's is within <see cref="Watched"/> to see them.
