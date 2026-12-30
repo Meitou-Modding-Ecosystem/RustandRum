@@ -36,10 +36,10 @@ Standing with each gang is a page in the ledger, and it belongs to the bar alone
 | Gang | In the game | At the bar |
 |---|---|---|
 | Hounds | The biggest gang, they own Rot | Want a cut. Keep them happy and the Stone Rats leave you alone |
-| Blackshifters | Run the casinos in Shark and Mud Town | Want your card table to pay out their way |
-| Grayflayers | Deal in hashish, with their own smugglers | Want a floorboard nobody looks under |
-| Stone Rats | Protection money, not very bright, scared of the Hounds | Trouble |
-| Twinblades | Kidnap and ransom | Trouble |
+| Blackshifters | Hivers without a hive. Lend money and run the casinos in Shark and Mud Town | Want your card table to pay out their way |
+| Grayflayers | Raids, heists and quiet jobs for good money, only against the "bad", they say. Smugglers too | Want a floorboard nobody looks under. They ask newcomers for protection money too |
+| Stone Rats | Beat protection money out of honest businesses. Not very bright, and they back off from anything of the Hounds' | Trouble |
+| Twinblades | Scorchlanders who kidnap for ransom, and sell the organs of those nobody pays for. The smallest gang, from Mud Town | Trouble |
 
 All five have lines in the base game, so all five can talk here. The first three can be pleased. The last two only turn up.
 
@@ -47,7 +47,8 @@ All five have lines in the base game, so all five can talk here. The first three
 
 One at a time, every two or three days, and only while your squad is near. Saying no is always allowed and costs a little standing at most.
 
-1. **The parcel** (Grayflayers). Hide it for two days. Then Red Sabres come asking. Hand it over, lie, or fight.
+1. **The parcel** (Grayflayers). It fell off somebody. Hide it for two days. Then that somebody's hired hands come asking. Hand it over, lie, or fight. (Not
+   Red Sabres, as this first said: in the game they attack on sight and ask nothing.)
 2. **A table for eight** (Hounds). A crew eats and drinks on the house. It empties the shelf for a day. Say no and the Stone Rats hear about it.
 3. **Friendly cards** (Blackshifters). Three days of crooked cards: more in the till, less renown.
 4. **Somebody in the back** (a drifter). Hide them until morning. The Twinblades come at night and offer cats for them.
@@ -65,6 +66,33 @@ One at a time, every two or three days, and only while your squad is near. Sayin
 A few attackers at a time, announced a little before. Only while your squad is within reach: nothing is lost while you are away. Losing costs part of the till
 and a repair. It never costs the bar.
 
+## The bouncer
+
+A sketch, nothing decided. Not a second Big Gristle: somebody from here.
+
+- **Who:** an enforcer who walked out on a gang. Leaving the Stone Rats works best: they won't touch anything near the Hounds, and Rot is the Hounds' own
+  village, so a door here is the safest job in the swamp. Not the Twinblades: the game already
+  has somebody who walked out on them.
+- **What they want:** smuggled goods, where Big Gristle wants dried meat. Hashish is the obvious one here.
+- **How strong:** tougher than Big Gristle from the start, as Red Sabres and Swamp Ninjas pass close by. Or two steps: a cheap brawler early, a proper heavy
+  once the bar has a name.
+- **Another way to hire:** a gang you have pleased lends one of its own.
+
+## Lore, checked 2026-12-30
+
+Against the wiki's pages on the gangs, Rot, the Red Sabres and the Swamp Ninjas, and what the swamp's
+people say of each other in the game. Check again before writing anyone's words.
+
+- The Hounds grow the hemp and own Rot, their leader is Big Grim, and new bases in the swamp do get asked for a cut.
+- Red Sabres and Swamp Ninjas are bandits and each other's enemies. They fight, they don't deal. They can be trouble, never a customer or a favour.
+- When Big Grim falls, Shark goes to the Blackshifters, and after Big Darkbrow to the Grayflayers. Rot can be lost to spiders.
+
+## To decide
+
+- Does standing with a gang only open favours, or also bring guests, prices and help in a fight?
+- Can you please everyone, or does each favour cost you with somebody?
+- Which bouncer.
+
 ## What it costs
 
 | | The Hub | The swamp |
@@ -79,8 +107,8 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
 
 1. Done: the mod can run two bars (`Bar/BarPlace.cs`). Nothing to see yet, as only the one outside The Hub is listed. Saves from 0.4.0 load
    unchanged.
-2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture, laid out by hand, is
-   next. Until it is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
+2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
+   laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
 3. Sedge, the ledger's look and the gangs' page.
 4. The first two favours, played through before the other three.
 5. Trouble, then the watch post.

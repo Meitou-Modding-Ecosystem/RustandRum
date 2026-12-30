@@ -54,6 +54,12 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public required string Seen { get; init; }
 
     /// <summary>
+    /// What the larger building is called, and an upgrade's name here.
+    /// </summary>
+    public string Larger => Say("House");
+    public string Say(string name) => Key == "rot" ? Ledger.SwampWords.Of(name) : name;
+
+    /// <summary>
     /// What the owner says once the bouncer's fight is over; "" for nothing.
     /// </summary>
     public string AfterFight { get; init; } = "";

@@ -53,7 +53,10 @@ public sealed class LedgerWindow(string art) : IUiExtension
     /// <summary>
     /// How a bar's ledger looks: its books' folder in the art, the end of its styles' names, and what its first page says.
     /// </summary>
-    readonly record struct Look(string Folder, string Style, string Name, string Where);
+    readonly record struct Look(string Folder, string Style, string Name, string Where)
+    {
+        public string Say(string text) => Folder.Length > 0 ? SwampWords.Of(text) : text;
+    }
 
     static Look LookOf(string bar) => bar == BarPlace.Rot.Key ? new("rat/", "-rat", BarPlace.Rot.Name, "In the swamp, by Rot.") : new("", "", BarPlace.Hub.Name, "Outside the Hub.");
 
@@ -219,7 +222,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
             {
                 Placement = sheet.At(1176, top, on ? 130 : 122, 58), Style = _styles[on ? "tab-on-" + BookStyle : (open ? "tab-open" : "tab-shut") + _look.Style],
                 Action = open ? _press : "", Argument = open ? "page:" + page : "",
-                Tooltip = open ? "" : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : page == Upgrades.HousePage ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown",
+                Tooltip = _look.Say(open ? "" : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : page == Upgrades.HousePage ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown"),
             });
             Text(sheet, name, Face.Roman, 18, 1208, top + 35, on || open ? Ink : Colour(0x1f150d));
         }
@@ -338,7 +341,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
             Picture(sheet, "choice-" + u.Id, $"choice-{u.Id}.png", x + 2, 150, 230, 160);
             Text(sheet, u.Name, Face.Roman, 27, x + 4, 352, Ink);
             float y = 382;
-            foreach (string line in _letters.Wrap(u.Line, Face.Italic, 19, 230))
+            foreach (string line in _letters.Wrap(_look.Say(u.Line), Face.Italic, 19, 230))
             {
                 Text(sheet, line, Face.Italic, 19, x + 4, y, Faint);
                 y += 26;
@@ -410,6 +413,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void Text(Sheet sheet, string text, Face face, float size, float x, float baseline, Vector4 colour, bool fromRight = false)
     {
+        text = _look.Say(text);
         float s = sheet.Scale;
         if (fromRight) x -= _letters.Width(text, face, size);
         _letters.Write(sheet.Nodes, $"t{_line++}", text, face, size * s, x * s, baseline * s, colour);

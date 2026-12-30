@@ -86,7 +86,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         double done = books.WorkShare(world.GameHours);
         if (site.Record != shape)
         {
-            foreach (string key in _pieces.Keys.ToList()) if (!key.StartsWith("post", StringComparison.Ordinal) && !key.StartsWith("canopy", StringComparison.Ordinal)) TakeOut(key);
+            foreach (string key in _pieces.Keys.ToList()) if (!place.Shape.Stays(key)) TakeOut(key);
             if (InTheWay(world, site, starting: books.Work == BarState.RaiseHouse && done < 0.1)) return site;
 
             Reshape(world, site, shape);
@@ -380,7 +380,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     PlannedBuilding? PlanOf(World world, BuildSite site, Piece piece)
     {
         var turn = site.Rotation * Turn(piece.Yaw * MathF.PI / 180) * (piece.Hung ? new Quaternion(-0.5f, -0.5f, -0.5f, 0.5f) : Quaternion.Identity);
-        if (piece.On is Rests.Floor or Rests.Wall or Rests.Roof)
+        if (piece.On is Rests.Floor or Rests.Wall or Rests.Deck or Rests.Roof)
             return new(piece.Record, Out(site, new(piece.X, place.Shape.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On != Rests.Floor);
 
         var at = Out(site, new(piece.X, 0, piece.Z));

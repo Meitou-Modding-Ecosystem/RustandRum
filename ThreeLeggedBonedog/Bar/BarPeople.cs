@@ -541,8 +541,8 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     {
         if (production is null || slots.Count == 0) return;
 
-        var seats = place.Shape.Of(books.Stage == BarStage.House, books.Done).Where(p => p.Seat && (p.On == Rests.Ground ? crew || _crew is null : !crew))
-            .Select(p => (Id: bar.Pieces.GetValueOrDefault(p.Key), Out: p.On == Rests.Ground)).Where(p => p.Id is not null && world.Buildings.Find(p.Id) is { Complete: true }).ToList();
+        var seats = place.Shape.Of(books.Stage == BarStage.House, books.Done).Where(p => p.Seat && (p.Outdoors ? crew || _crew is null : !crew))
+            .Select(p => (Id: bar.Pieces.GetValueOrDefault(p.Key), Out: p.Outdoors)).Where(p => p.Id is not null && world.Buildings.Find(p.Id) is { Complete: true }).ToList();
         foreach (int slot in slots)
         {
             if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) { Seated++; Drink(world, books, slot); continue; }

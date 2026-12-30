@@ -18,6 +18,11 @@ enum Rests
     Wall,
 
     /// <summary>
+    /// The deck outside, as high as the ground floor.
+    /// </summary>
+    Deck,
+
+    /// <summary>
     /// The building's roof, under the open sky.
     /// </summary>
     Roof,
@@ -51,7 +56,13 @@ enum Rests
 /// <param name="On">What it rests on.</param>
 /// <param name="Seat">Whether a guest may sit on it.</param>
 /// <param name="Hung">Whether it is a blade on a board: its point to the right, flat to the wall.</param>
-sealed record Piece(string Key, string Record, float X, float Z, float Yaw = 0, int Floor = 0, float Lift = 0, Rests On = Rests.Floor, bool Seat = false, bool Hung = false);
+sealed record Piece(string Key, string Record, float X, float Z, float Yaw = 0, int Floor = 0, float Lift = 0, Rests On = Rests.Floor, bool Seat = false, bool Hung = false)
+{
+    /// <summary>
+    /// Whether it stands outside, where the mercenaries drink.
+    /// </summary>
+    public bool Outdoors => On is Rests.Ground or Rests.Deck;
+}
 
 /// <summary>
 /// Where everything in the bar stands, for the Dive and for the House. Measured from the models: the floors stand at 6 and 56, the House's roof at 100. The Dive is 104 x 88
@@ -95,7 +106,7 @@ static class BarLayout
     /// <summary>
     /// The ledger, on the end of the counter nearest to its reader; the counters are not all as high.
     /// </summary>
-    static Piece LedgerAt(IReadOnlySet<string> done, float x, float z, float yaw)
+    internal static Piece LedgerAt(IReadOnlySet<string> done, float x, float z, float yaw)
     {
         string record = Counter(done);
         return new("ledger", BarRecords.Ledger, x, z, yaw, Lift: record == BarRecords.PlankCounter ? 13.3f : record == BarRecords.ScrapCounter ? 11.1f : 9.5f);
@@ -104,7 +115,7 @@ static class BarLayout
     /// <summary>
     /// The dog's portrait, its foot <paramref name="lift"/> over the floor.
     /// </summary>
-    static Piece PortraitAt(IReadOnlySet<string> done, float x, float z, float yaw, float lift) =>
+    internal static Piece PortraitAt(IReadOnlySet<string> done, float x, float z, float yaw, float lift) =>
         new("portrait", done.Contains(Upgrades.Framed) ? BarRecords.FramedPortrait : done.Contains(Upgrades.Plain) ? BarRecords.PlainPortrait : BarRecords.Sketch, x, z, yaw, Lift: lift);
 
     /// <summary>
@@ -119,13 +130,13 @@ static class BarLayout
         return pieces;
     }
 
-    static string Counter(IReadOnlySet<string> done) => done.Contains(Upgrades.Polished) ? BarRecords.PolishedCounter
+    internal static string Counter(IReadOnlySet<string> done) => done.Contains(Upgrades.Polished) ? BarRecords.PolishedCounter
         : done.Contains(Upgrades.Scrap) ? BarRecords.ScrapCounter : BarRecords.PlankCounter;
 
     /// <summary>
     /// The counter at <paramref name="x"/>, <paramref name="z"/>, each kind moved so that its middle is there.
     /// </summary>
-    static Piece CounterAt(IReadOnlySet<string> done, float x, float z, float yaw)
+    internal static Piece CounterAt(IReadOnlySet<string> done, float x, float z, float yaw)
     {
         string record = Counter(done);
         var (middle, lift) = record == BarRecords.PlankCounter ? (8.8f, 4.9f) : record == BarRecords.ScrapCounter ? (-1.3f, 0f) : (0f, 0f);
@@ -182,7 +193,7 @@ static class BarLayout
     /// <summary>
     /// The card table and the dealer's own stool behind it, which no guest takes.
     /// </summary>
-    static Piece[] CardTable(float x, float z) => [new("card-table", BarRecords.SmallTable, x, z), new(DealerSeat, BarRecords.Stool, x, z + 10, 180)];
+    internal static Piece[] CardTable(float x, float z) => [new("card-table", BarRecords.SmallTable, x, z), new(DealerSeat, BarRecords.Stool, x, z + 10, 180)];
 
     // The way behind the counter is round its front end, and it takes a gap of more than a metre to walk through.
     // The stairs up start in the left back corner: nothing stands left of -26 and behind -20 there, or nobody gets upstairs.
@@ -263,7 +274,7 @@ static class BarLayout
     /// <summary>
     /// A weapon board with a blade on each of its two rails, for the look of it: what the player keeps there does not show.
     /// </summary>
-    static Piece[] Armed(Piece board, string upper, string lower)
+    internal static Piece[] Armed(Piece board, string upper, string lower)
     {
         float turn = board.Yaw * MathF.PI / 180;
         var (cos, sin) = (MathF.Cos(turn), MathF.Sin(turn));

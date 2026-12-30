@@ -59,7 +59,7 @@ const books = {
   tidy: { paper: '#d9c7a0', html: cover('#4a2c1c', '#3a2115', page(true, '#d9c7a0', false, '') + page(false, '#d9c7a0', false, '')) },
   leather: { paper: '#e6d8b6', html: cover('#6e211b', '#4a130f', page(true, '#e6d8b6', false, '') + page(false, '#e6d8b6', false, '') + brass) },
   'rat/stained': { paper: '#aba67c', html: cover('#262a1c', '#15180f',
-    page(true, '#aba67c', true, damp(3, 9, tide(610, 26, .16) + tide(664, 14, .2), .62) + reeds(true, .55)) + page(false, '#aba67c', true, damp(4, 31, tide(628, 20, .16) + tide(682, 18, .2), .62) + reeds(false, .55)) + rope) },
+    page(true, '#aba67c', true, damp(3, 9, tide(610, 26, .16) + tide(664, 14, .2), .3) + reeds(true, .55)) + page(false, '#aba67c', true, damp(4, 31, tide(628, 20, .16) + tide(682, 18, .2), .3) + reeds(false, .55)) + rope) },
   'rat/tidy': { paper: '#cdc9a3', html: cover('#2b4038', '#182821',
     seam + page(true, '#cdc9a3', false, damp(5, 9, tide(690, 14, .1), .28) + reeds(true, .42)) + page(false, '#cdc9a3', false, damp(6, 31, tide(700, 12, .1), .28) + reeds(false, .42))) },
   'rat/leather': { paper: '#dfdcb8', html: cover('#26432c', '#13251a', scales + page(true, '#dfdcb8', false, reeds(true, .5)) + page(false, '#dfdcb8', false, reeds(false, .5)) + copper) },
@@ -198,7 +198,11 @@ const looks = {
   hub: { first: shack(), second: house, sale: () => sale, ground: '<path d="M-6 312H508"/>', small: body => `<g transform="translate(8 50) scale(.84)">${body}</g>`, layers, emblem: (paper, ink) => hound(0, 0, 1)(paper, ink), sitter: (paper, ink) => hound(52, 27, .62, 2)(paper, ink) },
   rat: { first: swampBar, second: swampInn, sale: () => `<g transform="translate(52 28) scale(.6)">${swampInn}</g>`, ground: water, small: body => `<g transform="translate(17 35) scale(.76)">${body}</g>`,
     layers: { ...layers, lamps: lamp(190, 42, 78) + lamp(310, 42, 88), ...Object.fromEntries(['portrait', 'portrait-plain', 'portrait-framed'].map(id => [id, layers[id].replace(dog.small('currentColor', 5), rat.draw({ ink: 'currentColor', width: 5 }))])),
-      'outside-lamps': post(500, 312, 130) + `<g transform="translate(1152 0) scale(-1 1)">${post(587, 312, 130)}</g>` }, emblem: (paper, ink) => rat.draw({ ink, coat: paper, width: 2.6 }) ,
+      'outside-lamps': post(500, 312, 130) + `<g transform="translate(1152 0) scale(-1 1)">${post(587, 312, 130)}</g>` }, emblem: (paper, ink) => rat.draw({ ink, coat: paper, width: 2.6 }),
+    upstairs: {
+      'roof-crossbow': `<g transform="translate(582 312) scale(.8)">${crossbow(0, 0)}</g>`, 'roof-crossbow-2': `<g transform="translate(-2 312) scale(-.8 .8)">${crossbow(0, 0)}</g>`,
+      'roof-chairs': `<g transform="translate(24 312) scale(.72)">${chair(0, 0)}${chair(-26, 0)}</g>`,
+    },
     sitter: (paper, ink) => `<g transform="translate(54 28) scale(.6)">${rat.draw({ ink, coat: paper, width: 3 })}</g>` },
 };
 const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" width="${w}" height="${h}" viewBox="${box}" style="display:block" fill="${dash ? 'none' : paper + '99'}" stroke="${colour}"
@@ -215,7 +219,7 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
   const only = process.argv[3] || '';
   for (const [name, { paper, html }] of Object.entries(books)) {
     if (!name.startsWith(only)) continue;
-    const { first, second, sale, ground, small, layers, emblem, sitter } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
+    const { first, second, sale, ground, small, layers, emblem, sitter, upstairs } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
     fs.mkdirSync(`${out}/${name}`, { recursive: true });
     await shot(`${name}/book.jpg`, html, 1200, 762, 1.7, { type: 'jpeg', quality: 88, omitBackground: false });
     const scene = (body, colour, dash) => draw(paper, body, '-6 0 514 330', 514, 330, colour, dash);
@@ -234,7 +238,7 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
     else await shot(`${name}/house-next.png`, scene(small(second), red, true), 514, 330, 2), await shot(`${name}/sale-house.png`, draw(paper, sale(), '0 -20 500 252', 500, 240, ink), 500, 240, 2);
     for (const [id, body] of Object.entries(houseLayers)) await both(`house-${id}`, body);
     if (leather) {
-      for (const [id, body] of Object.entries(newLayers)) await both(`bar-${id}`, body);
+      for (const [id, body] of Object.entries({ ...newLayers, ...upstairs })) await both(`bar-${id}`, body);
       for (const [id, body] of Object.entries(leatherIcons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
     }
     await shot(`${name}/bonedog.png`, draw(paper, emblem(paper, ink), '0 0 200 150', 208, 156, ink), 208, 156, 1);

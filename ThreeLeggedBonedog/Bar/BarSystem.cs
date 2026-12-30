@@ -270,10 +270,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         world.Post(work switch
         {
             BarState.RaiseDive => $"{_place.Begins} is open.",
-            BarState.RaiseHouse => "The House is open.",
+            BarState.RaiseHouse => $"The {_place.Larger} is open.",
             BarState.NewKeeper => "The new barkeep starts today.",
             BarState.NewBouncer => "Big Gristle starts today.",
-            _ => $"{Upgrades.Find(work)?.Name ?? work}: done.",
+            _ => $"{_place.Say(Upgrades.Find(work)?.Name ?? work)}: done.",
         });
         if (work == BarState.RaiseHouse) _people?.Restock(world);
         log($"finished {work}; renown {_bar.Renown}, till {_bar.Till}");
