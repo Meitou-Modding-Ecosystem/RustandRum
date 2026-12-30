@@ -72,6 +72,11 @@ public sealed class BarState
     public const double HireHours = 24;
 
     /// <summary>
+    /// What the bouncer asks to start; he comes in as long as a barkeep does.
+    /// </summary>
+    public const int BouncerPrice = 3_000;
+
+    /// <summary>
     /// The renown the pages of choices open at, and the House: what everything open before them adds, so there is always something to buy.
     /// </summary>
     public const int PagesRenown = 5, HouseRenown = 13;
@@ -92,9 +97,14 @@ public sealed class BarState
     public const string NewKeeper = "keeper";
 
     /// <summary>
-    /// 2 added the barkeep, 3 what the day's guests have paid.
+    /// What <see cref="Advance"/> calls a bouncer's first day.
     /// </summary>
-    const int Format = 3;
+    public const string NewBouncer = "bouncer";
+
+    /// <summary>
+    /// 2 added the barkeep, 3 what the day's guests have paid, 4 the bouncer.
+    /// </summary>
+    const int Format = 4;
 
     readonly HashSet<string> _done = new(StringComparer.Ordinal);
 
@@ -145,6 +155,21 @@ public sealed class BarState
     /// The game hour the one hired comes at; negative with nobody on the way.
     /// </summary>
     public double KeeperAt { get; private set; } = -1;
+
+    /// <summary>
+    /// Whether the bar has a bouncer.
+    /// </summary>
+    public bool Guarded { get; private set; }
+
+    /// <summary>
+    /// How many bouncers were hired and came; the last of them is the bouncer.
+    /// </summary>
+    public int Bouncers { get; private set; }
+
+    /// <summary>
+    /// The game hour the one hired comes at; negative with none on the way.
+    /// </summary>
+    public double BouncerAt { get; private set; } = -1;
 
     /// <summary>
     /// The ids of the upgrades done.
@@ -330,6 +355,34 @@ public sealed class BarState
     public void LoseKeeper() => Pouring = false;
 
     /// <summary>
+    /// Whether a bouncer could be hired now with <paramref name="cats"/>, and why not; <see cref="BarAnswer.Busy"/> with one on the way.
+    /// </summary>
+    public BarAnswer CanHireBouncer(long cats)
+    {
+        if (Guarded) return BarAnswer.AlreadyDone;
+        if (Stage is not (BarStage.Dive or BarStage.House)) return BarAnswer.NotNow;
+        if (BouncerAt >= 0) return BarAnswer.Busy;
+        return cats < BouncerPrice ? BarAnswer.TooDear : BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// Pays for a bouncer, who comes in a day.
+    /// </summary>
+    public BarAnswer HireBouncer(ref long cats, double now)
+    {
+        if (CanHireBouncer(cats) is var answer && answer != BarAnswer.Done) return answer;
+
+        Pay(ref cats, BouncerPrice);
+        BouncerAt = now + HireHours;
+        return BarAnswer.Done;
+    }
+
+    /// <summary>
+    /// The bouncer is dead or gone for good.
+    /// </summary>
+    public void LoseBouncer() => Guarded = false;
+
+    /// <summary>
     /// What finishing the work at once costs: its full price again; 0 with none going on.
     /// </summary>
     public int RushPrice => Work switch
@@ -408,7 +461,8 @@ public sealed class BarState
         while (true)
         {
             double work = Working ? WorkUntil : double.MaxValue, day = OpenedAt >= 0 ? NextDay : double.MaxValue;
-            double keeper = KeeperAt >= 0 ? KeeperAt : double.MaxValue, next = Math.Min(work, Math.Min(day, keeper));
+            double keeper = KeeperAt >= 0 ? KeeperAt : double.MaxValue, bouncer = BouncerAt >= 0 ? BouncerAt : double.MaxValue;
+            double next = Math.Min(Math.Min(work, day), Math.Min(keeper, bouncer));
             if (next > now) return finished ?? [];
 
             if (work == next)
@@ -421,6 +475,12 @@ public sealed class BarState
                 (finished ??= []).Add(NewKeeper);
                 (Pouring, KeeperAt) = (true, -1);
                 Keepers++;
+            }
+            else if (bouncer == next)
+            {
+                (finished ??= []).Add(NewBouncer);
+                (Guarded, BouncerAt) = (true, -1);
+                Bouncers++;
             }
             else CloseDay();
         }
@@ -484,6 +544,9 @@ public sealed class BarState
         w.Write(Keepers);
         w.Write(KeeperAt);
         w.Write(Today);
+        w.Write(Guarded);
+        w.Write(Bouncers);
+        w.Write(BouncerAt);
     }
 
     /// <summary>
@@ -510,6 +573,7 @@ public sealed class BarState
         for (int n = r.ReadInt32(); n > 0; n--) state._done.Add(r.ReadString());
         if (format >= 2) (state.Pouring, state.Keepers, state.KeeperAt) = (r.ReadBoolean(), r.ReadInt32(), r.ReadDouble());
         if (format >= 3) state.Today = r.ReadInt32();
+        if (format >= 4) (state.Guarded, state.Bouncers, state.BouncerAt) = (r.ReadBoolean(), r.ReadInt32(), r.ReadDouble());
         return state;
     }
 

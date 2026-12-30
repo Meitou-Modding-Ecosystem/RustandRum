@@ -14,6 +14,8 @@ static class BarRecords
     public const string Halen = "10-ThreeLeggedBonedog.mod", HalenSquad = "11-ThreeLeggedBonedog.mod", StandAbout = "12-ThreeLeggedBonedog.mod";
     public const string Mercenaries = "5462-gamedata.base", MercenaryGuild = "1214-gamedata.base", GoHome = "2668-gamedata.base", HangOut = "14499-gamedata.base", Dealer = "49317-Dialogue.mod", DealerSquad = "19-ThreeLeggedBonedog.mod", Wrestler = "24-ThreeLeggedBonedog.mod", WrestlerSquad = "25-ThreeLeggedBonedog.mod", Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
     public const string Keeper = "15-ThreeLeggedBonedog.mod", KeeperSquad = "16-ThreeLeggedBonedog.mod", Bottles = "17-ThreeLeggedBonedog.mod", Sitting = "18-ThreeLeggedBonedog.mod", MountedCrossbow = "150-ThreeLeggedBonedog.mod";
+    public const string DriedMeat = "42334-changes_otto.mod";
+    public const string Bouncer = "26-ThreeLeggedBonedog.mod", BouncerSquad = "27-ThreeLeggedBonedog.mod", BouncerTalk = "28-ThreeLeggedBonedog.mod", BouncerStats = "29-ThreeLeggedBonedog.mod";
     public const string Katana = "151-ThreeLeggedBonedog.mod", Chopper = "152-ThreeLeggedBonedog.mod", Sabre = "153-ThreeLeggedBonedog.mod", Cleaver = "154-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
@@ -320,6 +322,22 @@ static class BarRecords
         Ref(wrestler, "dialogue", (WrestlerTalk, 0, 0, 0));
         Squad(data, WrestlerSquad, "The Three-Legged Bonedog arm wrestler", Wrestler, 0);
         Squad(data, GuestSquad, "The Three-Legged Bonedog guests", Guest, 2);
+
+        // The bouncer, a man as he is spoken of. Not "unique": the game never makes one of those again once dead, and the next is Big Gristle too.
+        var bouncer = Barkeep(Bouncer, "Big Gristle", BouncerTalk, 0, ("17-gamedata.quack", 100, 0, 0));
+        // The game's level 50, and stronger and harder to put down than that: a match for a garru or a few hungry bandits, not for a raid.
+        var burly = data.Add(BouncerStats, FcsRecordType.Stats, "The Three-Legged Bonedog's bouncer");
+        foreach (var (stat, level) in data.Data.Find("468-gamedata.base")?.ToFcsRecord().Floats ?? []) burly.Floats[stat] = level;
+        (burly.Floats["strength"], burly.Floats["toughness2"], burly.Floats["attack"], burly.Floats["defence"]) = (75, 75, 56, 56);
+        // Our own body for him, large and unlovely. "race" above still has the last word on what he is.
+        bouncer.Filenames["body"] = @".\mods\ThreeLeggedBonedog\items\bodies\gristle.bod2";
+        bouncer.References.Remove("stats");
+        bouncer.References.Remove("weapons");
+        Ref(bouncer, "stats", (BouncerStats, 0, 100, 0));
+        // A plank, for swinging at several at once, and a first aid kit for afterwards.
+        Ref(bouncer, "weapons", ("902-gamedata.base", 1, 100, 0));
+        Ref(bouncer, "inventory", ("209-gamedata.base", 1, 100, 0));
+        Squad(data, BouncerSquad, "The Three-Legged Bonedog bouncer", Bouncer, 0);
     }
 
     const int Stock = 24;
@@ -438,6 +456,15 @@ static class BarRecords
             (Line(false, "The last one said it was the table's fault. We changed the table. Sit.", [(Wrestles, 1, 0)], 0, 50, arm, keep), 100, 0, 0),
             (Line(false, "Elbow down, hand up, cats on the table.", [(Wrestles, 1, 0)], 0, 100, arm, keep), 100, 0, 0),
             (Line(false, "No matches today. Today I drink.", [(Wrestles, 0, 0)], 0), 100, 0, 0));
+
+        // New lines go last: the ids above are in players' saves.
+        var rude = data.Add(BouncerTalk, FcsRecordType.Dialogue, "Bouncer talk");
+        rude.Bools["monologue"] = true;
+        Always(rude);
+        Ref(rude, "lines",
+            (Line(false, "Big Gristle. No, there isn't a small one.", [], 0, 35), 100, 0, 0),
+            (Line(false, "I ate something out the back. Hope it wasn't yours.", [], 0, 50), 100, 0, 0),
+            (Line(false, "You own this place? Thought you were the cleaner.", [], 0, 100), 100, 0, 0));
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);

@@ -83,6 +83,49 @@ public sealed class BarStateTests
     }
 
     [Fact]
+    public void A_bouncer_is_hired_comes_in_a_day_and_can_be_replaced()
+    {
+        long cats = 2_999;
+        Assert.Equal(BarAnswer.NotNow, new BarState().HireBouncer(ref cats, 0));
+        var bar = Dive();
+        Assert.Equal(BarAnswer.TooDear, bar.HireBouncer(ref cats, 24));
+        cats = 7_000;
+        Assert.Equal(BarAnswer.Done, bar.HireBouncer(ref cats, 25));
+        Assert.Equal(BarAnswer.Busy, bar.HireBouncer(ref cats, 26));
+        Assert.Equal(4_000, cats);
+
+        // Saved on the way.
+        using var saved = new MemoryStream();
+        bar.Write(saved);
+        saved.Position = 0;
+        bar = BarState.Read(saved);
+        Assert.Empty(bar.Advance(47));
+        Assert.False(bar.Guarded);
+        Assert.Contains(BarState.NewBouncer, bar.Advance(49));
+        Assert.Equal((true, 1), (bar.Guarded, bar.Bouncers));
+        Assert.Equal(BarAnswer.AlreadyDone, bar.HireBouncer(ref cats, 50));
+
+        bar.LoseBouncer();
+        Assert.Equal(BarAnswer.Done, bar.HireBouncer(ref cats, 51));
+        bar.Advance(75);
+        Assert.Equal((true, 2, 1_000), (bar.Guarded, bar.Bouncers, cats));
+    }
+
+    /// <summary>
+    /// 0.3.0's books had no bouncer in them.
+    /// </summary>
+    [Fact]
+    public void Books_saved_before_there_were_bouncers_still_open()
+    {
+        using var saved = new MemoryStream();
+        Dive().Write(saved);
+        byte[] old = saved.ToArray()[..^13];
+        old[0] = 3;
+        var bar = BarState.Read(new MemoryStream(old));
+        Assert.Equal((BarStage.Dive, true, false, 0, -1.0), (bar.Stage, bar.Pouring, bar.Guarded, bar.Bouncers, bar.BouncerAt));
+    }
+
+    [Fact]
     public void An_upgrade_is_paid_once_takes_its_hours_and_adds_renown()
     {
         var bar = Dive();

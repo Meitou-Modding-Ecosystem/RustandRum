@@ -510,6 +510,8 @@ meitou.user.json
 *.pu
 *.raw
 *.bod2
+# The bouncer's own body, made for the bar.
+!ThreeLeggedBonedog/items/bodies/*.bod2
 *.phs
 *.layout
 *.mlod

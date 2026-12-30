@@ -81,6 +81,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
             LedgerAsk.House => BarOrder.House,
             LedgerAsk.Rush => BarOrder.Rush,
             LedgerAsk.Hire => BarOrder.Hire,
+            LedgerAsk.HireBouncer => BarOrder.HireBouncer,
             _ => BarOrder.EmptyTill,
         }, upgrade);
         context.AddDebugCommand("The Three-Legged Bonedog: open the ledger", _ =>
@@ -93,5 +94,6 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         context.AddDebugCommand("The Three-Legged Bonedog: finish the work now, free", _ => { Order(BarOrder.Finish); return "Asked"; });
         context.AddDebugCommand("The Three-Legged Bonedog: renown enough for the House", _ => { Order(BarOrder.Renown); return "Asked"; });
         context.AddDebugCommand("The Three-Legged Bonedog: give 100,000 cats", _ => { Order(BarOrder.Cats); return "Asked"; });
+        context.AddDebugCommand("The Three-Legged Bonedog: the bouncer now, free", _ => { Order(BarOrder.BouncerNow); return "Asked"; });
     }
 }
