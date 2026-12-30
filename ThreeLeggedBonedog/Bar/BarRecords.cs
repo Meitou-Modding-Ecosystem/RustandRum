@@ -20,7 +20,8 @@ static class BarRecords
 
     // The swamp bar's, 300 to 399.
     public const string SwampBar = "300-ThreeLeggedBonedog.mod", SwampInn = "301-ThreeLeggedBonedog.mod";
-    const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod";
+    const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod", RatSheet = "305-ThreeLeggedBonedog.mod";
+    public const string RatSketch = "350-ThreeLeggedBonedog.mod", RatPlain = "351-ThreeLeggedBonedog.mod", RatFramed = "352-ThreeLeggedBonedog.mod", RatBoard = "353-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
     public const string PlankCounter = "100-ThreeLeggedBonedog.mod", ScrapCounter = "101-ThreeLeggedBonedog.mod", PolishedCounter = "102-ThreeLeggedBonedog.mod",
@@ -128,6 +129,10 @@ static class BarRecords
         foreach (var (id, part, name, model) in new[] { (Sketch, 70, "Charcoal sketch", "sketch"), (PlainPortrait, 71, "The dog's portrait", "portrait"),
             (FramedPortrait, 72, "The dog's portrait", "framed"), (Board, 73, "Bar sign", "board") })
             Made(data, id, name, part, Models + "dog_" + model + ".mesh", DogSheet);
+        Cloth(data, RatSheet, "Drowned rat pictures", Models + "rat_d.dds", Models + "rat_n.dds");
+        foreach (var (id, part, name, model) in new[] { (RatSketch, 354, "Charcoal sketch", "sketch"), (RatPlain, 355, "The rat's portrait", "portrait"),
+            (RatFramed, 356, "The rat's portrait", "framed"), (RatBoard, 357, "Bar sign", "board") })
+            Made(data, id, name, part, Models + "dog_" + model + ".mesh", RatSheet);
         Cloth(data, Steel, "Old steel", @".\data\items\weapons\tex\04_HI.dds", @".\data\items\weapons\tex\04_n_HI.dds");
         foreach (var (id, part, name, model) in new[] { (Katana, 75, "A katana, wired to its board", "katana05"), (Chopper, 76, "A horse chopper, wired to its board", "sabre05"),
             (Sabre, 77, "A desert sabre, wired to its board", "sabre01"), (Cleaver, 78, "A flesh cleaver, wired to its board", "hacker07") })

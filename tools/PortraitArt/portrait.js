@@ -1,7 +1,7 @@
 // Draws the bonedog's pictures for the walls and makes a .glb model of each: a charcoal sketch, two portraits and the board on the front, all from
-// one sheet. node tools/PortraitArt/portrait.js <fonts folder> <work folder>, then tools/PortraitArt/build.sh does the rest (see there).
+// one sheet. With a third word, rat, the swamp bar's rat instead. node tools/PortraitArt/portrait.js <fonts folder> <work folder> [rat], then tools/PortraitArt/build.sh does the rest (see there).
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const fonts = path.resolve(process.argv[2]), out = path.resolve(process.argv[3]), dog = require('../dog.js');
+const fonts = path.resolve(process.argv[2]), out = path.resolve(process.argv[3]), dog = require('../dog.js'), rat = require('../rat.js'), swamp = process.argv[4] === 'rat';
 const hand = 'data:font/woff2;base64,' + fs.readFileSync(`${fonts}/im-fell-english/package/files/im-fell-english-latin-400-normal.woff2`).toString('base64');
 
 // Regions of the 1024 x 1024 sheet: x, y, width, height.
@@ -14,7 +14,20 @@ const put = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})" 
 // The painted dog, and the light on her back and the shade under her.
 const colours = { ink: '#17100c', width: 1, coat: '#3d3833', skin: '#736b5f', bone: '#d3c9b1', tip: '#26221f', band: '#dccfae', stain: '#8c2f1c', eyes: '#d79a2b', dark: '#15100d' };
 const painted = `${dog.draw(colours)}<clipPath id="in"><path d="${dog.coat}"/></clipPath><g clip-path="url(#in)"><path d="M60 76Q120 70 190 84V120H60z" fill="#0d0907" opacity=".45" filter="url(#soft)"/><path d="M60 40Q100 22 185 58L183 64Q110 34 62 48z" fill="#c9a878" opacity=".38" filter="url(#soft)"/></g>`;
+// The painted rat, and the light on its back.
+const paintedRat = `${rat.draw({ ink: '#14110d', width: 2.2, coat: '#5d5345', cup: '#8d6a38' })}<path d="M58 80Q66 58 88 50Q92 36 110 31Q128 29 138 38Q110 38 98 54Q74 62 66 84z" fill="#b9c08a" opacity=".3" filter="url(#soft)"/>`;
 const ground = (w, h, sky, sand) => `<rect width="${w}" height="${h}" fill="url(#${sky})"/><path d="M0 ${h * .72}Q${w * .3} ${h * .64} ${w * .55} ${h * .72}T${w} ${h * .7}V${h}H0z" fill="${sand}"/><path d="M${w * .7} ${h * .7}l18 -46l10 8l12 -30l16 34l14 -8l16 44z" fill="#5b4632" opacity=".6"/>`;
+// Standing water with reeds in it, where the dog has sand.
+const water = (w, h, sky, pool) => `<rect width="${w}" height="${h}" fill="url(#${sky})"/><path d="M0 ${h * .74}H${w}V${h}H0z" fill="${pool}"/>`
+  + [...Array(16).keys()].map(i => { const x = i < 8 ? 8 + i * 11 : w - 90 + (i - 8) * 11, y = h * (.3 + .06 * (i * 7 % 5)); return `<path d="M${x} ${h * .84}Q${x + 2} ${h * .6} ${x + (i % 3 - 1) * 9} ${y}" stroke="#2c3420" stroke-width="3.5" fill="none"/><path d="M${x + (i % 3 - 1) * 9} ${y}v26" stroke="#4d3520" stroke-width="8" stroke-linecap="round"/>`; }).join('');
+const back = (w, h, sky, sand) => swamp ? water(w, h, sky === 'day' ? 'mist' : 'mire', sky === 'day' ? '#4c5638' : '#26301f') : ground(w, h, sky, sand);
+// Which of the two is drawn: with chalk, in paint and on the board.
+const chalked = swamp ? put(56, 24, 1.95, rat.draw({ ink: '#17110d', width: 2, coat: '#fff' })) : put(56, 20, 1.95, dog.draw({ ink: '#17110d', width: 2, coat: '#fff', skin: '#fff', bone: '#fff', tip: 'none', band: '#fff' }));
+const subject = y => swamp ? put(66, y + 14, 1.85, paintedRat) : put(66, y, 1.85, painted);
+// Pale lines where the rat's are on the board, dark ones where they are on the rat.
+const signed = swamp ? put(120, -4, 1.4, `${rat.draw({ ink: '#c9cf9c', width: 2.6 })}<clipPath id="on"><path d="${rat.shape}"/></clipPath><g clip-path="url(#on)">${rat.draw({ ink: '#2c2a1c', width: 2.4, coat: '#c9cf9c', cup: '#b98a42' })}</g>`)
+  : put(120, -4, 1.4, dog.draw({ ink: '#3f2c1d', width: 1.2, coat: '#d9c08a', skin: '#d9c08a', bone: '#d9c08a', tip: '#3f2c1d', band: '#a83a22' }));
+const [paint, plank, called] = swamp ? ['#c9cf9c', '#33362a', 'The Drowned Rat'] : ['#d9c08a', '#3f2c1d', 'The Three-Legged Bonedog'];
 const sheet = `<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg"><defs>
   <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .13" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .09 0 0 0 0 .05 0 0 0 0 .02 1.8 .8 0 0 -1.05"/></filter>
   <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" result="d"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.4 0 0 -1.1"/><feComposite in="d" operator="in"/></filter>
@@ -24,13 +37,15 @@ const sheet = `<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg
   <linearGradient id="hide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c39a68"/><stop offset=".6" stop-color="#8d6540"/><stop offset="1" stop-color="#5a3c26"/></linearGradient>
   <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3430"/><stop offset=".6" stop-color="#9a5b32"/><stop offset="1" stop-color="#d59a52"/></linearGradient>
   <linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8a70"/><stop offset="1" stop-color="#c8b285"/></linearGradient>
+  <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8468"/><stop offset="1" stop-color="#b3b58c"/></linearGradient>
+  <linearGradient id="mire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a22"/><stop offset=".6" stop-color="#56683f"/><stop offset="1" stop-color="#a3a45c"/></linearGradient>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f5120"/><stop offset=".25" stop-color="#d2a950"/><stop offset=".5" stop-color="#8a662a"/><stop offset=".75" stop-color="#c79c45"/><stop offset="1" stop-color="#5c4219"/></linearGradient></defs>
   <rect width="1024" height="1024" fill="#4a3421"/>
-  ${box(at.sketch, planks('grain', 508, 340, '#8a6a47', 3) + `<g filter="url(#chalk)" style="mix-blend-mode:multiply">${put(56, 20, 1.95, dog.draw({ ink: '#17110d', width: 2, coat: '#fff', skin: '#fff', bone: '#fff', tip: 'none', band: '#fff' }))}</g>`)}
-  ${box(at.plain, `<g filter="url(#brush)">${ground(508, 340, 'day', '#a58757')}${put(66, 32, 1.85, painted)}</g><rect width="508" height="340" filter="url(#canvas)"/>`)}
-  ${box(at.framed, `<g filter="url(#brush)">${ground(508, 340, 'dusk', '#7a5230')}</g>${put(66, 28, 1.85, painted)}<rect width="508" height="340" filter="url(#canvas)" opacity=".8"/><path d="M0 0H508V340H0z" fill="none" stroke="#120a05" stroke-width="26" opacity=".35" filter="url(#soft)"/>`)}
-  ${box(at.sign, planks('grain', 508, 280, '#3f2c1d', 3) + put(120, -4, 1.4, dog.draw({ ink: '#3f2c1d', width: 1.2, coat: '#d9c08a', skin: '#d9c08a', bone: '#d9c08a', tip: '#3f2c1d', band: '#a83a22' }))
-    + `<text x="254" y="252" text-anchor="middle" font-family="hand" font-size="37" fill="#d9c08a">The Three-Legged Bonedog</text>`)}
+  ${box(at.sketch, planks('grain', 508, 340, '#8a6a47', 3) + `<g filter="url(#chalk)" style="mix-blend-mode:multiply">${chalked}</g>`)}
+  ${box(at.plain, `<g filter="url(#brush)">${back(508, 340, 'day', '#a58757')}${subject(32)}</g><rect width="508" height="340" filter="url(#canvas)"/>`)}
+  ${box(at.framed, `<g filter="url(#brush)">${back(508, 340, 'dusk', '#7a5230')}</g>${subject(28)}<rect width="508" height="340" filter="url(#canvas)" opacity=".8"/><path d="M0 0H508V340H0z" fill="none" stroke="#120a05" stroke-width="26" opacity=".35" filter="url(#soft)"/>`)}
+  ${box(at.sign, planks('grain', 508, 280, plank, 3) + signed
+    + `<text x="254" y="252" text-anchor="middle" font-family="hand" font-size="${swamp ? 46 : 37}" fill="${paint}">${called}</text>`)}
   ${box(at.wood, planks('grain', 1024, 90, '#5b4029', 1))}${box(at.gilt, '<rect width="1024" height="90" fill="url(#gold)"/><rect width="1024" height="90" filter="url(#grain)" opacity=".5"/>')}</svg>`;
 
 // A box standing on y 0 from x to x + w, its front face showing region `face` of the sheet and the rest the strip `edge`; in tenths of a metre.

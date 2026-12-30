@@ -142,8 +142,15 @@ sealed class SwampShape : BarShape
         if (second) Inn(pieces, done);
         else Hall(pieces, done);
         Terrace(pieces, second, done);
-        return pieces;
+        return [.. pieces.Select(p => Rats.TryGetValue(p.Record, out string? rat) ? p with { Record = rat } : p)];
     }
+
+    // The same pictures as in the Hub, of the rat.
+    static readonly Dictionary<string, string> Rats = new()
+    {
+        [BarRecords.Sketch] = BarRecords.RatSketch, [BarRecords.PlainPortrait] = BarRecords.RatPlain, [BarRecords.FramedPortrait] = BarRecords.RatFramed,
+        [BarRecords.Board] = BarRecords.RatBoard,
+    };
 
     /// <summary>
     /// The counter across the right end with the shelf behind it. The way in behind it is round its front end.
@@ -265,13 +272,13 @@ sealed class SwampShape : BarShape
 
     /// <summary>
     /// What stands on the deck: tables under the sheet instead of a canopy, and what the House has on its roof. The larger building's deck goes
-    /// a little further out. The way to the steps at the right end stays open along the wall.
+    /// a little further out. The lit sign stands on the front of the sheet, which would hide it from above on the wall. The way to the steps at the right end stays open along the wall.
     /// </summary>
     static void Terrace(List<Piece> to, bool second, IReadOnlySet<string> done)
     {
         Piece On(string key, string record, float x, float z, float yaw = 0, float lift = 0, bool seat = false) => new(key, record, x, z, yaw, Lift: lift, On: Rests.Deck, Seat: seat);
 
-        if (done.Contains(Upgrades.Sign)) to.AddRange([On("sign", BarRecords.Sign, second ? 9 : 3, second ? 61 : 51, 270, 30), On("sign-board", BarRecords.Board, second ? 38 : 37, second ? 98 : 92, lift: 2)]);
+        if (done.Contains(Upgrades.Sign)) to.AddRange([On("sign", BarRecords.Sign, second ? -2 : -9, second ? 94 : 89, 270, 56), On("sign-board", BarRecords.Board, second ? 38 : 37, second ? 98 : 92, lift: 9)]);
         if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -30, 142, On: Rests.Ground), new("post-2", BarRecords.LampPost, 38, 142, On: Rests.Ground)]);
         if (done.Contains(Upgrades.Canopy))
         {
