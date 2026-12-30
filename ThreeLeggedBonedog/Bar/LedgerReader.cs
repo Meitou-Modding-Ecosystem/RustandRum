@@ -9,9 +9,9 @@ using Meitou.Simulation.Factions;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// The player wants the ledger read: by the nearest of <paramref name="Who"/>, or of all their people when it is empty.
+/// The player wants a bar's ledger read: by the nearest of <paramref name="Who"/>, or of all their people when it is empty.
 /// </summary>
-sealed record ReadLedger(IReadOnlyList<CharacterId> Who) : SimCommand;
+sealed record ReadLedger(IReadOnlyList<CharacterId> Who, string Bar = "hub") : SimCommand;
 
 /// <summary>
 /// Sends somebody to the counter and opens the ledger once they are there. Any other order, a fight or a way that can't be walked ends it.

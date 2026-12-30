@@ -13,18 +13,12 @@ using Meitou.Simulation.Production;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// The barkeep and the guests. Halen waits outside until the bar is open, then stands behind the counter; when he is lost another can be hired.
+/// The barkeep and the guests. The owner, Halen at The Hub, waits outside until the bar is open, then stands behind the counter; when he is lost another can be hired.
 /// Guests come in
 /// small parties from The Hub's side, sit for some hours and go again. Losing one costs nothing.
 /// </summary>
-sealed partial class BarPeople(PopulationData data, PopulationSystem population, ProductionSystem? production, Action<string> log)
+sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSystem population, ProductionSystem? production, Action<string> log)
 {
-    /// <summary>
-    /// The shared tag of Halen's squad, and the starts of a hired barkeep's and of every guests' squad's: other mods know our
-    /// guests by theirs.
-    /// </summary>
-    public const string HalenTag = "threeleggedbonedog.halen", KeeperTag = "threeleggedbonedog.keeper.", GuestTag = "threeleggedbonedog.guests.", CrewTag = "threeleggedbonedog.mercenaries.", DealerTag = "threeleggedbonedog.dealer.", WrestlerTag = "threeleggedbonedog.wrestler.";
-
     /// <summary>
     /// The task row a guest sits on (README "Numbers").
     /// </summary>
@@ -54,12 +48,12 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
     static readonly string[] Names = ["Tibbs", "Oda", "Marl", "Pell", "Hobb", "Tansy", "Dace", "Nell"];
 
     /// <summary>
-    /// Halen, number 0, or the so many-th hired after him.
+    /// The owner, number 0, or the so many-th hired after them.
     /// </summary>
-    sealed class Keeper(int number)
+    sealed class Keeper(BarPlace place, int number)
     {
         public int Number => number;
-        public string Tag => number == 0 ? HalenTag : KeeperTag + number;
+        public string Tag => number == 0 ? place.OwnersTag : place.KeeperTag + number;
         public bool Made, Gone;
 
         /// <summary>
@@ -114,7 +108,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
     const double CrewEvery = 48;
 
     readonly List<Guests> _parties = [];
-    Keeper _keeper = new(0);
+    Keeper _keeper = new(place, 0);
     bool _note;
     /// <summary>
     /// The mercenaries at the bar, and the game hour the next ones are due at; negative before the House stands.
@@ -163,9 +157,9 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         public void Read(BinaryReader r) => Set(r.ReadInt32(), r.ReadBoolean(), r.ReadDouble(), r.ReadDouble());
     }
 
-    readonly Regular _dealer = new("dealer", DealerTag, BarRecords.DealerSquad, Upgrades.Cards, BarLayout.DealerSeat,
+    readonly Regular _dealer = new("dealer", place.DealerTag, BarRecords.DealerSquad, Upgrades.Cards, BarLayout.DealerSeat,
         "The card dealer is gone. Another will hear of the empty stool soon enough.");
-    readonly Regular _wrestler = new("arm wrestler", WrestlerTag, BarRecords.WrestlerSquad, Upgrades.Wrestling, BarLayout.WrestlerSeat,
+    readonly Regular _wrestler = new("arm wrestler", place.WrestlerTag, BarRecords.WrestlerSquad, Upgrades.Wrestling, BarLayout.WrestlerSeat,
         "The arm wrestler is gone. Another will come for the table soon enough.");
     double _next;
     int _count, _roadTry, _refusals;
@@ -173,7 +167,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
     string _said = "";
 
     /// <summary>
-    /// Whether Halen is no longer there to sell the bar, so that the note on its door does.
+    /// Whether the owner is no longer there to sell the bar, so that the note on its door does.
     /// </summary>
     public bool NoteUp => _note;
 
@@ -219,7 +213,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
     /// </summary>
     void StepKeeper(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
     {
-        if (_keeper.Number != books.Keepers) _keeper = new(books.Keepers);
+        if (_keeper.Number != books.Keepers) _keeper = new(place, books.Keepers);
         var keeper = _keeper;
         if (keeper.Gone) { books.LoseKeeper(); return; }
 
@@ -237,7 +231,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
             // Halen is there from the start; the others come up the road.
             bool road = keeper.Number > 0 && _road is not null;
             if (keeper.Number > 0 && !bar.PlayerNear(world, Watched)) return;
-            keeper.Made = Send(world, bar, keeper.Number == 0 ? BarRecords.HalenSquad : BarRecords.KeeperSquad, keeper.Tag, road ? _road!.Value : post, 0, road ? 80 : 30, 0);
+            keeper.Made = Send(world, bar, keeper.Number == 0 ? place.OwnerSquad : BarRecords.KeeperSquad, keeper.Tag, road ? _road!.Value : post, 0, road ? 80 : 30, 0);
             squad = Find(world, keeper.Tag);
         }
 
@@ -259,7 +253,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         if (keeper.Number == 0 && books.Stage == BarStage.ForSale)
         {
             bool up = keeper.Missing >= 0 && now - keeper.Missing >= 1;
-            if (up && !_note) world.Post("Halen is gone. A note on the bar's door still names the price.");
+            if (up && !_note) world.Post($"{place.Owner} is gone. A note on the bar's door still names the price.");
             _note = up;
         }
 
@@ -310,7 +304,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
             squad.ModTag = "";
         }
 
-        string who = _keeper.Number == 0 ? "Halen" : "The barkeep";
+        string who = _keeper.Number == 0 ? place.Owner : "The barkeep";
         bool told = _note;
         (_keeper.Gone, _note) = (true, _keeper.Number == 0);
         log($"{_keeper.Tag} {how}");
@@ -320,7 +314,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         world.Post($"{who} {how}. " + books.Stage switch
         {
             BarStage.ForSale => "A note on the bar's door still names the price.",
-            BarStage.Wreck => "Once the bar is open, its ledger can find somebody to pour.",
+            BarStage.Wreck => $"Once {place.Called} is open, its ledger can find somebody to pour.",
             _ => "The till takes half until you hire another from the ledger.",
         });
     }
@@ -342,7 +336,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         for (int i = _parties.Count - 1; i >= 0; i--)
         {
             var party = _parties[i];
-            if (Find(world, GuestTag + party.Number) is not { } squad) { _parties.RemoveAt(i); continue; }
+            if (Find(world, place.GuestTag + party.Number) is not { } squad) { _parties.RemoveAt(i); continue; }
 
             Hold(world, squad);
             var slots = Loaded(world, squad).Where(s => Lives(world, s)).ToList();
@@ -366,7 +360,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
 
         var dice = new Random(_count * 7919 + 17);
         int number = _count, count = Math.Min(room, 1 + dice.Next(Party));
-        if (!Send(world, bar, BarRecords.GuestSquad, GuestTag + number, first ? post : road!.Value, 0, first ? 40 : 80, count)) return;
+        if (!Send(world, bar, BarRecords.GuestSquad, place.GuestTag + number, first ? post : road!.Value, 0, first ? 40 : 80, count)) return;
 
         _count++;
 
@@ -467,7 +461,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         if (_crewDue < 0) _crewDue = now + 6;
         if (_crew is { } crew)
         {
-            if (Find(world, CrewTag + crew.Number) is not { } squad) { Next(); return; }
+            if (Find(world, place.CrewTag + crew.Number) is not { } squad) { Next(); return; }
 
             var board = squad.SquadId < 0 ? null : world.Squads.Find(squad.SquadId)?.Ai;
             if (board?.Contract is not null)
@@ -505,11 +499,11 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         // Not while they would come to fight.
         int guild = data.FactionIndex(BarRecords.MercenaryGuild);
         if (guild < 0 || data.Relations.Get(guild, world.Player.Faction) <= FactionRelations.HostileThreshold) { _crewDue = now + CrewEvery; return; }
-        if (!Send(world, bar, BarRecords.Mercenaries, CrewTag + _crews, road, 0, 80, 0, guild)) return;
+        if (!Send(world, bar, BarRecords.Mercenaries, place.CrewTag + _crews, road, 0, 80, 0, guild)) return;
 
         _crew = new(_crews++, 0, now + 24 + new Random(_crews * 7919 + 5).NextDouble() * 12);
         log($"mercenaries {_crew.Number}, until hour {_crew.Until:0.0}");
-        world.Post("Mercenaries are on their way to the bar. Their captain is for hire.");
+        world.Post($"Mercenaries are on their way to {place.Called}. Their captain is for hire.");
 
         void Next()
         {
@@ -608,7 +602,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
         if (Find(world, tag) is not null) return true;
 
         // The game tries the same few spots each time it is asked, so after a refusal it is asked for a wider ring.
-        int id = population.SpawnPlatoon(world, faction < 0 ? data.FactionIndex(BarRecords.Drifters) : faction, template, bar.HubIndex, new(at.X, at.Z), from, to + 10 * (_refusals % 20),
+        int id = population.SpawnPlatoon(world, faction < 0 ? data.FactionIndex(BarRecords.Drifters) : faction, template, bar.TownIndex, new(at.X, at.Z), from, to + 10 * (_refusals % 20),
             new SpawnOptions(IgnoreCaps: true) { MaxMembers = most });
         if (id < 0 || world.Platoons.Find(id) is not { } platoon) { _refusals++; Once($"{tag}: no open ground for them, looking further out"); return false; }
 
@@ -628,8 +622,8 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
     /// <summary>
     /// Whether the game may not clear a squad away: it is ours.
     /// </summary>
-    public static bool Keeps(World world, in RemovalAsk ask) => ask.Kind is RemovalKind.PlatoonDespawned or RemovalKind.PlatoonOrphaned
-        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal) || tag.StartsWith(CrewTag, StringComparison.Ordinal) || tag.StartsWith(DealerTag, StringComparison.Ordinal) || tag.StartsWith(WrestlerTag, StringComparison.Ordinal) || tag.StartsWith(BouncerTag, StringComparison.Ordinal));
+    public bool Keeps(World world, in RemovalAsk ask) => ask.Kind is RemovalKind.PlatoonDespawned or RemovalKind.PlatoonOrphaned
+        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && place.Has(tag);
 
     /// <summary>
     /// <see cref="CharacterHot.Alive"/> says only that the slot is taken: the dead lie in theirs.
@@ -641,8 +635,8 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
     /// </summary>
     static bool Free(World world, int slot) => world.Characters.Cold(slot) is { InCombat: false, Fleeing: false, IsImprisoned: false } cold && CharacterFacts.Conscious(cold);
 
-    static List<int> Loaded(World world, Platoon squad) =>
-        Members(world, squad).Where(i => world.Characters.Cold(i)!.RecordId is BarRecords.Halen or BarRecords.Keeper or BarRecords.Guest).ToList();
+    List<int> Loaded(World world, Platoon squad) =>
+        Members(world, squad).Where(i => world.Characters.Cold(i)!.RecordId is { } record && (record == place.OwnerRecord || record is BarRecords.Keeper or BarRecords.Guest)).ToList();
 
     static List<int> Members(World world, Platoon squad)
     {
@@ -727,7 +721,7 @@ sealed partial class BarPeople(PopulationData data, PopulationSystem population,
 
     public void Read(BinaryReader r, int format)
     {
-        _keeper = new(format >= 2 ? r.ReadInt32() : 0) { Made = r.ReadBoolean(), Gone = r.ReadBoolean() };
+        _keeper = new(place, format >= 2 ? r.ReadInt32() : 0) { Made = r.ReadBoolean(), Gone = r.ReadBoolean() };
         if (format >= 2) (_keeper.Missing, _note) = (r.ReadDouble(), r.ReadBoolean());
         else _note = _keeper.Gone;
         (_next, _count) = (r.ReadDouble(), r.ReadInt32());

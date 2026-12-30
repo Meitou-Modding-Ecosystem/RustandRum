@@ -6,9 +6,9 @@ using ThreeLeggedBonedog.Ledger;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// The bar's lines in its building's panel: the note on the door, the repairs, the ledger; and the ledger's row in the right-click menu.
+/// The bars' lines in each one's building's panel: the note on the door, the repairs, the ledger; and the ledger's row in the right-click menu.
 /// </summary>
-sealed class BarPanel(LedgerWindow ledger, Func<BarSign?> sign, Action<BarOrder> ask, Action<IReadOnlyList<CharacterId>> read) : IUiExtension
+sealed class BarPanel(Func<IEnumerable<BarSystem>> bars, Action<BarOrder, string> ask, Action<IReadOnlyList<CharacterId>, string> read) : IUiExtension
 {
     public string Id => "three-legged-bonedog-panel";
 
@@ -16,21 +16,29 @@ sealed class BarPanel(LedgerWindow ledger, Func<BarSign?> sign, Action<BarOrder>
     {
         registration.AddBuildingActions(context =>
         {
-            if (sign() is not { } bar || !bar.Has(context.Building.SiteId) || ledger.View is not { } view) return [];
+            if (At(context.Building.SiteId) is not { Sign: { } sign, View: { } view, Place.Key: var key }) return [];
 
-            return Lines(view, bar.NoteUp).Select(l => new UiBuildingAction(l.Caption, l.Tip, () =>
+            return Lines(view, sign.NoteUp).Select(l => new UiBuildingAction(l.Caption, l.Tip, () =>
             {
-                if (l.Order is { } order) ask(order);
-                else read([]);
+                if (l.Order is { } order) ask(order, key);
+                else read([], key);
             }) { Priority = 10 });
         });
-        registration.AddMenuVerbs(context => sign() is { } bar && bar.Has(context.Target.Id) && ledger.View is { Stage: BarStage.Dive or BarStage.House }
-            ? [new UiMenuVerb(Read, () => read(context.Selected))] : []);
+        registration.AddMenuVerbs(context => At(context.Target.Id) is { View.Stage: BarStage.Dive or BarStage.House, Place.Key: var key }
+            ? [new UiMenuVerb(Read, () => read(context.Selected, key))] : []);
         // As the game marks a Lone Shack; from the start, for the bar is easily missed behind its hill.
-        // Only on the closest zoom: further out it would cover The Hub.
-        registration.AddMapMarkers(_ => sign() is { } bar && ledger.View is { } view
-            ? [new UiMapMarker(new(bar.At.X, bar.At.Z), "SmallPlace", view.Stage == BarStage.ForSale ? NoOnes : Yours, view.Stage is BarStage.Dive or BarStage.House ? "The Three-Legged Bonedog" : "Wrecked Bar", FromLevel: 2)] : []);
+        // Only on the closest zoom: further out it would cover the town.
+        registration.AddMapMarkers(_ =>
+        {
+            var markers = new List<UiMapMarker>();
+            foreach (var bar in bars())
+                if (bar is { Sign: { } sign, View: { } view })
+                    markers.Add(new(new(sign.At.X, sign.At.Z), "SmallPlace", view.Stage == BarStage.ForSale ? NoOnes : Yours, view.Stage is BarStage.Dive or BarStage.House ? bar.Place.Name : "Wrecked Bar", FromLevel: 2));
+            return markers;
+        });
     }
+
+    BarSystem? At(string? site) => bars().FirstOrDefault(b => b.Sign?.Has(site) == true);
 
     const string Read = "Read the ledger";
 

@@ -24,7 +24,9 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
     /// </summary>
     const float Yard = 320;
 
-    BarSystem? _bar;
+    readonly BarSystem?[] _bars = new BarSystem?[BarPlace.All.Count];
+
+    IEnumerable<BarSystem> Bars => _bars.OfType<BarSystem>();
 
     public void EditData(ModDataContext context) => BarRecords.Edit(context);
 
@@ -34,50 +36,62 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         WhatsNewWindow.Add(context, context.AddSettings(settings));
 
         var ledger = new LedgerWindow(Path.Combine(context.Folder, "items", "ledger"));
-        context.AddSystem("bar", c =>
+        bool wrestles = false;
+        for (int i = 0; i < BarPlace.All.Count; i++)
         {
-            // A new world: the last one's books are no longer true.
-            ledger.Close();
-            ledger.View = null;
-            // By now every mod is loaded, whatever their order.
-            bool wrestles = Minigames.Host(BarRecords.Wrestler, context.Log);
-            return _bar = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue) { Wrestles = wrestles, Times = () => settings.Takings };
-        }, SystemAnchor.End);
+            int number = i;
+            var place = BarPlace.All[i];
+            context.AddSystem(place.System, c =>
+            {
+                // A new world: the last one's books are no longer true.
+                ledger.Close();
+                ledger.BookOf(place.Key).View = null;
+                // By now every mod is loaded, whatever their order.
+                if (number == 0) wrestles = Minigames.Host(BarRecords.Wrestler, context.Log);
+                return _bars[number] = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue, place) { Wrestles = wrestles, Times = () => settings.Takings };
+            }, SystemAnchor.End);
+        }
+
         context.AddUi(ledger);
         // Tick 0 is long run, so an order applies at the next tick.
-        void Order(BarOrder order, string upgrade = "") => context.Enqueue(new BarCommand(order, upgrade) { Tick = 0 });
-        context.AddUi(new BarPanel(ledger, () => _bar?.Sign, order => Order(order), who => context.Enqueue(new ReadLedger(who) { Tick = 0 })));
-        context.AddDialogueCondition(BarRecords.ForSale, check => check.Matches(check.World.SystemOf<BarSystem>()?.ForSale == true));
-        context.AddDialogueCondition(BarRecords.Pouring, check => check.Matches(check.World.SystemOf<BarSystem>()?.Pouring == true));
-        context.AddDialogueCondition(BarRecords.Wrestles, check => check.Matches(check.World.SystemOf<BarSystem>()?.Wrestles == true));
-        context.AddDialogueCondition(BarRecords.HouseUp, check => check.Matches(check.World.SystemOf<BarSystem>()?.HouseUp == true));
-        context.AddDialogueCondition(BarRecords.Guarded, check => check.Matches(check.World.SystemOf<BarSystem>()?.Guarded == true));
-        context.AddDialogueCondition(BarRecords.Unguarded, check => check.Matches(check.World.SystemOf<BarSystem>()?.Unguarded == true));
-        context.AddDialogueCondition(BarRecords.Replaced, check => check.Matches(check.World.SystemOf<BarSystem>()?.Replaced == true));
-        context.AddDialogueEffect(BarRecords.Sold, act => act.World.SystemOf<BarSystem>()?.Sell(act.World));
+        void Order(BarOrder order, string upgrade, string bar) => context.Enqueue(new BarCommand(order, upgrade, bar) { Tick = 0 });
+        context.AddUi(new BarPanel(() => Bars, (order, bar) => Order(order, "", bar), (who, bar) => context.Enqueue(new ReadLedger(who, bar) { Tick = 0 })));
+        context.AddDialogueCondition(BarRecords.ForSale, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.ForSale == true));
+        context.AddDialogueCondition(BarRecords.Pouring, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Pouring == true));
+        context.AddDialogueCondition(BarRecords.Wrestles, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Wrestles == true));
+        context.AddDialogueCondition(BarRecords.HouseUp, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.HouseUp == true));
+        context.AddDialogueCondition(BarRecords.Guarded, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Guarded == true));
+        context.AddDialogueCondition(BarRecords.Unguarded, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Unguarded == true));
+        context.AddDialogueCondition(BarRecords.Replaced, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Replaced == true));
+        context.AddDialogueEffect(BarRecords.Sold, act => BarSystem.Of(act.World, act.Speaker)?.Sell(act.World));
         context.AddPlacementRule(new PlacementRule { Refuse = Refuse });
         AddTestRows(context, ledger, Order);
         context.Log("loaded");
     }
 
     /// <summary>
-    /// Only the ledger decorates the bar.
+    /// Only its ledger decorates a bar.
     /// </summary>
     string? Refuse(PlacementAsk ask)
     {
-        if (_bar?.Sign is not { } bar) return null;
-        if (ask.Parent == bar.Site) return "The bar is furnished from its ledger";
+        foreach (var system in Bars)
+        {
+            if (system.Sign is not { } bar) continue;
+            if (ask.Parent == bar.Site) return "The bar is furnished from its ledger";
 
-        var away = ask.Position - bar.At;
-        return ask.Parent is null && away.X * away.X + away.Z * away.Z < Yard * Yard ? "Too close to the bar" : null;
+            var away = ask.Position - bar.At;
+            if (ask.Parent is null && away.X * away.X + away.Z * away.Z < Yard * Yard) return "Too close to the bar";
+        }
+
+        return null;
     }
 
     /// <summary>
     /// The F10 rows the bar is tested with.
     /// </summary>
-    static void AddTestRows(ModContext context, LedgerWindow ledger, Action<BarOrder, string> order)
+    static void AddTestRows(ModContext context, LedgerWindow ledger, Action<BarOrder, string, string> order)
     {
-        void Order(BarOrder what, string upgrade = "") => order(what, upgrade);
+        void Order(BarOrder what, string upgrade = "") => order(what, upgrade, ledger.Bar);
 
         ledger.Ask = (ask, upgrade) => Order(ask switch
         {

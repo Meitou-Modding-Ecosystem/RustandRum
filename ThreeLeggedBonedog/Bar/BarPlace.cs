@@ -1,0 +1,80 @@
+namespace ThreeLeggedBonedog.Bar;
+
+/// <summary>
+/// What one bar has of its own: the town it stands outside, its owner and what its people are tagged with. Each open place has a
+/// <see cref="BarSystem"/>, with books, people and a save entry apart from the others'.
+/// </summary>
+/// <param name="Key">Names the bar in the player's orders.</param>
+/// <param name="System">The system's name, which its save data is kept under: never changes once released.</param>
+/// <param name="Tags">What every squad's tag of this bar starts with: saved with the squads, so it never changes either.</param>
+/// <param name="Town">The record of the town it stands outside.</param>
+/// <param name="TownName">The town as messages name it.</param>
+/// <param name="Name">The bar's name once it is open.</param>
+/// <param name="Called">What messages call it.</param>
+sealed record BarPlace(string Key, string System, string Tags, string Town, string TownName, string Name, string Called)
+{
+    /// <summary>
+    /// The first bar, outside The Hub. Its save entry and tags are those of the versions that had no other.
+    /// </summary>
+    public static readonly BarPlace Hub = new("hub", "bar", "threeleggedbonedog.", "18919-Newwworld.mod", "The Hub", "The Three-Legged Bonedog", "the bar")
+    {
+        Owner = "Halen", OwnerRecord = BarRecords.Halen, OwnerSquad = BarRecords.HalenSquad, OwnerTag = "halen",
+        Seen = "with an old man outside it", AfterFight = "I did say. I just pour the drinks.",
+    };
+
+    /// <summary>
+    /// The bars the game has, the first being the one outside The Hub.
+    /// </summary>
+    public static readonly IReadOnlyList<BarPlace> All = [Hub];
+
+    public required string Owner { get; init; }
+    public required string OwnerRecord { get; init; }
+    public required string OwnerSquad { get; init; }
+
+    /// <summary>
+    /// The end of the owner's squad's tag.
+    /// </summary>
+    public required string OwnerTag { get; init; }
+
+    /// <summary>
+    /// Who is seen at the wreck, for the message that tells of it.
+    /// </summary>
+    public required string Seen { get; init; }
+
+    /// <summary>
+    /// What the owner says once the bouncer's fight is over; "" for nothing.
+    /// </summary>
+    public string AfterFight { get; init; } = "";
+
+    /// <summary>
+    /// How near to and how far from the town's middle the bar may stand, and how far from every other place.
+    /// </summary>
+    public float Nearest { get; init; } = BarSite.Nearest;
+    public float Furthest { get; init; } = BarSite.Furthest;
+    public float Clear { get; init; } = BarSite.Clear;
+
+    public string OwnersTag => Tags + OwnerTag;
+    public string KeeperTag => Tags + "keeper.";
+    public string GuestTag => Tags + "guests.";
+    public string CrewTag => Tags + "mercenaries.";
+    public string DealerTag => Tags + "dealer.";
+    public string WrestlerTag => Tags + "wrestler.";
+    public string BouncerTag => Tags + "bouncer.";
+
+    /// <summary>
+    /// Whether a squad's tag is one of this bar's.
+    /// </summary>
+    public bool Has(string tag)
+    {
+        if (tag == OwnersTag) return true;
+
+        foreach (string start in (ReadOnlySpan<string>)[KeeperTag, GuestTag, CrewTag, DealerTag, WrestlerTag, BouncerTag])
+            if (tag.StartsWith(start, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// <see cref="Called"/> at the start of a sentence.
+    /// </summary>
+    public string Begins => char.ToUpperInvariant(Called[0]) + Called[1..];
+}

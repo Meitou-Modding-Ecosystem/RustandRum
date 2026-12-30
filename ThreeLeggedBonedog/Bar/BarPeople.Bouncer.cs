@@ -18,7 +18,7 @@ namespace ThreeLeggedBonedog.Bar;
 /// </summary>
 sealed partial class BarPeople
 {
-    public const string BouncerTag = "threeleggedbonedog.bouncer.", BouncerName = "Big Gristle";
+    public const string BouncerName = "Big Gristle";
 
     /// <summary>
     /// How near the bar somebody has to be for him to step in, and how far he goes after anyone.
@@ -35,7 +35,7 @@ sealed partial class BarPeople
     /// </summary>
     const int LookEvery = 10;
 
-    readonly Regular _bouncer = new("bouncer", BouncerTag, BarRecords.BouncerSquad, "", "", "");
+    readonly Regular _bouncer = new("bouncer", place.BouncerTag, BarRecords.BouncerSquad, "", "", "");
 
     /// <summary>
     /// The squads the player's people went for first, or single people without one, and until which game hour he leaves them to it. Not saved.
@@ -43,7 +43,7 @@ sealed partial class BarPeople
     readonly Dictionary<long, double> _picked = [];
 
     /// <summary>
-    /// Whether he fought since the last quiet look, and the game hour Halen last had something to say about a fight.
+    /// Whether he fought since the last quiet look, and the game hour the owner last had something to say about a fight.
     /// </summary>
     bool _fought;
     double _remarked = double.MinValue;
@@ -168,12 +168,12 @@ sealed partial class BarPeople
         if (!_fought) return;
 
         _fought = false;
-        if (world.GameHours - _remarked < 6 || _keeper is not { Number: 0, Gone: false } || Find(world, HalenTag) is not { } his) return;
-        foreach (int halen in Loaded(world, his).Where(s => Lives(world, s) && Free(world, s)))
+        if (place.AfterFight.Length == 0 || world.GameHours - _remarked < 6 || _keeper is not { Number: 0, Gone: false } || Find(world, place.OwnersTag) is not { } his) return;
+        foreach (int owner in Loaded(world, his).Where(s => Lives(world, s) && Free(world, s)))
         {
             _remarked = world.GameHours;
-            world.Bark(table.IdOf(halen), "I did say. I just pour the drinks.");
-            log("the bouncer's fight is over, and Halen had a word about it");
+            world.Bark(table.IdOf(owner), place.AfterFight);
+            log($"the bouncer's fight is over, and {place.Owner} had a word about it");
         }
     }
 
@@ -204,8 +204,8 @@ sealed partial class BarPeople
     /// <summary>
     /// Whether he looks after them: the player's own, and everybody the bar brought.
     /// </summary>
-    static bool Ours(World world, int slot) =>
-        world.Characters.Cold(slot) is { } cold && (cold.IsPlayer || cold.SquadId >= 0 && world.Platoons.All.FirstOrDefault(p => p.SquadId == cold.SquadId)?.ModTag is { } tag && tag.StartsWith("threeleggedbonedog.", StringComparison.Ordinal));
+    bool Ours(World world, int slot) =>
+        world.Characters.Cold(slot) is { } cold && (cold.IsPlayer || cold.SquadId >= 0 && world.Platoons.All.FirstOrDefault(p => p.SquadId == cold.SquadId)?.ModTag is { } tag && place.Has(tag));
 
     /// <summary>
     /// A squad's key in <see cref="_picked"/>, or somebody's own.

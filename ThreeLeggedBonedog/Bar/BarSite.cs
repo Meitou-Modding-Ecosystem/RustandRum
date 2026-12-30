@@ -1,5 +1,6 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Construction;
+using Meitou.Data.World;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Population;
@@ -7,13 +8,11 @@ using Meitou.Simulation.Population;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// The bar in the world: finds its spot outside The Hub, puts it up, and keeps the building and every piece in it as the books say. The books' clock
+/// A bar in the world: finds its spot outside its town, puts it up, and keeps the building and every piece in it as the books say. The books' clock
 /// builds it: no materials, no builders. Everything is decided anew at each step, so a load, a loss or a skipped day puts itself right.
 /// </summary>
-sealed class BarSite(PopulationData data, ConstructionSystem construction, Action<SimCommand> enqueue, Action<string> log)
+sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem construction, Action<SimCommand> enqueue, Action<string> log)
 {
-    const string Hub = "18919-Newwworld.mod";
-
     /// <summary>
     /// How much of the shell a wreck shows, and what the House starts from.
     /// </summary>
@@ -28,6 +27,11 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
     /// The Hub's walls end 80 m to the east and west of its middle, and 150 m to the north and south.
     /// </summary>
     internal const float Nearest = 1700, Furthest = 3400;
+
+    /// <summary>
+    /// A little over the height of the world's water: no bar stands in it.
+    /// </summary>
+    const float Dry = WorldWater.Height + 4;
 
     /// <summary>
     /// How many looks it waits for the last of the ground, about a minute at the game's own speed.
@@ -57,9 +61,9 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
     public bool Ready { get; private set; }
 
     /// <summary>
-    /// The Hub's index among the world's places; -1 when it is not in this world.
+    /// The town's index among the world's places; -1 when it is not in this world.
     /// </summary>
-    public int HubIndex => data.Sites.FirstOrDefault(s => s.Record.Id == Hub)?.Index ?? -1;
+    public int TownIndex => data.Sites.FirstOrDefault(s => s.Record.Id == place.Town)?.Index ?? -1;
 
     public BuildSite? Find(World world) => Id.Length > 0 ? world.Buildings.Find(Id) : null;
 
@@ -119,7 +123,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             return there;
         }
 
-        if (data.Sites.FirstOrDefault(s => s.Record.Id == Hub)?.Position is not { } hub) { Once("The Hub is not in this world: no bar"); return null; }
+        if (data.Sites.FirstOrDefault(s => s.Record.Id == place.Town)?.Position is not { } hub) { Once($"{place.TownName} is not in this world: no bar"); return null; }
         if (!Players(world).Any(p => Flat(p, hub) < 9000)) return null;
 
         bool again = Id.Length > 0;
@@ -131,16 +135,16 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
 
         Id = site.Id;
         _pieces.Clear();
-        log($"the bar {(again ? "was gone and stands again" : "stands")} at {_at:0}, {Away(hub, _at)}, site {Id}");
-        if (!again) world.Post($"There is a wrecked bar {Away(hub, _at)}, with an old man outside it.");
+        log($"{place.Called} {(again ? "was gone and stands again" : "stands")} at {_at:0}, {Away(hub, _at)}, site {Id}");
+        if (!again) world.Post($"There is a wrecked bar {Away(hub, _at)}, {place.Seen}.");
         return site;
     }
 
-    static string Away(Vector3 hub, Vector3 at)
+    string Away(Vector3 hub, Vector3 at)
     {
         string[] names = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"];
         int k = (int)MathF.Round(MathF.Atan2(at.X - hub.X, at.Z - hub.Z) / (MathF.PI / 4));
-        return $"{MathF.Round(Flat(hub, at) / 100) * 10:0} metres {names[(k + 8) % 8]} of The Hub";
+        return $"{MathF.Round(Flat(hub, at) / 100) * 10:0} metres {names[(k + 8) % 8]} of {place.TownName}";
     }
 
     BuildSite? Put(World world, Vector3 at, float yaw) => construction.PlaceSites(world, [new(BarRecords.Dive, at, Turn(yaw))], complete: false)[0];
@@ -155,16 +159,16 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
         var walk = world.Walkability;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var spots = new List<(float Radius, float Angle, Vector2 At)>();
-        for (float r = Nearest; r <= Furthest; r += 50)
+        for (float r = place.Nearest; r <= place.Furthest; r += 50)
             for (int k = 0; k < around; k++)
             {
                 float a = k * MathF.Tau / around;
                 var at = new Vector2(hub.X + r * MathF.Sin(a), hub.Z + r * MathF.Cos(a));
-                if (data.Sites.All(o => o.Record.Id == Hub || Flat(o.Position, new(at.X, 0, at.Y)) >= Clear)) spots.Add((r, a, at));
+                if (data.Sites.All(o => o.Record.Id == place.Town || Flat(o.Position, new(at.X, 0, at.Y)) >= place.Clear)) spots.Add((r, a, at));
             }
 
         int waiting = spots.Count(s => walk.AwaitsMesh(s.At.X, s.At.Y));
-        if (waiting > 0 && _looks++ < Patience || waiting > spots.Count / 3) { Once("waiting for the ground round The Hub to load"); return null; }
+        if (waiting > 0 && _looks++ < Patience || waiting > spots.Count / 3) { Once($"waiting for the ground round {place.TownName} to load"); return null; }
 
         var found = new List<(float Score, Vector3 At, float Yaw)>();
         foreach (var (r, a, at) in spots)
@@ -174,7 +178,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             {
                 float yaw = a + MathF.PI + turn * MathF.PI / 6;
                 if (Ground(world, at, yaw) is { } ground)
-                    found.Add((ground.Uneven + (r - Nearest) / 200 + MathF.Abs(ground.Floor - hub.Y) / 5 + Math.Abs(turn), new(at.X, ground.Floor, at.Y), yaw));
+                    found.Add((ground.Uneven + (r - place.Nearest) / 200 + MathF.Abs(ground.Floor - hub.Y) / 5 + Math.Abs(turn), new(at.X, ground.Floor, at.Y), yaw));
             }
         }
 
@@ -188,14 +192,14 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             return site;
         }
 
-        Once($"no ground for the bar round The Hub: {found.Count} open, all refused");
+        Once($"no ground for the bar round {place.TownName}: {found.Count} open, all refused");
         return null;
     }
 
     /// <summary>
     /// How uneven the ground is under the bar and its steps, and a little of how uneven it is with the canopy's beside it, and the height the
     /// building stands at so that no earth comes through its floor. Null when some of it is not open ground,
-    /// is on a road, or falls away further than the legs
+    /// is under water, is on a road, or falls away further than the legs
     /// (50 down) and the steps (36 down, 124 out from the middle) reach.
     /// </summary>
     (float Uneven, float Floor)? Ground(World world, Vector2 at, float yaw)
@@ -212,6 +216,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
                 if (walk.AwaitsMesh(px, pz) || !walk.IsWalkable(px, pz)) return null;
 
                 float y = walk.TerrainHeight(px, pz);
+                if (y < Dry) return null;
                 if (MathF.Abs(walk.GroundHeight(px, pz) - y) > 8) return null;
 
                 (low, high) = (MathF.Min(low, y), MathF.Max(high, y));
@@ -283,7 +288,7 @@ sealed class BarSite(PopulationData data, ConstructionSystem construction, Actio
             if (cold.IsPlayer) squad ??= cold.Name;
         }
 
-        if (squad is not null && !_asked) world.Post($"The work can't start with {squad} in the bar or up against its walls.");
+        if (squad is not null && !_asked) world.Post($"The work can't start with {squad} in {place.Called} or up against its walls.");
         _asked = squad is not null;
         return _asked || anyone && starting;
     }

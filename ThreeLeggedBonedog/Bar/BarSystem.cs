@@ -11,14 +11,14 @@ using ThreeLeggedBonedog.Ledger;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// What the player asks of the bar, on its way to the simulation. The last five orders are the F10 menu's, for testing.
+/// What the player asks of a bar, by its <see cref="BarPlace.Key"/>, on its way to the simulation. The last five orders are the F10 menu's, for testing.
 /// </summary>
-sealed record BarCommand(BarOrder Order, string Upgrade = "") : SimCommand;
+sealed record BarCommand(BarOrder Order, string Upgrade = "", string Bar = "hub") : SimCommand;
 
 enum BarOrder
 {
     /// <summary>
-    /// The wreck, by the note on its door: only once Halen is dead or gone.
+    /// The wreck, by the note on its door: only once the owner is dead or gone.
     /// </summary>
     Wreck,
     Dive,
@@ -49,13 +49,16 @@ sealed record BarSign(string Site, Vector3 At, bool NoteUp, string Counter = "",
 }
 
 /// <summary>
-/// The bar in the running game: keeps its books by the game's clock, takes the player's orders, saves with the game, and has
+/// One bar in the running game: keeps its books by the game's clock, takes the player's orders, saves with the game, and has
 /// <see cref="BarSite"/> and <see cref="BarPeople"/> follow the books. Without a population to belong to (a test's bare world) there are only books.
 /// </summary>
 sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? data = null, ConstructionSystem? construction = null,
-    PopulationSystem? population = null, ProductionSystem? production = null, Action<SimCommand>? enqueue = null)
+    PopulationSystem? population = null, ProductionSystem? production = null, Action<SimCommand>? enqueue = null, BarPlace? place = null)
     : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto
 {
+    readonly BarPlace _place = place ?? BarPlace.Hub;
+    readonly LedgerBook _book = ledger.BookOf((place ?? BarPlace.Hub).Key);
+
     /// <summary>
     /// Whether PZA's Minigames runs the arm wrestling, so that the ledger sells the table for it.
     /// </summary>
@@ -71,13 +74,20 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// </summary>
     const int PlaceFormat = 6;
 
-    readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(data, construction, enqueue, log);
-    readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(data, population, production, log);
+    readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
+    readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
     BarState _bar = new();
     volatile BarSign? _sign;
-    readonly LedgerReader _reader = new(ledger.Open, log);
+    readonly LedgerReader _reader = new(() => ledger.Open((place ?? BarPlace.Hub).Key), log);
 
-    public string Name => "three-legged-bonedog";
+    public string Name => _place == BarPlace.Hub ? "three-legged-bonedog" : "three-legged-bonedog-" + _place.Key;
+
+    public BarPlace Place => _place;
+
+    /// <summary>
+    /// The bar's books as the ledger shows them; null before the first.
+    /// </summary>
+    public LedgerView? View => _book.View;
 
     internal BarState Books => _bar;
 
@@ -86,12 +96,24 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     internal BarPeople? People => _people;
 
     /// <summary>
+    /// The bar a speaker belongs to: the nearest, as they stand far apart. Null in a world without any.
+    /// </summary>
+    public static BarSystem? Of(World world, CharacterId speaker)
+    {
+        var bars = world.SystemsOf<BarSystem>();
+        if (bars.Length < 2 || !world.Characters.TryResolveNext(speaker, out int slot)) return bars.FirstOrDefault();
+
+        var at = world.Characters.Next[slot].Position;
+        return bars.MinBy(b => b.Sign is { } sign ? Vector3.DistanceSquared(sign.At, at) : float.MaxValue);
+    }
+
+    /// <summary>
     /// The bar as the interface may read it; null while it doesn't stand.
     /// </summary>
     public BarSign? Sign => _sign;
 
     /// <summary>
-    /// Whether Halen still has the bar to sell.
+    /// Whether the owner still has the bar to sell.
     /// </summary>
     public bool ForSale => _bar.Stage == BarStage.ForSale;
 
@@ -109,23 +131,23 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public bool Replaced => _bar.Guarded && _bar.Bouncers > 1;
 
     /// <summary>
-    /// The sale, agreed with Halen.
+    /// The sale, agreed with the owner.
     /// </summary>
-    public void Sell(World world) => Take(world, new BarCommand(BarOrder.Wreck) { Tick = world.Tick });
+    public void Sell(World world) => Take(world, new BarCommand(BarOrder.Wreck, "", _place.Key) { Tick = world.Tick });
 
     public void Ready(World world, bool fromSave)
     {
-        log(Guestbook.Announce(BarPeople.GuestTag) ? "The Wasteland Remembers knows the guests" : "no other mod to tell of the guests");
+        log(Guestbook.Announce(_place.GuestTag) ? "The Wasteland Remembers knows the guests" : "no other mod to tell of the guests");
         Follow(world);
     }
 
-    bool IRemovalVeto.Keep(World world, in RemovalAsk ask) => BarPeople.Keeps(world, ask);
+    bool IRemovalVeto.Keep(World world, in RemovalAsk ask) => _people?.Keeps(world, ask) == true;
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
         foreach (var command in commands)
-            if (command is BarCommand order && (order.Order != BarOrder.Wreck || _people?.NoteUp != false)) Take(world, order);
-            else if (command is ReadLedger read && _bar.Stage is BarStage.Dive or BarStage.House && _site?.Find(world) is { } there) _reader.Send(world, there, _bar, read.Who);
+            if (command is BarCommand order && order.Bar == _place.Key && (order.Order != BarOrder.Wreck || _people?.NoteUp != false)) Take(world, order);
+            else if (command is ReadLedger read && read.Bar == _place.Key && _bar.Stage is BarStage.Dive or BarStage.House && _site?.Find(world) is { } there) _reader.Send(world, there, _bar, read.Who);
 
         if (_reader.Walking) _reader.Step(world, _site?.Find(world), _bar, commands);
     }
@@ -140,11 +162,11 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         {
             case BarOrder.Wreck:
                 answer = _bar.Buy(ref cats);
-                if (answer == BarAnswer.Done) world.Post("The bar is yours. Select it to start the repairs.");
+                if (answer == BarAnswer.Done) world.Post($"{_place.Begins} is yours. Select it to start the repairs.");
                 break;
             case BarOrder.Dive:
                 answer = _bar.StartDive(ref cats, now);
-                if (answer == BarAnswer.Done) world.Post("The repairs are under way. The bar opens this time tomorrow.");
+                if (answer == BarAnswer.Done) world.Post($"The repairs are under way. {_place.Begins} opens this time tomorrow.");
                 break;
             case BarOrder.Buy:
                 answer = _bar.Start(command.Upgrade, ref cats, now);
@@ -199,7 +221,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
 
         long spent = world.Player.Money - cats;
         world.Player.Money = cats;
-        log($"{command.Order} {command.Upgrade}: {answer}, {spent} cats spent, {cats} left");
+        log($"{(_place == BarPlace.Hub ? "" : _place.Key + ": ")}{command.Order} {command.Upgrade}: {answer}, {spent} cats spent, {cats} left");
         Follow(world, people: false);
         Publish(world);
     }
@@ -247,7 +269,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     {
         world.Post(work switch
         {
-            BarState.RaiseDive => "The bar is open.",
+            BarState.RaiseDive => $"{_place.Begins} is open.",
             BarState.RaiseHouse => "The House is open.",
             BarState.NewKeeper => "The new barkeep starts today.",
             BarState.NewBouncer => "Big Gristle starts today.",
@@ -264,9 +286,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     {
         var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours, Wrestles);
         view = view with { HoursLeft = Math.Ceiling(view.HoursLeft) };
-        if (ledger.View?.Same(view) == true) return;
+        if (_book.View?.Same(view) == true) return;
 
-        ledger.View = view;
+        _book.View = view;
     }
 
     public void Write(Stream stream)
@@ -283,7 +305,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public void Read(Stream stream)
     {
         _bar = BarState.Read(stream);
-        ledger.View = null;
+        _book.View = null;
         _sign = null;
         _reader.Forget();
         // A test version's save ends with the books: the bar is then found a spot as in a new game.

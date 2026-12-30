@@ -1,9 +1,25 @@
+using System.Collections.Concurrent;
 using System.Numerics;
 using Meitou.Data.Ui;
 using Meitou.Game.Ui;
 using ThreeLeggedBonedog.Bar;
 
 namespace ThreeLeggedBonedog.Ledger;
+
+/// <summary>
+/// One bar's books for the ledger to show.
+/// </summary>
+sealed class LedgerBook(string bar)
+{
+    LedgerView? _view;
+
+    public string Bar => bar;
+
+    /// <summary>
+    /// Null before the simulation's first. Set by the simulation, read by the interface.
+    /// </summary>
+    public LedgerView? View { get => Volatile.Read(ref _view); set => Volatile.Write(ref _view, value); }
+}
 
 /// <summary>
 /// The ledger: an open book with the bar drawn on its left page and what can be bought on its right. It lies in the overlay, laid out on a
@@ -35,11 +51,24 @@ public sealed class LedgerWindow(string art) : IUiExtension
     public string Id => "three-legged-bonedog";
 
     /// <summary>
-    /// The books to show; null before the simulation's first. Set by the simulation, read by the interface.
+    /// Every bar's books, by <see cref="BarPlace.Key"/>.
     /// </summary>
-    public LedgerView? View { get => Volatile.Read(ref _view); set => Volatile.Write(ref _view, value); }
+    readonly ConcurrentDictionary<string, LedgerBook> _books = new(StringComparer.Ordinal);
+    LedgerBook? _shown;
 
-    LedgerView? _view;
+    internal LedgerBook BookOf(string bar) => _books.GetOrAdd(bar, static key => new(key));
+
+    LedgerBook Shown => Volatile.Read(ref _shown) ?? BookOf(BarPlace.Hub.Key);
+
+    /// <summary>
+    /// The bar whose books are shown: the last opened, at first the one outside The Hub.
+    /// </summary>
+    public string Bar => Shown.Bar;
+
+    /// <summary>
+    /// The books shown.
+    /// </summary>
+    public LedgerView? View { get => Shown.View; set => Shown.View = value; }
 
     /// <summary>
     /// Whether the book is open. The interface's thread only.
@@ -52,6 +81,15 @@ public sealed class LedgerWindow(string art) : IUiExtension
     public Action<LedgerAsk, string> Ask { get; set; } = (_, _) => { };
 
     public void Open() => (_page, _pick, IsOpen) = (Upgrades.FirstPage, "", true);
+
+    /// <summary>
+    /// Opens a bar's books.
+    /// </summary>
+    public void Open(string bar)
+    {
+        Volatile.Write(ref _shown, BookOf(bar));
+        Open();
+    }
 
     public void Close() => IsOpen = false;
 
