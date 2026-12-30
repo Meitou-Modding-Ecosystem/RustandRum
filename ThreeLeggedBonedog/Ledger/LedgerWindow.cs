@@ -99,6 +99,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         else if (argument == "house") Ask(LedgerAsk.House, "");
         else if (argument == "rush") Ask(LedgerAsk.Rush, "");
         else if (argument == "hire") Ask(LedgerAsk.Hire, "");
+        else if (argument == "bouncer") Ask(LedgerAsk.HireBouncer, "");
         else if (argument.StartsWith("buy:", StringComparison.Ordinal)) Ask(LedgerAsk.Buy, argument[4..]);
     }
 
@@ -193,6 +194,9 @@ public sealed class LedgerWindow(string art) : IUiExtension
         Button(sheet, "till", "Empty the till", Left, 618, view.Till > 0);
         if (view.Hire is BarAnswer.Done or BarAnswer.TooDear)
             Button(sheet, "hire", $"Hire a barkeep, {Cats(BarState.HirePrice)}", Left + PageWide, 618, view.Hire == BarAnswer.Done, fromRight: true);
+        // One hire at a time on the page: somebody to pour comes first.
+        else if (view.Pouring && view.Bouncer is BarAnswer.Done or BarAnswer.TooDear)
+            Button(sheet, "bouncer", $"Hire a bouncer, {Cats(BarState.BouncerPrice)}", Left + PageWide, 618, view.Bouncer == BarAnswer.Done, fromRight: true);
     }
 
     void ListPage(Sheet sheet, LedgerView view, LedgerRow? picked)
@@ -375,5 +379,6 @@ public enum LedgerAsk
     House,
     Rush,
     Hire,
+    HireBouncer,
     EmptyTill,
 }

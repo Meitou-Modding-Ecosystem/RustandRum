@@ -12,7 +12,7 @@ public sealed record LedgerRow(Upgrade Upgrade, BarAnswer Answer);
 /// What the ledger shows: a copy of the books made by the simulation, so that the interface never reads them while a tick runs.
 /// </summary>
 public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown, int Day, IReadOnlyList<LedgerRow> Rows, IReadOnlyList<LedgerRow> Choices,
-    string Work, double HoursLeft, int RushPrice, bool Tidy, BarAnswer House, bool Pouring, BarAnswer Hire)
+    string Work, double HoursLeft, int RushPrice, bool Tidy, BarAnswer House, bool Pouring, BarAnswer Hire, BarAnswer Bouncer = BarAnswer.NotNow)
 {
     /// <summary>
     /// The books as they stand at game hour <paramref name="now"/>, with <paramref name="cats"/> in the player's purse.
@@ -20,7 +20,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// </summary>
     public static LedgerView Of(BarState bar, long cats, double now, bool wrestles = false) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
         Of(bar, wrestles || bar.Done.Contains(Upgrades.Wrestling) || bar.Work == Upgrades.Wrestling ? Upgrades.Listed : Unwrestled, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats),
-        bar.Pouring, bar.CanHire(cats));
+        bar.Pouring, bar.CanHire(cats), bar.CanHireBouncer(cats));
 
     static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
@@ -146,9 +146,9 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public string HouseNote => Work.Length > 0 ? Note(null) : House == BarAnswer.TooDear ? Short(BarState.HousePrice) : "Ready in two days.";
 
     /// <summary>
-    /// The line over the drawing while nobody pours; "" with a barkeep.
+    /// The line over the drawing while nobody pours or the bouncer is on the way; "" otherwise.
     /// </summary>
-    public string KeeperNote => Pouring ? "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
+    public string KeeperNote => Pouring ? Bouncer == BarAnswer.Busy ? "Big Gristle is on the way" : "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
 
     /// <summary>
     /// A number as the ledger writes it, whatever the machine's language: its letters are only those of the picture.

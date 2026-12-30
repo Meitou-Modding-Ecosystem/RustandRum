@@ -11,7 +11,7 @@ using ThreeLeggedBonedog.Ledger;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// What the player asks of the bar, on its way to the simulation. The last four orders are the F10 menu's, for testing.
+/// What the player asks of the bar, on its way to the simulation. The last five orders are the F10 menu's, for testing.
 /// </summary>
 sealed record BarCommand(BarOrder Order, string Upgrade = "") : SimCommand;
 
@@ -26,11 +26,13 @@ enum BarOrder
     House,
     Rush,
     Hire,
+    HireBouncer,
     EmptyTill,
     Cats,
     OpenDive,
     Renown,
     Finish,
+    BouncerNow,
 }
 
 /// <summary>
@@ -65,9 +67,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public Func<int> Times { get; init; } = () => 1;
 
     /// <summary>
-    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler.
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer.
     /// </summary>
-    const int PlaceFormat = 5;
+    const int PlaceFormat = 6;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(data, population, production, log);
@@ -97,6 +99,14 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// Whether the bar is open, and its barkeep sells.
     /// </summary>
     public bool Pouring => _bar.Open;
+
+    /// <summary>
+    /// Whether the House stands, whether there is a bouncer, whether there was one and is none now, and whether the one there is isn't the first.
+    /// </summary>
+    public bool HouseUp => _bar.Stage == BarStage.House;
+    public bool Guarded => _bar.Guarded;
+    public bool Unguarded => !_bar.Guarded && _bar.Bouncers > 0;
+    public bool Replaced => _bar.Guarded && _bar.Bouncers > 1;
 
     /// <summary>
     /// The sale, agreed with Halen.
@@ -151,6 +161,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
                 answer = _bar.Hire(ref cats, now);
                 if (answer == BarAnswer.Done) world.Post("Word is out. A new barkeep starts tomorrow.");
                 break;
+            case BarOrder.HireBouncer:
+                answer = _bar.HireBouncer(ref cats, now);
+                if (answer == BarAnswer.Done) world.Post("Word is out. Somebody large starts tomorrow.");
+                break;
             case BarOrder.EmptyTill:
                 int taken = _bar.EmptyTill();
                 if (taken > 0) world.Post($"{taken:N0} cats from the till.");
@@ -167,6 +181,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
                 break;
             case BarOrder.OpenDive:
                 answer = OpenDive(now);
+                break;
+            case BarOrder.BouncerNow:
+                long free = BarState.BouncerPrice;
+                answer = _bar.HireBouncer(ref free, now - BarState.HireHours);
                 break;
             case BarOrder.Finish:
                 string running = _bar.Work;
@@ -201,6 +219,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
 
     public void SlowWorld(World world)
     {
+        if (_people is not null && _sign is not null && _site!.Find(world) is { } here) _people.Guard(world, here, enqueue!);
         if (world.Tick % 30 != 0) return;
 
         _bar.Times = Times();
@@ -231,6 +250,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
             BarState.RaiseDive => "The bar is open.",
             BarState.RaiseHouse => "The House is open.",
             BarState.NewKeeper => "The new barkeep starts today.",
+            BarState.NewBouncer => "Big Gristle starts today.",
             _ => $"{Upgrades.Find(work)?.Name ?? work}: done.",
         });
         if (work == BarState.RaiseHouse) _people?.Restock(world);

@@ -71,6 +71,25 @@ It needs none. With [Apprenticeship](https://github.com/Meitou-Modding-Ecosystem
 The Wasteland Remembers, customers may pass on its rumors. The metal buildings come from Building Variety, whose author put them in the public
 domain, and will be credited.
 
+## Big Gristle, the bouncer (0.4.0)
+
+Asked for by malebolgiabalaam, who was killed by a garru next to a barkeep who only pours the drinks. The name grew out of Alcomancer's "Big Beef".
+
+- **Who:** a huge, ugly Greenlander, named after the dried gristle flaps he lives on. You put up with him more than you welcome him.
+- **Hiring:** from the ledger, from the Dive on, for about 3,000 cats. New players need him most.
+- **What he does:** leans by the door, and steps in when someone attacks your squad, the barkeep or the customers near the bar. He never follows you
+  about or goes hunting, and he keeps out of a fight your squad picked with people. Animals are always his business, whoever hit first.
+- **How strong:** a match for a garru, bonedogs or a few hungry bandits, not for a raid.
+- **The price of him:** he eats from the barkeep's shelf, a little dried meat each day, and is rude to you when you talk to him.
+- **If he dies:** the ledger hires another, who also says he is Big Gristle.
+- **Lines:** "Big Gristle. No, there isn't a small one." / "You own this place? Thought you were the cleaner." / "I ate something out the back. Hope
+  it wasn't yours." Halen, after a fight: "I did say. I just pour the drinks." He
+  and Halen have more to say since: about each other, the House, and the last Big Gristle. He speaks up when he steps in and when he takes the meat.
+
+How it works: the game's own "protect allies" goal already has him help the barkeep, Halen and the customers, who are Drifters like him. It doesn't cover
+the player's squad, so the mod looks round for that and gives him the fight. He carries a plank, because a club only hits one bonedog at a time. Badly hurt, he
+stays out of it until he has patched himself up. He has a body file of his own (`items/bodies/gristle.bod2`).
+
 ## Later: bars in other places
 
 The first version has one bar, outside The Hub. For players who settle elsewhere, other places could each get their own wreck, with an owner who has

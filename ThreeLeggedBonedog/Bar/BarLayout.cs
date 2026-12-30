@@ -68,6 +68,11 @@ static class BarLayout
     public static readonly Vector3 Post = new(-24, 0, 150);
 
     /// <summary>
+    /// Beside the door, his back to the front wall: the bouncer's.
+    /// </summary>
+    public static readonly Vector3 Doorside = new(6, 0, 78);
+
+    /// <summary>
     /// Behind the counter.
     /// </summary>
     public static Vector3 Barkeep(bool house) => house ? new(41, FloorAt[0], -10) : new(20, FloorAt[0], -29);

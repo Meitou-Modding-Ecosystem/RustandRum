@@ -168,6 +168,38 @@ public sealed class LedgerTests : IDisposable
     }
 
     [Fact]
+    public void A_bouncer_is_hired_from_the_first_page_once_somebody_pours()
+    {
+        var bar = new BarState();
+        long free = 1_000_000;
+        bar.Buy(ref free);
+        _ledger.View = LedgerView.Of(bar, free, 0);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "button-bouncer");
+        bar.StartDive(ref free, 0);
+        bar.Advance(24);
+        _ledger.View = LedgerView.Of(bar, 2_999, 24);
+        Assert.False(Assert.Single(Arrange(), c => c.Name == "button-bouncer").Enabled);
+        _ledger.View = LedgerView.Of(bar, 3_000, 24);
+        Click("button-bouncer");
+        Assert.Equal([(LedgerAsk.HireBouncer, "")], _asked);
+        CheckPage(1024, 768);
+
+        // One hire at a time on the page.
+        bar.LoseKeeper();
+        _ledger.View = LedgerView.Of(bar, 9_000, 24);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "button-bouncer");
+        bar.Hire(ref free, 24);
+        bar.Advance(48);
+        bar.HireBouncer(ref free, 48);
+        _ledger.View = LedgerView.Of(bar, 9_000, 49);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "button-bouncer");
+        Assert.Equal("Big Gristle is on the way", _ledger.View!.KeeperNote);
+        CheckPage(1024, 768);
+        bar.Advance(72);
+        Assert.Equal("", LedgerView.Of(bar, 9_000, 72).KeeperNote);
+    }
+
+    [Fact]
     public void While_the_work_goes_on_it_offers_to_finish()
     {
         _ledger.View = Books(5_000, start: Upgrades.Lamps);

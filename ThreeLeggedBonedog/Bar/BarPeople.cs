@@ -17,7 +17,7 @@ namespace ThreeLeggedBonedog.Bar;
 /// Guests come in
 /// small parties from The Hub's side, sit for some hours and go again. Losing one costs nothing.
 /// </summary>
-sealed class BarPeople(PopulationData data, PopulationSystem population, ProductionSystem? production, Action<string> log)
+sealed partial class BarPeople(PopulationData data, PopulationSystem population, ProductionSystem? production, Action<string> log)
 {
     /// <summary>
     /// The shared tag of Halen's squad, and the starts of a hired barkeep's and of every guests' squad's: other mods know our
@@ -28,7 +28,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// <summary>
     /// The task row a guest sits on (README "Numbers").
     /// </summary>
-    public const TaskType SeatRow = (TaskType)5600;
+    public const TaskType SeatRow = (TaskType)5800;
 
     /// <summary>
     /// Guests come and go this far out, and only while someone of the player's is within <see cref="Watched"/> to see them.
@@ -202,6 +202,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         StepCrew(world, bar, site, books, post);
         StepRegular(_dealer, world, bar, site, books, post);
         StepRegular(_wrestler, world, bar, site, books, post);
+        StepBouncer(world, bar, site, books, post);
     }
 
     void Once(string line)
@@ -628,7 +629,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
     /// Whether the game may not clear a squad away: it is ours.
     /// </summary>
     public static bool Keeps(World world, in RemovalAsk ask) => ask.Kind is RemovalKind.PlatoonDespawned or RemovalKind.PlatoonOrphaned
-        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal) || tag.StartsWith(CrewTag, StringComparison.Ordinal) || tag.StartsWith(DealerTag, StringComparison.Ordinal) || tag.StartsWith(WrestlerTag, StringComparison.Ordinal));
+        && world.Platoons.Find(ask.Platoon)?.ModTag is { } tag && (tag == HalenTag || tag.StartsWith(KeeperTag, StringComparison.Ordinal) || tag.StartsWith(GuestTag, StringComparison.Ordinal) || tag.StartsWith(CrewTag, StringComparison.Ordinal) || tag.StartsWith(DealerTag, StringComparison.Ordinal) || tag.StartsWith(WrestlerTag, StringComparison.Ordinal) || tag.StartsWith(BouncerTag, StringComparison.Ordinal));
 
     /// <summary>
     /// <see cref="CharacterHot.Alive"/> says only that the slot is taken: the dead lie in theirs.
@@ -721,6 +722,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         _dealer.Write(w);
         w.Write(_keeper.Fills);
         _wrestler.Write(w);
+        WriteBouncer(w);
     }
 
     public void Read(BinaryReader r, int format)
@@ -735,6 +737,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         (_crewDue, _crews, _crew) = (-1, 0, null);
         _dealer.Set(0, false, 0, -1);
         _wrestler.Set(0, false, 0, -1);
+        ReadBouncer(null);
         if (format < 3) return;
 
         (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
@@ -742,6 +745,7 @@ sealed class BarPeople(PopulationData data, PopulationSystem population, Product
         _dealer.Read(r);
         if (format >= 4) _keeper.Fills = r.ReadInt32();
         if (format >= 5) _wrestler.Read(r);
+        if (format >= 6) ReadBouncer(r);
     }
 
     #endregion
