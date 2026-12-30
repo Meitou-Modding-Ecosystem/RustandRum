@@ -165,7 +165,7 @@ sealed class SwampShape : BarShape
     {
         Counter(to, done, 52, 80);
         to.AddRange([
-            BarLayout.PortraitAt(done, 0, -43.6f, 0, 14),
+            BarLayout.PortraitAt(done, 0, -42, 0, 14),
             new("lamp", BarRecords.CeilingLamp, 38, 6, Lift: 41), new("lamp-2", BarRecords.CeilingLamp, -40, 0, Lift: 41), new("lamp-3", BarRecords.CeilingLamp, 0, 12, Lift: 41),
         ]);
 
@@ -204,7 +204,7 @@ sealed class SwampShape : BarShape
     {
         Counter(to, done, 66, 90);
         to.AddRange([
-            BarLayout.PortraitAt(done, 106.5f, 0, 270, 25),
+            BarLayout.PortraitAt(done, 104.7f, 0, 270, 25),
             new("lamp", BarRecords.CeilingLamp, 50, 6, Lift: 47), new("lamp-2", BarRecords.CeilingLamp, -36, 16, Lift: 47), new("lamp-3", BarRecords.CeilingLamp, 10, 8, Lift: 47),
             new("lamp-4", BarRecords.CeilingLamp, -80, 0, Lift: 47),
         ]);
