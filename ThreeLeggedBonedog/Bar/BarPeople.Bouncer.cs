@@ -93,7 +93,7 @@ sealed partial class BarPeople
         else if (_bouncer.Missing < 0) _bouncer.Missing = now;
         if (_bouncer.Missing >= 0 && now - _bouncer.Missing >= Patience) { Lost("is gone for good"); return; }
 
-        Eat(world, now);
+        Eat(world, now, slot);
         if (Ground(world, site, BarLayout.Doorside) is { } door) GoTo(world, slot, door, 10);
         Look(world, slot, site, 0);
 
@@ -114,7 +114,7 @@ sealed partial class BarPeople
     /// <summary>
     /// A piece of dried meat off the barkeep's shelf, twice a day or so. The shelf is restocked daily.
     /// </summary>
-    void Eat(World world, double now)
+    void Eat(World world, double now, int me)
     {
         if (_meal < 0) _meal = now + 4;
         if (now < _meal) return;
@@ -125,6 +125,7 @@ sealed partial class BarPeople
 
         shop.Stock.RemoveOne(meat);
         log("the bouncer helps himself to some dried meat");
+        if (Free(world, me)) world.Bark(world.Characters.IdOf(me), "That one was going off anyway.");
     }
 
     /// <summary>
@@ -158,6 +159,8 @@ sealed partial class BarPeople
         {
             Once($"the bouncer steps in: {table.Cold(foe.Foe)!.Name} is after {table.Cold(foe.Victim)!.Name}");
             enqueue(new AttackOrder([table.IdOf(me)], table.IdOf(foe.Foe)) { Tick = 0, Defensive = true, Cause = "the bouncer" });
+            // Once a fight: he is told again whenever the next of them has a go.
+            if (!_fought) world.Bark(table.IdOf(me), world.Tick / LookEvery % 2 == 0 ? "Oi. Not by the door." : "Right. Who's first?");
             _fought = true;
             return;
         }

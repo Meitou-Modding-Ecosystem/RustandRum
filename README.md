@@ -30,6 +30,10 @@ Block 5800-5899 (not registered yet).
 | 5800 | Dialogue condition | The bar is still for sale |
 | 5801 | Dialogue condition | The bar is open |
 | 5802 | Dialogue condition | PZA's Minigames runs the arm wrestling |
+| 5803 | Dialogue condition | The House stands |
+| 5804 | Dialogue condition | There is a bouncer |
+| 5805 | Dialogue condition | The bouncer died, and nobody took his place |
+| 5806 | Dialogue condition | The bouncer isn't the first one |
 | 5800 | Dialogue effect | Halen sells the bar |
 
 ## Layout

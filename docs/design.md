@@ -83,7 +83,8 @@ Asked for by malebolgiabalaam, who was killed by a garru next to a barkeep who o
 - **The price of him:** he eats from the barkeep's shelf, a little dried meat each day, and is rude to you when you talk to him.
 - **If he dies:** the ledger hires another, who also says he is Big Gristle.
 - **Lines:** "Big Gristle. No, there isn't a small one." / "You own this place? Thought you were the cleaner." / "I ate something out the back. Hope
-  it wasn't yours." Halen, after a fight: "I did say. I just pour the drinks."
+  it wasn't yours." Halen, after a fight: "I did say. I just pour the drinks." He
+  and Halen have more to say since: about each other, the House, and the last Big Gristle. He speaks up when he steps in and when he takes the meat.
 
 How it works: the game's own "protect allies" goal already has him help the barkeep, Halen and the customers, who are Drifters like him. It doesn't cover
 the player's squad, so the mod looks round for that and gives him the fight. He carries a plank, because a club only hits one bonedog at a time. Badly hurt, he

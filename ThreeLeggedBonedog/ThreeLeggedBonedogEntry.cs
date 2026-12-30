@@ -50,6 +50,10 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         context.AddDialogueCondition(BarRecords.ForSale, check => check.Matches(check.World.SystemOf<BarSystem>()?.ForSale == true));
         context.AddDialogueCondition(BarRecords.Pouring, check => check.Matches(check.World.SystemOf<BarSystem>()?.Pouring == true));
         context.AddDialogueCondition(BarRecords.Wrestles, check => check.Matches(check.World.SystemOf<BarSystem>()?.Wrestles == true));
+        context.AddDialogueCondition(BarRecords.HouseUp, check => check.Matches(check.World.SystemOf<BarSystem>()?.HouseUp == true));
+        context.AddDialogueCondition(BarRecords.Guarded, check => check.Matches(check.World.SystemOf<BarSystem>()?.Guarded == true));
+        context.AddDialogueCondition(BarRecords.Unguarded, check => check.Matches(check.World.SystemOf<BarSystem>()?.Unguarded == true));
+        context.AddDialogueCondition(BarRecords.Replaced, check => check.Matches(check.World.SystemOf<BarSystem>()?.Replaced == true));
         context.AddDialogueEffect(BarRecords.Sold, act => act.World.SystemOf<BarSystem>()?.Sell(act.World));
         context.AddPlacementRule(new PlacementRule { Refuse = Refuse });
         AddTestRows(context, ledger, Order);

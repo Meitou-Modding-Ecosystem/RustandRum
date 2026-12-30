@@ -101,6 +101,14 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public bool Pouring => _bar.Open;
 
     /// <summary>
+    /// Whether the House stands, whether there is a bouncer, whether there was one and is none now, and whether the one there is isn't the first.
+    /// </summary>
+    public bool HouseUp => _bar.Stage == BarStage.House;
+    public bool Guarded => _bar.Guarded;
+    public bool Unguarded => !_bar.Guarded && _bar.Bouncers > 0;
+    public bool Replaced => _bar.Guarded && _bar.Bouncers > 1;
+
+    /// <summary>
     /// The sale, agreed with Halen.
     /// </summary>
     public void Sell(World world) => Take(world, new BarCommand(BarOrder.Wreck) { Tick = world.Tick });

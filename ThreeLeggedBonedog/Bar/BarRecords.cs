@@ -38,9 +38,9 @@ static class BarRecords
     public const string Drifters = "51707-rebirth.mod";
 
     /// <summary>
-    /// The dialogue codes (README "Numbers"): whether the bar is for sale, whether it is open, and selling it.
+    /// The dialogue codes (README "Numbers"): what the talk asks about the bar, and selling it.
     /// </summary>
-    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, Sold = 5800;
+    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, HouseUp = 5803, Guarded = 5804, Unguarded = 5805, Replaced = 5806, Sold = 5800;
 
     const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod", WrestlerTalk = "191-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
@@ -433,16 +433,16 @@ static class BarRecords
         string offer = Line(false, "Built it myself, back when the Hub had folk enough for two bars. Knees are gone, roof's gone, and I'm not far behind. " +
             "Give me twenty-five hundred and it's yours. I'll even pour, if you'll have me.", [(ForSale, 1, 0)], 0, 100, yes, poor, no);
         string after = Line(false, "She's yours now. I only pour.", [(ForSale, 0, 0)], 0, 100, wares, nothing);
-        string dog = Line(false, "The dog? Had all four when I opened. Don't ask what was on the menu that week.", [(ForSale, 0, 0)], 0, 50, wares, nothing);
+        string dog = Line(false, "The dog? Had all four when I opened. Don't ask what was on the menu that week.", [(ForSale, 0, 0)], 0, 100, wares, nothing);
         Ref(talk, "lines", (offer, 100, 0, 0), (dog, 100, 0, 0), (after, 100, 0, 0));
 
-        // The first line that passes its chance is said.
+        // The game says one of the lines that pass, all as likely; one with more conditions than the rest goes before them.
         var hired = data.Add(KeeperTalk, FcsRecordType.Dialogue, "Barkeep talk");
         hired.Bools["monologue"] = true;
         Always(hired);
         Ref(hired, "lines",
-            (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], 0, 35, wares, nothing), 100, 0, 0),
-            (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], 0, 50, wares, nothing), 100, 0, 0),
+            (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], 0, 100, wares, nothing), 100, 0, 0),
             (Line(false, "I pour, they drink, nobody asks. Suits me.", [], 0, 100, wares, nothing), 100, 0, 0));
 
         // Without PZA's Minigames there is nobody to run the match.
@@ -452,8 +452,8 @@ static class BarRecords
         string arm = Line(true, "Lock arms.", [], LockArms);
         string keep = Line(true, "I need this arm.", [], 0, 100, Line(false, "Then drink with it.", [], 0));
         Ref(strong, "lines",
-            (Line(false, "My people settle things with steel. This is cheaper, and you can come back tomorrow.", [(Wrestles, 1, 0)], 0, 35, arm, keep), 100, 0, 0),
-            (Line(false, "The last one said it was the table's fault. We changed the table. Sit.", [(Wrestles, 1, 0)], 0, 50, arm, keep), 100, 0, 0),
+            (Line(false, "My people settle things with steel. This is cheaper, and you can come back tomorrow.", [(Wrestles, 1, 0)], 0, 100, arm, keep), 100, 0, 0),
+            (Line(false, "The last one said it was the table's fault. We changed the table. Sit.", [(Wrestles, 1, 0)], 0, 100, arm, keep), 100, 0, 0),
             (Line(false, "Elbow down, hand up, cats on the table.", [(Wrestles, 1, 0)], 0, 100, arm, keep), 100, 0, 0),
             (Line(false, "No matches today. Today I drink.", [(Wrestles, 0, 0)], 0), 100, 0, 0));
 
@@ -462,9 +462,24 @@ static class BarRecords
         rude.Bools["monologue"] = true;
         Always(rude);
         Ref(rude, "lines",
-            (Line(false, "Big Gristle. No, there isn't a small one.", [], 0, 35), 100, 0, 0),
-            (Line(false, "I ate something out the back. Hope it wasn't yours.", [], 0, 50), 100, 0, 0),
-            (Line(false, "You own this place? Thought you were the cleaner.", [], 0, 100), 100, 0, 0));
+            (Line(false, "Big Gristle. No, there isn't a small one.", [], 0), 100, 0, 0),
+            (Line(false, "I ate something out the back. Hope it wasn't yours.", [], 0), 100, 0, 0),
+            (Line(false, "You own this place? Thought you were the cleaner.", [], 0), 100, 0, 0),
+            (Line(false, "No fighting inside. Outside, ask me first.", [], 0), 100, 0, 0),
+            (Line(false, "Halen says I'm good for business. Halen says it from over there.", [], 0), 100, 0, 0),
+            (Line(false, "A garru looked at me funny once. Once.", [], 0), 100, 0, 0),
+            (Line(false, "You're standing in my shade.", [], 0), 100, 0, 0),
+            // More conditions than the rest: always said when its chance comes up.
+            (Line(false, "Never met the last one. Heard he was handsome.", [(Replaced, 1, 0)], 0, 15), 100, 0, 0));
+
+        // Halen's, one condition each like his older two, so that all are as likely.
+        Ref(talk, "lines",
+            (Line(false, "Quiet today. I like it quiet. You won't, it's your money.", [(ForSale, 0, 0)], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "I had a stool once that lasted nine years. Buried it out back.", [(ForSale, 0, 0)], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "Somebody asked for water yesterday. We had a good laugh.", [(ForSale, 0, 0)], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "Stairs. In my day you fell off the roof the honest way.", [(HouseUp, 1, 0)], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "He's eaten the dried meat again. I've stopped counting. He hasn't.", [(Guarded, 1, 0)], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "Shame about the big lad. There's meat on the shelf again, though.", [(Unguarded, 1, 0)], 0, 100, wares, nothing), 100, 0, 0));
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);
