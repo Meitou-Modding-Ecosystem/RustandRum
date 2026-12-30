@@ -58,10 +58,16 @@ public enum BarAnswer
 }
 
 /// <summary>
+/// What a bar costs to buy, to open and to make larger.
+/// </summary>
+public sealed record BarPrices(int Wreck, int Dive, int House);
+
+/// <summary>
 /// The bar's books: its stage, upgrades, renown, till and the work going on. No engine types, so that every rule can be tested by itself.
 /// </summary>
 public sealed class BarState
 {
+    // The Hub's.
     public const int WreckPrice = 2_500, DivePrice = 10_000, HousePrice = 75_000;
     public const double DiveHours = 24, HouseHours = 48;
 
@@ -107,6 +113,11 @@ public sealed class BarState
     const int Format = 4;
 
     readonly HashSet<string> _done = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// This bar's prices. Not saved: they are its place's.
+    /// </summary>
+    public BarPrices Prices { get; set; } = new(WreckPrice, DivePrice, HousePrice);
 
     public BarStage Stage { get; private set; }
 
@@ -252,7 +263,7 @@ public sealed class BarState
     public BarAnswer Buy(ref long cats)
     {
         if (Stage != BarStage.ForSale) return BarAnswer.NotNow;
-        if (!Pay(ref cats, WreckPrice)) return BarAnswer.TooDear;
+        if (!Pay(ref cats, Prices.Wreck)) return BarAnswer.TooDear;
 
         Stage = BarStage.Wreck;
         return BarAnswer.Done;
@@ -265,7 +276,7 @@ public sealed class BarState
     {
         if (Stage != BarStage.Wreck) return BarAnswer.NotNow;
         if (Working) return BarAnswer.Busy;
-        if (!Pay(ref cats, DivePrice)) return BarAnswer.TooDear;
+        if (!Pay(ref cats, Prices.Dive)) return BarAnswer.TooDear;
 
         Begin(RaiseDive, now, DiveHours);
         return BarAnswer.Done;
@@ -278,7 +289,7 @@ public sealed class BarState
     {
         if (CanStartHouse(cats) is var answer && answer != BarAnswer.Done) return answer;
 
-        Pay(ref cats, HousePrice);
+        Pay(ref cats, Prices.House);
         Begin(RaiseHouse, now, HouseHours);
         return BarAnswer.Done;
     }
@@ -291,7 +302,7 @@ public sealed class BarState
         if (Stage != BarStage.Dive) return BarAnswer.NotNow;
         if (Working) return BarAnswer.Busy;
         if (Renown < HouseRenown) return BarAnswer.NeedsRenown;
-        return cats < HousePrice ? BarAnswer.TooDear : BarAnswer.Done;
+        return cats < Prices.House ? BarAnswer.TooDear : BarAnswer.Done;
     }
 
     /// <summary>
@@ -388,8 +399,8 @@ public sealed class BarState
     public int RushPrice => Work switch
     {
         "" => 0,
-        RaiseDive => DivePrice,
-        RaiseHouse => HousePrice,
+        RaiseDive => Prices.Dive,
+        RaiseHouse => Prices.House,
         _ => Upgrades.Find(Work)?.Price ?? 0,
     };
 

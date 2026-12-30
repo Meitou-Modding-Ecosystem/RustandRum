@@ -76,7 +76,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
-    BarState _bar = new();
+    BarState _bar = new() { Prices = (place ?? BarPlace.Hub).Prices };
     volatile BarSign? _sign;
     readonly LedgerReader _reader = new((place ?? BarPlace.Hub).Shape, () => ledger.Open((place ?? BarPlace.Hub).Key), log);
 
@@ -231,7 +231,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// </summary>
     BarAnswer OpenDive(double now)
     {
-        long free = BarState.WreckPrice + BarState.DivePrice;
+        long free = _bar.Prices.Wreck + _bar.Prices.Dive;
         if (_bar.Buy(ref free) is var bought && bought != BarAnswer.Done) return bought;
 
         _bar.StartDive(ref free, now - BarState.DiveHours);
@@ -305,6 +305,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public void Read(Stream stream)
     {
         _bar = BarState.Read(stream);
+        _bar.Prices = _place.Prices;
         _book.View = null;
         _sign = null;
         _reader.Forget();

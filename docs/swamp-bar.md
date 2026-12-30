@@ -1,6 +1,6 @@
 # The second bar: the swamp, outside Rot
 
-A plan. None of it is built, and names, prices and numbers are proposals.
+A plan. What is built is under "The order of work"; the rest, and its numbers, are proposals.
 
 **In one line:** a bar on stilts in gang country, where you earn your name by who you keep happy.
 
@@ -25,7 +25,7 @@ Furniture is the game's own, as now. The models are copied in, so nobody needs B
 
 ## The owner
 
-**Sedge**, a Scorchlander in her fifties who used to run hashish for a living and got out with most of her fingers. She can fight. She sells because every
+**Sedge**, a Scorchlander in her fifties who used to run hashish for a living and got out with most of her fingers. She can fight (the game's level 50, with a smuggler's Horse Chopper). She sells because every
 gang in the swamp wants a slice of the place, and she'd sooner pour drinks than do the sums. She stays on as barkeep. The bar is **The Drowned Rat**. The
 Stone Rats take that personally.
 
@@ -40,6 +40,10 @@ Standing with each gang is a page in the ledger, and it belongs to the bar alone
 | Grayflayers | Raids, heists and quiet jobs for good money, only against the "bad", they say. Smugglers too | Want a floorboard nobody looks under. They ask newcomers for protection money too |
 | Stone Rats | Beat protection money out of honest businesses. Not very bright, and they back off from anything of the Hounds' | Trouble |
 | Twinblades | Scorchlanders who kidnap for ransom, and sell the organs of those nobody pays for. The smallest gang, from Mud Town | Trouble |
+
+**What standing brings:** favours, and guests of that gang at the tables. No better prices and no help in a fight.
+
+**Nobody pleases everyone.** Some favours raise one gang and lower another, and the ledger says so before you agree. Which pairs clash is still to be worked out.
 
 All five have lines in the base game, so all five can talk here. The first three can be pleased. The last two only turn up.
 
@@ -85,12 +89,11 @@ people say of each other in the game. Check again before writing anyone's words.
 
 - The Hounds grow the hemp and own Rot, their leader is Big Grim, and new bases in the swamp do get asked for a cut.
 - Red Sabres and Swamp Ninjas are bandits and each other's enemies. They fight, they don't deal. They can be trouble, never a customer or a favour.
+- Scorchlanders put freedom first, are honest to a fault and laugh at manners. Hashish is made in the swamp and gets its runners jailed in the Empire.
 - When Big Grim falls, Shark goes to the Blackshifters, and after Big Darkbrow to the Grayflayers. Rot can be lost to spiders.
 
 ## To decide
 
-- Does standing with a gang only open favours, or also bring guests, prices and help in a fight?
-- Can you please everyone, or does each favour cost you with somebody?
 - Which bouncer.
 
 ## What it costs
@@ -109,7 +112,7 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
    unchanged.
 2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
    laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
-3. Sedge, the ledger's look and the gangs' page.
+3. Done: Sedge (her own person, her words, the swamp's prices). Next: the gangs' page.
 4. The first two favours, played through before the other three.
 5. Trouble, then the watch post.
 

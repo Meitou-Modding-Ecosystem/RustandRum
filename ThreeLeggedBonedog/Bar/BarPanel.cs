@@ -52,9 +52,9 @@ sealed class BarPanel(Func<IEnumerable<BarSystem>> bars, Action<BarOrder, string
     /// </summary>
     internal static IEnumerable<(string Caption, string Tip, BarOrder? Order)> Lines(LedgerView view, bool noteUp) => view.Stage switch
     {
-        BarStage.ForSale when noteUp => [($"Buy the bar ({BarState.WreckPrice:N0} cats)", "The note on the door still names the price.", BarOrder.Wreck)],
+        BarStage.ForSale when noteUp => [($"Buy the bar ({view.Prices.Wreck:N0} cats)", "The note on the door still names the price.", BarOrder.Wreck)],
         BarStage.ForSale => [],
-        BarStage.Wreck when view.Work.Length == 0 => [($"Repair the bar ({BarState.DivePrice:N0} cats)", "The bar is up and open a day later. Nobody has to help.", BarOrder.Dive)],
+        BarStage.Wreck when view.Work.Length == 0 => [($"Repair the bar ({view.Prices.Dive:N0} cats)", "The bar is up and open a day later. Nobody has to help.", BarOrder.Dive)],
         BarStage.Wreck =>
         [
             ($"Opens in {view.Wait}", "The repairs go on by themselves, day and night.", null),

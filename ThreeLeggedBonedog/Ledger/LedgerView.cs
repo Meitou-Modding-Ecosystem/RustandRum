@@ -20,7 +20,9 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// </summary>
     public static LedgerView Of(BarState bar, long cats, double now, bool wrestles = false) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
         Of(bar, wrestles || bar.Done.Contains(Upgrades.Wrestling) || bar.Work == Upgrades.Wrestling ? Upgrades.Listed : Unwrestled, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats),
-        bar.Pouring, bar.CanHire(cats), bar.CanHireBouncer(cats));
+        bar.Pouring, bar.CanHire(cats), bar.CanHireBouncer(cats)) { Prices = bar.Prices };
+
+    public required BarPrices Prices { get; init; }
 
     static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
@@ -143,7 +145,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <summary>
     /// <see cref="Note"/> for the House itself.
     /// </summary>
-    public string HouseNote => Work.Length > 0 ? Note(null) : House == BarAnswer.TooDear ? Short(BarState.HousePrice) : "Ready in two days.";
+    public string HouseNote => Work.Length > 0 ? Note(null) : House == BarAnswer.TooDear ? Short(Prices.House) : "Ready in two days.";
 
     /// <summary>
     /// The line over the drawing while nobody pours or the bouncer is on the way; "" otherwise.

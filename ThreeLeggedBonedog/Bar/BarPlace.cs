@@ -24,12 +24,12 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     };
 
     /// <summary>
-    /// The second, in the swamp outside Rot (docs/swamp-bar.md). Being built: its owner is a stand-in.
+    /// The second, in the swamp outside Rot (docs/swamp-bar.md). Being built.
     /// </summary>
     public static readonly BarPlace Rot = new("rot", "bar-rot", "threeleggedbonedog.rot.", "66517-Dialogue.mod", "Rot", "The Drowned Rat", "the Drowned Rat")
     {
-        Owner = "Sedge", OwnerRecord = BarRecords.Keeper, OwnerSquad = BarRecords.KeeperSquad, OwnerTag = "sedge", Shape = new SwampShape(),
-        Seen = "with a woman smoking outside it", Nearest = 1500, Furthest = 5000,
+        Owner = "Sedge", OwnerRecord = BarRecords.Sedge, OwnerSquad = BarRecords.SedgeSquad, OwnerTag = "sedge", Prices = new(4_000, 15_000, 90_000), Shape = new SwampShape(),
+        Seen = "with a woman in a long coat outside it", AfterFight = "Leave them there. Something will be along for them.", Nearest = 1500, Furthest = 5000,
     };
 
     /// <summary>
@@ -39,6 +39,12 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public static readonly IReadOnlyList<BarPlace> All = Environment.GetEnvironmentVariable("THREELEGGEDBONEDOG_ROT") == "1" ? [Hub, Rot] : [Hub];
 
     public required BarShape Shape { get; init; }
+
+    /// <summary>
+    /// What it costs. The owner's words name the first.
+    /// </summary>
+    public BarPrices Prices { get; init; } = new(BarState.WreckPrice, BarState.DivePrice, BarState.HousePrice);
+
     public required string Owner { get; init; }
     public required string OwnerRecord { get; init; }
     public required string OwnerSquad { get; init; }

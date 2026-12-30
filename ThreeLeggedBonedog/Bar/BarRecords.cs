@@ -20,7 +20,8 @@ static class BarRecords
 
     // The swamp bar's, 300 to 399.
     public const string SwampBar = "300-ThreeLeggedBonedog.mod", SwampInn = "301-ThreeLeggedBonedog.mod";
-    const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod", RatSheet = "305-ThreeLeggedBonedog.mod";
+    const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod", RatSheet = "305-ThreeLeggedBonedog.mod", SedgeTalk = "308-ThreeLeggedBonedog.mod";
+    public const string Sedge = "306-ThreeLeggedBonedog.mod", SedgeSquad = "307-ThreeLeggedBonedog.mod";
     public const string RatSketch = "350-ThreeLeggedBonedog.mod", RatPlain = "351-ThreeLeggedBonedog.mod", RatFramed = "352-ThreeLeggedBonedog.mod", RatBoard = "353-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
@@ -59,11 +60,30 @@ static class BarRecords
         (metal.Filenames["texture map"], metal.Filenames["normal map"]) = (Texture + "DIF_HI.dds", Texture + "NML_HI.dds");
 
         Buildings(data);
-        if (BarPlace.All.Contains(BarPlace.Rot)) Swamp(data);
         Furniture(data);
         Pictures(data);
         People(data);
         Dialogue(data);
+        if (BarPlace.All.Contains(BarPlace.Rot)) Rot(data);
+    }
+
+    /// <summary>
+    /// The bar outside Rot: its buildings, its owner and her words.
+    /// </summary>
+    internal static void Rot(ModDataContext data)
+    {
+        Swamp(data);
+
+        // Older than she looks, as her silver hair is any Scorchlander's. A smuggler's coat and blade, and the game's level 50: Red Sabres pass close by.
+        var sedge = Barkeep(data, Sedge, "Sedge", SedgeTalk, 100, ("18019-gamedata.base", 100, 0, 0));
+        sedge.Bools["unique"] = true;
+        foreach (string own in (string[])["stats", "weapons", "clothing"]) sedge.References.Remove(own);
+        Ref(sedge, "stats", ("468-gamedata.base", 0, 100, 0));
+        Ref(sedge, "weapons", ("475-gamedata.base", 1, 100, 0));
+        Ref(sedge, "clothing", ("2165-gamedata.base", 1, 100, 0), ("1168-gamedata.base", 1, 100, 0), ("550-gamedata.base", 1, 100, 0), ("2306-clothes_v1.mod", 1, 100, 0), ("2185-gamedata.base", 1, 100, 0));
+        Ref(sedge, "inventory", ("209-gamedata.base", 1, 100, 0));
+        Pours(Squad(data, SedgeSquad, "Sedge", Sedge, 0));
+        SedgeSays(data);
     }
 
     #region Buildings
@@ -305,33 +325,17 @@ static class BarRecords
         foreach (string goals in (string[])["Leader AI Goals", "Squad AI Goals"])
             Ref(stand, goals, ("2825-gamedata.base", 0, 24, 0), ("62008-rebirth.mod", 0, 24, 0));
 
-        FcsRecord Barkeep(string id, string name, string talk, int women, params (string, int, int, int)[] races)
-        {
-            var r = data.Add(id, FcsRecordType.Character, name);
-            (r.Ints["NPC class"], r.Ints["armour grade"], r.Ints["money max"], r.Ints["stats randomise"], r.Ints["female chance"]) = (9, 1, 200, 5, women);
-            r.Floats["faction importance"] = 0.05f;
-            // Alone outside the Hub's walls he has to see a few hungry bandits off: the game's level 30 and the waystation barman's kind of gear, with a club.
-            Ref(r, "stats", ("467-gamedata.base", 0, 100, 0));
-            Ref(r, "weapons", ("52295-rebirth.mod", 1, 100, 0));
-            Ref(r, "weapon level", ("1057-gamedata.base", 0, 100, 0));
-            Ref(r, "faction", (Drifters, 0, 0, 0));
-            Ref(r, "race", races);
-            Ref(r, "clothing", ("2283-gamedata.base", 1, 100, 0), ("2305-clothes_v1.mod", 1, 100, 0), ("2306-clothes_v1.mod", 1, 100, 0));
-            Ref(r, "dialogue", (talk, 0, 0, 0));
-            return r;
-        }
-
         // Behind the counter: rum, grog and dried meat, restocked daily. A third of what the game's own bars keep; the House doubles it and adds to it.
         var bottles = data.Add(Bottles, FcsRecordType.VendorList, "The Three-Legged Bonedog's bottles");
         bottles.Ints["items count"] = Stock;
         Ref(bottles, "items", ("1015-gamedata.base", 25, 0, 0), ("42311-changes_otto.mod", 35, 0, 0), ("42334-changes_otto.mod", 40, 0, 0));
 
-        var halen = Barkeep(Halen, "Halen", Talk, 0, ("17-gamedata.quack", 100, 0, 0));
+        var halen = Barkeep(data, Halen, "Halen", Talk, 0, ("17-gamedata.quack", 100, 0, 0));
         // Not "named": that has the game pick a name of its own.
         halen.Bools["unique"] = true;
         Pours(Squad(data, HalenSquad, "Halen", Halen, 0));
         // Whoever is hired after him: a Greenlander or a Scorchlander, named by the mod.
-        Barkeep(Keeper, "Barkeep", KeeperTalk, 50, ("17-gamedata.quack", 60, 0, 0), ("18019-gamedata.base", 40, 0, 0));
+        Barkeep(data, Keeper, "Barkeep", KeeperTalk, 50, ("17-gamedata.quack", 60, 0, 0), ("18019-gamedata.base", 40, 0, 0));
         Pours(Squad(data, KeeperSquad, "The Three-Legged Bonedog barkeep", Keeper, 0));
 
         // The game's own drifter, voice and all.
@@ -363,7 +367,7 @@ static class BarRecords
         Squad(data, GuestSquad, "The Three-Legged Bonedog guests", Guest, 2);
 
         // The bouncer, a man as he is spoken of. Not "unique": the game never makes one of those again once dead, and the next is Big Gristle too.
-        var bouncer = Barkeep(Bouncer, "Big Gristle", BouncerTalk, 0, ("17-gamedata.quack", 100, 0, 0));
+        var bouncer = Barkeep(data, Bouncer, "Big Gristle", BouncerTalk, 0, ("17-gamedata.quack", 100, 0, 0));
         // The game's level 50, and stronger and harder to put down than that: a match for a garru or a few hungry bandits, not for a raid.
         var burly = data.Add(BouncerStats, FcsRecordType.Stats, "The Three-Legged Bonedog's bouncer");
         foreach (var (stat, level) in data.Data.Find("468-gamedata.base")?.ToFcsRecord().Floats ?? []) burly.Floats[stat] = level;
@@ -377,6 +381,22 @@ static class BarRecords
         Ref(bouncer, "weapons", ("902-gamedata.base", 1, 100, 0));
         Ref(bouncer, "inventory", ("209-gamedata.base", 1, 100, 0));
         Squad(data, BouncerSquad, "The Three-Legged Bonedog bouncer", Bouncer, 0);
+    }
+
+    static FcsRecord Barkeep(ModDataContext data, string id, string name, string talk, int women, params (string, int, int, int)[] races)
+    {
+        var r = data.Add(id, FcsRecordType.Character, name);
+        (r.Ints["NPC class"], r.Ints["armour grade"], r.Ints["money max"], r.Ints["stats randomise"], r.Ints["female chance"]) = (9, 1, 200, 5, women);
+        r.Floats["faction importance"] = 0.05f;
+        // Alone outside the Hub's walls he has to see a few hungry bandits off: the game's level 30 and the waystation barman's kind of gear, with a club.
+        Ref(r, "stats", ("467-gamedata.base", 0, 100, 0));
+        Ref(r, "weapons", ("52295-rebirth.mod", 1, 100, 0));
+        Ref(r, "weapon level", ("1057-gamedata.base", 0, 100, 0));
+        Ref(r, "faction", (Drifters, 0, 0, 0));
+        Ref(r, "race", races);
+        Ref(r, "clothing", ("2283-gamedata.base", 1, 100, 0), ("2305-clothes_v1.mod", 1, 100, 0), ("2306-clothes_v1.mod", 1, 100, 0));
+        Ref(r, "dialogue", (talk, 0, 0, 0));
+        return r;
     }
 
     const int Stock = 24;
@@ -427,13 +447,15 @@ static class BarRecords
     /// </summary>
     const int LockArms = 1002;
 
-    static void Dialogue(ModDataContext data)
+    /// <summary>
+    /// Writes lines, numbering them from <paramref name="next"/> on. The numbers are in players' saves: new lines go after the rest.
+    /// </summary>
+    sealed class Script(ModDataContext data, int next)
     {
-        int next = 201;
         string Id() => $"{next++}-ThreeLeggedBonedog.mod";
 
         // Conditions: code, value, compare by.
-        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, int does, float chance = 100, params string[] then)
+        public string Line(bool player, string text, (int Code, int Value, int By)[] conditions, int does, float chance = 100, params string[] then)
         {
             var r = data.Add(Id(), FcsRecordType.DialogueLine, "DIALOGUE_LINE");
             Always(r);
@@ -455,6 +477,16 @@ static class BarRecords
             Ref(r, "lines", [.. then.Select(t => (t, 100, 0, 0))]);
             return r.StringId;
         }
+    }
+
+    /// <summary>
+    /// The Hub's barkeeps, the arm wrestler and the bouncer: numbers 200 to 299.
+    /// </summary>
+    static void Dialogue(ModDataContext data)
+    {
+        var script = new Script(data, 201);
+        string Line(bool player, string text, (int Code, int Value, int By)[] conditions, int does, float chance = 100, params string[] then) =>
+            script.Line(player, text, conditions, does, chance, then);
 
         var talk = data.Add(Talk, FcsRecordType.Dialogue, "Halen talk");
         talk.Bools["monologue"] = true;
@@ -519,6 +551,38 @@ static class BarRecords
             (Line(false, "Stairs. In my day you fell off the roof the honest way.", [(HouseUp, 1, 0)], 0, 100, wares, nothing), 100, 0, 0),
             (Line(false, "He's eaten the dried meat again. I've stopped counting. He hasn't.", [(Guarded, 1, 0)], 0, 100, wares, nothing), 100, 0, 0),
             (Line(false, "Shame about the big lad. There's meat on the shelf again, though.", [(Unguarded, 1, 0)], 0, 100, wares, nothing), 100, 0, 0));
+    }
+
+    /// <summary>
+    /// Sedge's words: numbers 400 on. A Scorchlander speaks her mind.
+    /// </summary>
+    static void SedgeSays(ModDataContext data)
+    {
+        var script = new Script(data, 400);
+        var talk = data.Add(SedgeTalk, FcsRecordType.Dialogue, "Sedge talk");
+        talk.Bools["monologue"] = true;
+        Always(talk);
+
+        string wares = script.Line(true, "What have you got?", [(Pouring, 1, 0)], Trade), nothing = script.Line(true, "Nothing for me.", [(Pouring, 1, 0)], 0);
+        int price = BarPlace.Rot.Prices.Wreck;
+        string yes = script.Line(true, "Four thousand. Done.", [(Money, price, AtLeast)], 0, 100,
+            script.Line(false, "Then it's yours, and so are they. Don't lean on the rail.", [], Sold));
+        string poor = script.Line(true, "I haven't got that kind of money.", [(Money, price, Less)], 0, 100, script.Line(false, "Nor have I. That's rather why I'm selling.", [], 0));
+        string no = script.Line(true, "Not today.", [], 0, 100, script.Line(false, "Suit yourself. It'll only sink a little.", [], 0));
+        string gangs = script.Line(true, "Which gangs?", [], 0, 100,
+            script.Line(false, "Hounds, Blackshifters, Grayflayers, Stone Rats, Twinblades. Rot is the Hounds', so mind your manners up that way. The rest you'll meet.", [], 0, 100, yes, poor, no));
+        Ref(talk, "lines", (script.Line(false, "Five gangs in this swamp, and every one wants a slice of my bar. I can pour or I can do the sums, not both. " +
+            "Four thousand and the sums are yours. I'll stay on and pour.", [(ForSale, 1, 0)], 0, 100, yes, poor, gangs, no), 100, 0, 0));
+
+        // One condition each, so that all are as likely.
+        void Says(string line, int when = ForSale, int value = 0) => Ref(talk, "lines", (script.Line(false, line, [(when, value, 0)], 0, 100, wares, nothing), 100, 0, 0));
+        Says("Your bar, your problem. What'll it be?");
+        Says("I ran hashish into the Empire for years. Got out with most of my fingers and none of the money.");
+        Says("I can't tell a lie to save my life. Dreadful thing, in a smuggler.");
+        Says("The Stone Rats think the name's about them. It wasn't. It is now.");
+        Says("A raptor came up the steps last night. Better manners than most.");
+        Says("Red coats on the path? Shut the door. They never pay.");
+        Says("A whole floor on top, and it still hasn't sunk. That's a hundred cats I owe somebody.", HouseUp, 1);
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);

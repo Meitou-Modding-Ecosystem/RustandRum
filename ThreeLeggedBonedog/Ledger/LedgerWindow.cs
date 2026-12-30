@@ -313,8 +313,8 @@ public sealed class LedgerWindow(string art) : IUiExtension
         }
 
         if (view.Raising) Text(sheet, "at work", Face.Hand, 28, Right, 536, Red);
-        else Text(sheet, Cats(BarState.HousePrice), Face.Roman, 28, Right, 536, Ink);
-        Foot(sheet, view, view.HouseNote, view.House, "house", BarState.HousePrice);
+        else Text(sheet, Cats(view.Prices.House), Face.Roman, 28, Right, 536, Ink);
+        Foot(sheet, view, view.HouseNote, view.House, "house", view.Prices.House);
     }
 
     /// <summary>
