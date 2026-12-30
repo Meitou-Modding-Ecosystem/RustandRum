@@ -79,7 +79,8 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
 
 1. Done: the mod can run two bars (`Bar/BarPlace.cs`). Nothing to see yet, as only the one outside The Hub is listed. Saves from 0.4.0 load
    unchanged.
-2. The Swamp Bar and Inn at Rot, with their furniture laid out by hand.
+2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture, laid out by hand, is
+   next. Until it is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
 3. Sedge, the ledger's look and the gangs' page.
 4. The first two favours, played through before the other three.
 5. Trouble, then the watch post.

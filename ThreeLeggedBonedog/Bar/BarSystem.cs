@@ -78,7 +78,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
     BarState _bar = new();
     volatile BarSign? _sign;
-    readonly LedgerReader _reader = new(() => ledger.Open((place ?? BarPlace.Hub).Key), log);
+    readonly LedgerReader _reader = new((place ?? BarPlace.Hub).Shape, () => ledger.Open((place ?? BarPlace.Hub).Key), log);
 
     public string Name => _place == BarPlace.Hub ? "three-legged-bonedog" : "three-legged-bonedog-" + _place.Key;
 

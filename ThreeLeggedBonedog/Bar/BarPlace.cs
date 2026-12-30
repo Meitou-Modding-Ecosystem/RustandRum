@@ -19,14 +19,26 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public static readonly BarPlace Hub = new("hub", "bar", "threeleggedbonedog.", "18919-Newwworld.mod", "The Hub", "The Three-Legged Bonedog", "the bar")
     {
         Owner = "Halen", OwnerRecord = BarRecords.Halen, OwnerSquad = BarRecords.HalenSquad, OwnerTag = "halen",
+        Shape = new HubShape(),
         Seen = "with an old man outside it", AfterFight = "I did say. I just pour the drinks.",
     };
 
     /// <summary>
-    /// The bars the game has, the first being the one outside The Hub.
+    /// The second, in the swamp outside Rot (docs/swamp-bar.md). Being built: its owner is a stand-in.
     /// </summary>
-    public static readonly IReadOnlyList<BarPlace> All = [Hub];
+    public static readonly BarPlace Rot = new("rot", "bar-rot", "threeleggedbonedog.rot.", "66517-Dialogue.mod", "Rot", "The Drowned Rat", "the Drowned Rat")
+    {
+        Owner = "Sedge", OwnerRecord = BarRecords.Keeper, OwnerSquad = BarRecords.KeeperSquad, OwnerTag = "sedge", Shape = new SwampShape(),
+        Seen = "with a woman smoking outside it", Nearest = 1500, Furthest = 5000,
+    };
 
+    /// <summary>
+    /// The bars the game has, the first being the one outside The Hub. The one in the swamp isn't ready: only with THREELEGGEDBONEDOG_ROT=1 in
+    /// the environment, for working on it.
+    /// </summary>
+    public static readonly IReadOnlyList<BarPlace> All = Environment.GetEnvironmentVariable("THREELEGGEDBONEDOG_ROT") == "1" ? [Hub, Rot] : [Hub];
+
+    public required BarShape Shape { get; init; }
     public required string Owner { get; init; }
     public required string OwnerRecord { get; init; }
     public required string OwnerSquad { get; init; }

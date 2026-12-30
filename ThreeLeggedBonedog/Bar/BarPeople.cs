@@ -190,7 +190,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
 
     public void Step(World world, BarSite bar, BuildSite site, BarState books)
     {
-        var post = BarSite.Out(site, BarLayout.Post);
+        var post = BarSite.Out(site, place.Shape.Post);
         StepKeeper(world, bar, site, books, post);
         StepGuests(world, bar, site, books, post);
         StepCrew(world, bar, site, books, post);
@@ -280,8 +280,8 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
             if (keeper.Number > 0) world.Characters.Cold(slot)!.Name = Names[(keeper.Number - 1) % Names.Length];
             bool house = books.Stage == BarStage.House;
             if (!bar.Ready) GoTo(world, slot, post);
-            else if (Floor(world, site, BarLayout.Barkeep(house)) is { } counter) GoTo(world, slot, counter, 8);
-            Look(world, slot, site, bar.Ready ? BarLayout.BarkeepYaw(house) : 0);
+            else if (Floor(world, site, place.Shape.Barkeep(house)) is { } counter) GoTo(world, slot, counter, 8);
+            Look(world, slot, site, bar.Ready ? place.Shape.BarkeepYaw(house) : 0);
         }
     }
 
@@ -487,7 +487,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
             {
                 Seat(world, bar, books, slots, crew: true);
                 for (int i = 0; i < slots.Count; i++)
-                    if (world.Characters.Cold(slots[i])?.Running?.Row != SeatRow && Ground(world, site, BarLayout.Standing[i % BarLayout.Standing.Length]) is { } spot) GoTo(world, slots[i], spot, 10);
+                    if (world.Characters.Cold(slots[i])?.Running?.Row != SeatRow && Ground(world, site, place.Shape.Standing[i % place.Shape.Standing.Count]) is { } spot) GoTo(world, slots[i], spot, 10);
             }
 
             return;
@@ -541,7 +541,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     {
         if (production is null || slots.Count == 0) return;
 
-        var seats = BarLayout.Of(books.Stage == BarStage.House, books.Done).Where(p => p.Seat && (p.On == Rests.Ground ? crew || _crew is null : !crew))
+        var seats = place.Shape.Of(books.Stage == BarStage.House, books.Done).Where(p => p.Seat && (p.On == Rests.Ground ? crew || _crew is null : !crew))
             .Select(p => (Id: bar.Pieces.GetValueOrDefault(p.Key), Out: p.On == Rests.Ground)).Where(p => p.Id is not null && world.Buildings.Find(p.Id) is { Complete: true }).ToList();
         foreach (int slot in slots)
         {
@@ -688,6 +688,11 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         var at = BarSite.Out(site, local);
         return world.Walkability.AwaitsMesh(at.X, at.Z) ? null : world.Walkability.FloorNear(at.X, at.Z, at.Y, 25);
     }
+
+    /// <summary>
+    /// The bouncer's place, on the ground or on the deck.
+    /// </summary>
+    Vector3? Doorside(World world, BuildSite site) => place.Shape.Deck is { } deck ? Floor(world, site, place.Shape.Doorside with { Y = deck }) : Ground(world, site, place.Shape.Doorside);
 
     #endregion
 

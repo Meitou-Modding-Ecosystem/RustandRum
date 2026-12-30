@@ -416,12 +416,13 @@ public sealed class LedgerTests : IDisposable
     }
 
     /// <summary>
-    /// With LEDGER_PREVIEW naming a folder, writes the laid out pages there for tools/LedgerArt/preview.js to draw. Otherwise does nothing.
+    /// With LEDGER_PREVIEW naming a folder, writes the laid out pages there for tools/LedgerArt/preview.js to draw, of the bar LEDGER_PREVIEW_BAR names. Otherwise does nothing.
     /// </summary>
     [Fact]
     public void Preview()
     {
         if (Environment.GetEnvironmentVariable("LEDGER_PREVIEW") is not { Length: > 0 } folder) return;
+        if (Environment.GetEnvironmentVariable("LEDGER_PREVIEW_BAR") is { Length: > 0 } bar) _ledger.Turn(bar);
 
         void Save(string name, LedgerView view, string pick = "", string tab = "")
         {

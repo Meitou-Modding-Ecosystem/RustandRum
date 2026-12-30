@@ -94,7 +94,7 @@ sealed partial class BarPeople
         if (_bouncer.Missing >= 0 && now - _bouncer.Missing >= Patience) { Lost("is gone for good"); return; }
 
         Eat(world, now, slot);
-        if (Ground(world, site, BarLayout.Doorside) is { } door) GoTo(world, slot, door, 10);
+        if (Doorside(world, site) is { } door) GoTo(world, slot, door, 10);
         Look(world, slot, site, 0);
 
         void Lost(string how)

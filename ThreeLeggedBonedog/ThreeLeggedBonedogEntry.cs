@@ -113,5 +113,13 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         context.AddDebugCommand("The Three-Legged Bonedog: renown enough for the House", _ => { Order(BarOrder.Renown); return "Asked"; });
         context.AddDebugCommand("The Three-Legged Bonedog: give 100,000 cats", _ => { Order(BarOrder.Cats); return "Asked"; });
         context.AddDebugCommand("The Three-Legged Bonedog: the bouncer now, free", _ => { Order(BarOrder.BouncerNow); return "Asked"; });
+        if (BarPlace.All.Count > 1)
+            context.AddDebugCommand("The Three-Legged Bonedog: these rows and the ledger for the next bar", _ =>
+            {
+                int now = BarPlace.All.ToList().FindIndex(b => b.Key == ledger.Bar);
+                var next = BarPlace.All[(now + 1) % BarPlace.All.Count];
+                ledger.Turn(next.Key);
+                return next.Name;
+            });
     }
 }

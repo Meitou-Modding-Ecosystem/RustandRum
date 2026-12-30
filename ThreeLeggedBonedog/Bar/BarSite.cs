@@ -82,7 +82,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
 
         Own(world, site, books.Stage != BarStage.ForSale);
         bool house = books.Stage == BarStage.House || books.Work == BarState.RaiseHouse;
-        string shape = house ? BarRecords.House : BarRecords.Dive;
+        string shape = house ? place.Shape.Second : place.Shape.First;
         double done = books.WorkShare(world.GameHours);
         if (site.Record != shape)
         {
@@ -96,7 +96,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
             : books.Work == BarState.RaiseDive ? Between(WreckShare, done) : WreckShare;
         Build(world, site, share);
         Ready = site.Complete && books.Open;
-        if (Ready) Furnish(world, site, BarLayout.Between(house, books.Done, books.Coming, (float)Math.Min(done, 0.99)));
+        if (Ready) Furnish(world, site, place.Shape.Between(house, books.Done, books.Coming, (float)Math.Min(done, 0.99)));
         return site;
     }
 
@@ -147,7 +147,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         return $"{MathF.Round(Flat(hub, at) / 100) * 10:0} metres {names[(k + 8) % 8]} of {place.TownName}";
     }
 
-    BuildSite? Put(World world, Vector3 at, float yaw) => construction.PlaceSites(world, [new(BarRecords.Dive, at, Turn(yaw))], complete: false)[0];
+    BuildSite? Put(World world, Vector3 at, float yaw) => construction.PlaceSites(world, [new(place.Shape.First, at, Turn(yaw))], complete: false)[0];
 
     /// <summary>
     /// Puts the bar on the best open ground round The Hub, facing it: level, about as high as The Hub, clear of other places and where the game lets
@@ -200,7 +200,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     /// How uneven the ground is under the bar and its steps, and a little of how uneven it is with the canopy's beside it, and the height the
     /// building stands at so that no earth comes through its floor. Null when some of it is not open ground,
     /// is under water, is on a road, or falls away further than the legs
-    /// (50 down) and the steps (36 down, 124 out from the middle) reach.
+    /// and the steps reach.
     /// </summary>
     (float Uneven, float Floor)? Ground(World world, Vector2 at, float yaw)
     {
@@ -208,8 +208,9 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         var turn = Turn(yaw);
         float low = float.MaxValue, high = float.MinValue, barLow = float.MaxValue, barHigh = float.MinValue;
         float under = float.MinValue, legs = float.MaxValue;
-        for (float x = -150; x <= 330; x += 30)
-            for (float z = -100; z <= 200; z += 30)
+        var need = place.Shape.Footing;
+        for (float x = need.From.X; x <= need.To.X; x += 30)
+            for (float z = need.From.Y; z <= need.To.Y; z += 30)
             {
                 var p = Vector3.Transform(new Vector3(x, 0, z), turn);
                 float px = at.X + p.X, pz = at.Y + p.Z;
@@ -220,16 +221,16 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
                 if (MathF.Abs(walk.GroundHeight(px, pz) - y) > 8) return null;
 
                 (low, high) = (MathF.Min(low, y), MathF.Max(high, y));
-                if (x <= 120) (barLow, barHigh) = (MathF.Min(barLow, y), MathF.Max(barHigh, y));
-                if (x <= 120 && z <= 80) (under, legs) = (MathF.Max(under, y), MathF.Min(legs, y));
+                if (x <= need.Beside) (barLow, barHigh) = (MathF.Min(barLow, y), MathF.Max(barHigh, y));
+                if (x <= need.Beside && z <= need.Front) (under, legs) = (MathF.Max(under, y), MathF.Min(legs, y));
             }
 
         if (data.Roads?.TooCloseToRoad(at, 100) == true) return null;
 
-        float floor = under - 3;
-        var foot = Vector3.Transform(new Vector3(BarLayout.Post.X, 0, 122), turn);
+        float floor = under - need.Sink;
+        var foot = Vector3.Transform(new Vector3(need.Step.X, 0, need.Step.Y), turn);
         float step = walk.TerrainHeight(at.X + foot.X, at.Y + foot.Z) - floor;
-        if (legs < floor - 47 || step is < -33 or > 4) return null;
+        if (legs < floor - need.Legs || step < -need.StepLow || step > need.StepHigh) return null;
 
         return (barHigh - barLow + (high - low) * 0.3f, floor);
     }
@@ -283,7 +284,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
             if (!BarPeople.Lives(world, i) || table.Cold(i) is not { } cold) continue;
 
             var local = Vector3.Transform(table.Next[i].Position - site.Position, back);
-            if (MathF.Abs(local.X) > 82 || MathF.Abs(local.Z) > 70 || MathF.Abs(local.Y) > 200) continue;
+            if (MathF.Abs(local.X) > place.Shape.Footing.Walls.X || MathF.Abs(local.Z) > place.Shape.Footing.Walls.Y || MathF.Abs(local.Y) > 200) continue;
             anyone = true;
             if (cold.IsPlayer) squad ??= cold.Name;
         }
@@ -376,11 +377,11 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
 
     static MoveBuilding Move(string id, PlannedBuilding plan) => new(id, plan.Position, plan.Rotation, plan.Floor, plan.Parent, plan.Outside) { Tick = 0 };
 
-    static PlannedBuilding? PlanOf(World world, BuildSite site, Piece piece)
+    PlannedBuilding? PlanOf(World world, BuildSite site, Piece piece)
     {
         var turn = site.Rotation * Turn(piece.Yaw * MathF.PI / 180) * (piece.Hung ? new Quaternion(-0.5f, -0.5f, -0.5f, 0.5f) : Quaternion.Identity);
         if (piece.On is Rests.Floor or Rests.Wall or Rests.Roof)
-            return new(piece.Record, Out(site, new(piece.X, BarLayout.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On != Rests.Floor);
+            return new(piece.Record, Out(site, new(piece.X, place.Shape.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On != Rests.Floor);
 
         var at = Out(site, new(piece.X, 0, piece.Z));
         if (world.Walkability.AwaitsMesh(at.X, at.Z)) return null;

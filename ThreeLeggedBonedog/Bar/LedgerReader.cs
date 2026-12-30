@@ -16,7 +16,7 @@ sealed record ReadLedger(IReadOnlyList<CharacterId> Who, string Bar = "hub") : S
 /// <summary>
 /// Sends somebody to the counter and opens the ledger once they are there. Any other order, a fight or a way that can't be walked ends it.
 /// </summary>
-sealed class LedgerReader(Action open, Action<string> log)
+sealed class LedgerReader(BarShape shape, Action open, Action<string> log)
 {
     /// <summary>
     /// So near to the reader's place is there; only who is this near to the bar is sent when nobody was picked.
@@ -40,11 +40,11 @@ sealed class LedgerReader(Action open, Action<string> log)
     /// <summary>
     /// By the counter; while the crew raises the House, outside, where the barkeep waits with the book.
     /// </summary>
-    static Vector3 Place(World world, BuildSite site, BarState books)
+    Vector3 Place(World world, BuildSite site, BarState books)
     {
-        if (books.Open) return BarSite.Out(site, BarLayout.Reader(books.Stage == BarStage.House));
+        if (books.Open) return BarSite.Out(site, shape.Reader(books.Stage == BarStage.House));
 
-        var at = BarSite.Out(site, BarLayout.Post + new Vector3(12, 0, 8));
+        var at = BarSite.Out(site, shape.Post + new Vector3(12, 0, 8));
         return at with { Y = world.Walkability.GroundHeight(at.X, at.Z) };
     }
 

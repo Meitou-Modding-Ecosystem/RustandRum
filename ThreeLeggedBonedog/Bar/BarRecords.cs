@@ -18,6 +18,10 @@ static class BarRecords
     public const string Bouncer = "26-ThreeLeggedBonedog.mod", BouncerSquad = "27-ThreeLeggedBonedog.mod", BouncerTalk = "28-ThreeLeggedBonedog.mod", BouncerStats = "29-ThreeLeggedBonedog.mod";
     public const string Katana = "151-ThreeLeggedBonedog.mod", Chopper = "152-ThreeLeggedBonedog.mod", Sabre = "153-ThreeLeggedBonedog.mod", Cleaver = "154-ThreeLeggedBonedog.mod";
 
+    // The swamp bar's, 300 to 399.
+    public const string SwampBar = "300-ThreeLeggedBonedog.mod", SwampInn = "301-ThreeLeggedBonedog.mod";
+    const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod";
+
     // The furniture: copies of the game's own, 100 to 199.
     public const string PlankCounter = "100-ThreeLeggedBonedog.mod", ScrapCounter = "101-ThreeLeggedBonedog.mod", PolishedCounter = "102-ThreeLeggedBonedog.mod",
         Shelf = "103-ThreeLeggedBonedog.mod", Stool = "104-ThreeLeggedBonedog.mod", RoundTable = "105-ThreeLeggedBonedog.mod", SmallTable = "106-ThreeLeggedBonedog.mod",
@@ -54,6 +58,7 @@ static class BarRecords
         (metal.Filenames["texture map"], metal.Filenames["normal map"]) = (Texture + "DIF_HI.dds", Texture + "NML_HI.dds");
 
         Buildings(data);
+        if (BarPlace.All.Contains(BarPlace.Rot)) Swamp(data);
         Furniture(data);
         Pictures(data);
         People(data);
@@ -85,6 +90,35 @@ static class BarRecords
     }
 
     /// <summary>
+    /// Building Variety's Swamp Bar and Swamp Inn, with the game's own camp textures.
+    /// </summary>
+    static void Swamp(ModDataContext data)
+    {
+        const string camps = @".\data\newland\Assets\Textures\Camps";
+        Cloth(data, Boards, "The Drowned Rat boards", camps + "02_Diff.dds", camps + "02_NM.dds");
+        Cloth(data, Plaster, "The Drowned Rat plaster", camps + "01_Diff.dds", camps + "01_NM.dds", 1);
+        Cloth(data, SwampDoors, "The Drowned Rat doors", camps + " Doors_Diff.dds", camps + " Doors_NM.dds");
+
+        var bar = Building(data, SwampBar, "The Drowned Rat", 15, 190, 3, 55);
+        Ref(bar, "parts", (Part(data, 310, "swamp_bar_platform", below: -50, of: Boards), 0, 100, 0), (Part(data, 311, "swamp_bar_band", above: true, solid: false, of: Plaster), 0, 100, 0),
+            (Part(data, 312, "swamp_bar_door_fixed", below: -10, foot: false, of: SwampDoors), 0, 100, 0), (Part(data, 313, "swamp_bar_walls", floor: 1, above: true, of: Plaster), 0, 100, 0),
+            (Part(data, 314, "swamp_bar_roof", floor: 1, above: true, solid: false, of: Boards), 0, 100, 0));
+        Ref(bar, "interior", (Part(data, 315, "swamp_bar_interior", solid: false, of: Plaster), 0, 0, 0), (Part(data, 316, "swamp_bar_interior_timber", solid: false, of: Boards), 0, 0, 0));
+        Ref(bar, "interior mask", (Part(data, 317, "swamp_bar_mask", above: true, mask: true), 0, 0, 0));
+        Ref(bar, "doors", (Door(data, 318, 319, "swamp_bar_door", SwampDoors), 0, 0, 0));
+
+        var inn = Building(data, SwampInn, "The Drowned Rat", 25, 190, 3, 55);
+        Ref(inn, "parts", (Part(data, 330, "swamp_inn_platform", below: -50, of: Boards), 0, 100, 0), (Part(data, 331, "swamp_inn_band", above: true, solid: false, of: Plaster), 0, 100, 0),
+            (Part(data, 332, "swamp_inn_door_fixed", below: -10, foot: false, of: SwampDoors), 0, 100, 0), (Part(data, 333, "swamp_inn_walls", floor: 1, above: true, of: Plaster), 0, 100, 0),
+            (Part(data, 334, "swamp_inn_upper_band", floor: 1, above: true, solid: false, of: Boards), 0, 100, 0), (Part(data, 335, "swamp_inn_upper", floor: 2, above: true, of: Boards), 0, 100, 0),
+            (Part(data, 336, "swamp_inn_roof", floor: 2, above: true, solid: false, of: Boards), 0, 100, 0));
+        Ref(inn, "interior", (Part(data, 337, "swamp_inn_int_ground", solid: false, of: Plaster), 0, 0, 0), (Part(data, 338, "swamp_inn_int_ground_timber", solid: false, of: Boards), 0, 0, 0),
+            (Part(data, 339, "swamp_inn_stairs", stairs: true, of: Boards), 0, 0, 0), (Part(data, 340, "swamp_inn_int_upper", floor: 1, solid: false, of: Boards), 0, 0, 0));
+        Ref(inn, "interior mask", (Part(data, 341, "swamp_inn_mask", above: true, mask: true), 0, 0, 0));
+        Ref(inn, "doors", (Door(data, 342, 343, "swamp_inn_door", SwampDoors), 0, 0, 0));
+    }
+
+    /// <summary>
     /// The bonedog's pictures, all on one sheet of the mod's own (tools/PortraitArt), and the ledger, which is the game's own book.
     /// </summary>
     static void Pictures(ModDataContext data)
@@ -101,10 +135,10 @@ static class BarRecords
         Made(data, Ledger, "The ledger", 74, @".\data\items\meshes\Item_Book.mesh", BookCover);
     }
 
-    static void Cloth(ModDataContext data, string id, string name, string picture, string normal)
+    static void Cloth(ModDataContext data, string id, string name, string picture, string normal, int kind = 0)
     {
         var r = data.Add(id, FcsRecordType.MaterialSpec, name);
-        r.Ints["material type"] = 0;
+        r.Ints["material type"] = kind;
         (r.Floats["specular mult"], r.Floats["tile X"], r.Floats["tile Y"], r.Floats["scaffolding tex scale"]) = (0.4f, 1, 1, 4);
         (r.Filenames["texture map"], r.Filenames["normal map"]) = (picture, normal);
     }
@@ -127,7 +161,7 @@ static class BarRecords
     }
 
     /// <summary>
-    /// One of Building Variety's metal buildings. It costs no materials (the ledger takes cats) and founds no town, so it may stand near The Hub.
+    /// One of Building Variety's buildings. It costs no materials (the ledger takes cats) and founds no town, so it may stand near The Hub.
     /// </summary>
     static FcsRecord Building(ModDataContext data, string id, string name, int work, float height, int pathMode, float tolerance)
     {
@@ -144,27 +178,27 @@ static class BarRecords
     }
 
     static string Part(ModDataContext data, int number, string model, int floor = 0, float? below = null, bool above = false, bool flat = true,
-        bool solid = true, bool stairs = false, bool door = false, bool mask = false)
+        bool solid = true, bool stairs = false, bool door = false, bool mask = false, bool foot = true, string of = Metal)
     {
         string id = $"{number}-ThreeLeggedBonedog.mod";
         var r = data.Add(id, FcsRecordType.BuildingPart, "The Three-Legged Bonedog " + model);
-        (r.Bools["affects footprint"], r.Bools["above ground"], r.Bools["is unwalkable roof"]) = (below is not null, above, !flat);
+        (r.Bools["affects footprint"], r.Bools["above ground"], r.Bools["is unwalkable roof"]) = (foot && below is not null, above, !flat);
         (r.Bools["is stairs"], r.Bools["is door"]) = (stairs, door);
         (r.Ints["building floor"], r.Ints["ground type"], r.Ints["material match chance"], r.Ints["rotation axis"]) = (floor, 0, 100, 1);
         (r.Floats["density"], r.Floats["footprint vertical"]) = (1, below ?? 0);
         (r.Filenames["phs or mesh"], r.Filenames["xml collision"]) = (Models + model + ".mesh", mask ? Models + model + "_trigger.xml" : solid ? Models + model + "_col.xml" : "");
-        if (!mask) Ref(r, "material", (Metal, 0, 0, 0));
+        if (!mask) Ref(r, "material", (of, 0, 0, 0));
         return id;
     }
 
-    static string Door(ModDataContext data, int number, int part, string model)
+    static string Door(ModDataContext data, int number, int part, string model, string of = Metal)
     {
         string id = $"{number}-ThreeLeggedBonedog.mod";
         var r = Building(data, id, "The Three-Legged Bonedog door", 10, 100, 2, 20);
         (r.Ints["door axis"], r.Ints["power output"], r.Ints["interior ambience"], r.Ints["desirability"]) = (0, -1, 0, 0);
         (r.Floats["door move dist"], r.Floats["interior integrity"], r.Floats["max slope"]) = (26, 100, 45);
         r.Strings["building category"] = "DOORS";
-        Ref(r, "parts", (Part(data, part, model, above: true, door: true), 0, 100, 0));
+        Ref(r, "parts", (Part(data, part, model, above: true, door: true, of: of), 0, 100, 0));
         return id;
     }
 

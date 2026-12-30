@@ -119,22 +119,6 @@ static class BarLayout
         return pieces;
     }
 
-    /// <summary>
-    /// The pieces while an upgrade is <paramref name="share"/> done, each with how much of it stands: the new ones rise, what goes for good sinks.
-    /// The ledger is away while its counter is changed.
-    /// </summary>
-    public static IReadOnlyList<(Piece Piece, float Stands)> Between(bool house, IReadOnlySet<string> done, IReadOnlySet<string> coming, float share)
-    {
-        var now = Of(house, done).ToDictionary(p => p.Key, StringComparer.Ordinal);
-        var then = Of(house, coming).ToDictionary(p => p.Key, StringComparer.Ordinal);
-        bool counter = now["counter"].Record != then["counter"].Record;
-        return
-        [
-            .. then.Values.Where(p => !counter || p.Key != "ledger").Select(p => (p, now.TryGetValue(p.Key, out var old) && old.Record == p.Record ? 1 : share)),
-            .. now.Values.Where(p => !then.ContainsKey(p.Key)).Select(p => (p, 1 - share)),
-        ];
-    }
-
     static string Counter(IReadOnlySet<string> done) => done.Contains(Upgrades.Polished) ? BarRecords.PolishedCounter
         : done.Contains(Upgrades.Scrap) ? BarRecords.ScrapCounter : BarRecords.PlankCounter;
 

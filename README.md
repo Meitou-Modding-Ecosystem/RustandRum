@@ -43,7 +43,7 @@ Block 5800-5899 (not registered yet).
   ([keep clones current](docs/local-development.md#keep-clones-current)).
 - `ThreeLeggedBonedog/`: the mod's project, `meitou.json` and `changes.json` (the What's new list, newest first). `ThreeLeggedBonedog.Tests/`: its tests (synthetic worlds, no game install needed).
   `ThreeLeggedBonedog/items/ledger/`: the ledger's pictures, drawn by `tools/LedgerArt/draw.js`; change them there, not by hand.
-  `ThreeLeggedBonedog/items/buildings/`: the bar's three buildings, copied from Building Variety, and the dog's pictures (`rr_dog_*`), made by
+  `ThreeLeggedBonedog/items/buildings/`: the bar's three buildings and the swamp bar's two (`rr_swamp_*`), copied from Building Variety, and the dog's pictures (`rr_dog_*`), made by
   `tools/PortraitArt/build.sh`. The rest of the bar's records are made in code
   (`Bar/BarRecords.cs`) from the game's own furniture when the game loads its data, so no game file is copied.
   `ThreeLeggedBonedog.Data/` (optional): a generator that writes `ThreeLeggedBonedog.mod` from the installed game. `ThreeLeggedBonedog/Structures/` (optional): `.glb` models

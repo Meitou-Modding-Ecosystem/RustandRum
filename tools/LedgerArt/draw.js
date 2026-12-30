@@ -1,7 +1,7 @@
 // Draws the ledger's pictures into ThreeLeggedBonedog/items/ledger: the book, the bar's drawing in layers, the icons and the letters.
-// node tools/LedgerArt/draw.js <fonts folder>, with Playwright's Chromium. The fonts folder holds the npm packages
+// node tools/LedgerArt/draw.js <fonts folder> [only the books whose name starts so, such as rat], with Playwright's Chromium. The fonts folder holds the npm packages
 // @fontsource/im-fell-english and @fontsource/nothing-you-could-do (both SIL Open Font License), unpacked by name.
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), dog = require('../dog.js');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), dog = require('../dog.js'), rat = require('../rat.js');
 const fonts = path.resolve(process.argv[2]), out = path.resolve(__dirname, '../../ThreeLeggedBonedog/items/ledger');
 const file = (name, face) => 'data:font/woff2;base64,' + fs.readFileSync(`${fonts}/${name}/package/files/${name}-latin-400-${face}.woff2`).toString('base64');
 const faces = { roman: file('im-fell-english', 'normal'), italic: file('im-fell-english', 'italic'), hand: file('nothing-you-could-do', 'normal') };
@@ -31,12 +31,26 @@ const grime = (n, stains, specks, marks) => `<svg width="582" height="734" style
 const page = (left, paper, cut, extra) => `<div style="position:absolute;top:14px;left:${left ? 16 : 600}px;width:582px;height:734px;background:${paper};${cut ? `clip-path:${torn(582, 734, left)}` : ''}">
   <div style="position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 33px,#8a6f4a2e 33px 34px)"></div>
   <div style="position:absolute;inset:0;box-shadow:inset ${left ? -46 : 46}px 0 46px -30px #5a40248a"></div>${extra}</div>`;
+// The swamp's paper: tidemarks where the water has stood in it, and mould along its edges.
+const tide = (y, up, strong) => `<path d="M-8 ${y}Q60 ${y - up} 120 ${y - 4}T250 ${y - up * .6}T390 ${y + 5}T590 ${y - up}V746H-8z" fill="#4d5a2e" opacity="${strong * .5}"/><path d="M-8 ${y}Q60 ${y - up} 120 ${y - 4}T250 ${y - up * .6}T390 ${y + 5}T590 ${y - up}" fill="none" stroke="#3b3f1c" stroke-width="3" opacity="${strong * 2.4}"/>`;
+const damp = (n, seed, marks, mould) => `<svg width="582" height="734" style="position:absolute;left:0;top:0;mix-blend-mode:multiply"><defs>${wobble}
+  <filter id="mould${n}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".013 .016" numOctaves="5" seed="${seed}"/><feColorMatrix values="0 0 0 0 .13 0 0 0 0 .21 0 0 0 0 .08 2.6 0 0 0 -1.42"/></filter>
+  <filter id="spots${n}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="${seed + 3}"/><feColorMatrix values="0 0 0 0 .08 0 0 0 0 .13 0 0 0 0 .06 0 5 0 0 -3.35"/></filter></defs>
+  <g filter="url(#wobble)">${marks}</g><rect width="582" height="734" filter="url(#mould${n})" opacity="${mould}"/><rect width="582" height="734" filter="url(#spots${n})" opacity="${mould * .8}"/></svg>`;
+// Reeds at the foot of a page, on its outer side.
+const reeds = (left, strong) => `<svg width="582" height="734" style="position:absolute;left:0;top:0;opacity:${strong}"><g ${left ? '' : 'transform="translate(582 0) scale(-1 1)"'} fill="none" stroke="#2f3a1c" stroke-width="2.4" stroke-linecap="round">
+  <path d="M14 734Q18 650 10 584M26 734Q30 668 38 612M38 734Q38 690 54 650M8 734Q2 690 4 640M50 734Q56 706 74 688"/><path d="M10 584v-22M38 612l3 -20M54 650l6 -16" stroke-width="8"/><path d="M10 562v-12M41 592l2 -10"/><path d="M20 734Q30 690 16 660M32 734Q48 700 66 712" stroke-width="1.6"/></g></svg>`;
 const cover = (colour, edge, pages) => `<div style="position:relative;width:1200px;height:762px;background:${colour};box-shadow:inset 0 0 0 5px ${edge}">${pages}</div>`;
 // Brass on the four corners of the leather, held by a rivet each, and along the spine's ends.
 const corner = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M0 0H58Q54 12 40 14Q18 18 14 40Q12 54 0 58z" fill="url(#brass)" stroke="#5c3f12" stroke-width="1.5"/>
   <path d="M5 5H46Q40 9 32 10Q14 14 10 32Q9 40 5 46z" fill="none" stroke="#f3dc98" stroke-width="1" opacity=".7"/><circle cx="13" cy="13" r="3.4" fill="#7d5a1e" stroke="#f0d78e" stroke-width="1"/></g>`;
 const brass = `<svg width="1200" height="762" style="position:absolute;left:0;top:0"><defs><linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b55e"/><stop offset=".5" stop-color="#a87f33"/><stop offset="1" stop-color="#7d5a1e"/></linearGradient></defs>
   ${corner(0, 0, 0)}${corner(1200, 0, 90)}${corner(1200, 762, 180)}${corner(0, 762, 270)}<path d="M578 0h42v11h-42zM578 751h42v11h-42z" fill="url(#brass)" stroke="#5c3f12"/></svg>`;
+// The swamp's covers: hide laced up its spine with rope, oilcloth with a seam, and green scale with corners of copper gone green.
+const rope = (() => { let d = ''; for (let y = 6; y < 762; y += 26) d += `<path d="M584 ${y}q16 3 32 14" stroke="#1c1710" stroke-width="11"/><path d="M584 ${y}q16 3 32 14" stroke="#8d7a4c" stroke-width="7.5"/><path d="M590 ${y - 1}l4 7M600 ${y + 3}l4 7M609 ${y + 8}l3 7" stroke="#4b3f22" stroke-width="1.6"/>`; return `<svg width="1200" height="762" style="position:absolute;left:0;top:0"><g fill="none" stroke-linecap="round">${d}</g></svg>`; })();
+const seam = `<svg width="1200" height="762" style="position:absolute;left:0;top:0"><rect x="7" y="6" width="1186" height="750" rx="4" fill="none" stroke="#c9bf8a" stroke-width="2.4" stroke-dasharray="11 8"/></svg>`;
+const scales = (() => { let d = ''; for (let y = -6, k = 0; y < 780; y += 11, k++) for (let x = k % 2 * 11 - 6; x < 1210; x += 22) d += `M${x} ${y}q11 15 22 0`; return `<svg width="1200" height="762" style="position:absolute;left:0;top:0"><path d="${d}" fill="none" stroke="#0f1d12" stroke-width="2.4"/><path d="${d}" transform="translate(0 -2.4)" fill="none" stroke="#5d7a4e" stroke-width="1" opacity=".7"/></svg>`; })();
+const copper = brass.replaceAll('id="brass"', 'id="copper"').replaceAll('url(#brass)', 'url(#copper)').replace('#d8b55e', '#7fae97').replace(/#a87f[0-9a-f]{2}/, '#4f8571').replaceAll('#5c3f12', '#1f3a2e').replaceAll('#f3dc98', '#c4e3cf').replaceAll('#7d5a1e', '#8a5a34').replaceAll('#f0d78e', '#d9a676');
 // The books, one folder each: the paper's colour also fills the drawings, so that what is behind something stays behind it.
 const books = {
   stained: { paper: '#b89f72', html: cover('#33241a', '#221710',
@@ -44,6 +58,11 @@ const books = {
     + page(false, '#b89f72', true, grime(2, 23, 8, drips([[70, 650, 9], [92, 664, 4], [58, 672, 5], [300, 700, 4]])))) },
   tidy: { paper: '#d9c7a0', html: cover('#4a2c1c', '#3a2115', page(true, '#d9c7a0', false, '') + page(false, '#d9c7a0', false, '')) },
   leather: { paper: '#e6d8b6', html: cover('#6e211b', '#4a130f', page(true, '#e6d8b6', false, '') + page(false, '#e6d8b6', false, '') + brass) },
+  'rat/stained': { paper: '#aba67c', html: cover('#262a1c', '#15180f',
+    page(true, '#aba67c', true, damp(3, 9, tide(610, 26, .16) + tide(664, 14, .2), .62) + reeds(true, .55)) + page(false, '#aba67c', true, damp(4, 31, tide(628, 20, .16) + tide(682, 18, .2), .62) + reeds(false, .55)) + rope) },
+  'rat/tidy': { paper: '#cdc9a3', html: cover('#2b4038', '#182821',
+    seam + page(true, '#cdc9a3', false, damp(5, 9, tide(690, 14, .1), .28) + reeds(true, .42)) + page(false, '#cdc9a3', false, damp(6, 31, tide(700, 12, .1), .28) + reeds(false, .42))) },
+  'rat/leather': { paper: '#dfdcb8', html: cover('#26432c', '#13251a', scales + page(true, '#dfdcb8', false, reeds(true, .5)) + page(false, '#dfdcb8', false, reeds(false, .5)) + copper) },
 };
 
 // The bar's drawing: 514 x 330, every layer the same size so that they lie on each other.
@@ -160,6 +179,28 @@ const leatherIcons = {
   'room-safe': '<path d="M12 10h36v42H12zM17 15h26v32H17zM16 52v4M44 52v4"/><path d="M30 24a7 7 0 1 0 .1 0M30 24v-4M37 31h4M23 31h-4" stroke-width="1.4"/>',
   'room-furnishings': '<path d="M8 10h44v36H8z"/><path d="M14 40l13 -18l9 10l7 -6l5 14M42 17a3 3 0 1 0 .1 0" stroke-width="1.4"/>',
 };
+// The swamp's bar in the same measure: the ground floor stands where the shack's does, so that everything bought fits, with a dome over it and
+// a deck on legs under it. The Inn has the House's two floors.
+const dome = (foot, high, rows) => { const w = 246, c = 251, at = (x, k) => foot - k * high * Math.sqrt(Math.max(0, 1 - ((x - c) / w) ** 2)); let d = '';
+  for (let i = 0; i < rows.length; i++) { const k = rows[i], [a, b] = [i ? rows[i - 1] : 0, k]; const line = []; for (let x = c - w; x <= c + w; x += 12) line.push(`${x} ${at(x, k).toFixed(0)}`); d += `M${line.join('L')}`;
+    for (let x = c - w + 22 + i % 2 * 19; x < c + w - 12; x += 38) d += `M${x} ${at(x, a).toFixed(0)}L${x + (c - x) * .03} ${at(x, b).toFixed(0)}`; }
+  return `<path d="M${c - w} ${foot}A${w} ${high} 0 0 1 ${c + w} ${foot}z"/><path d="${d}" fill="none" stroke-width="1"/><path d="M${c - w - 4} ${foot}H${c + w + 4}v7H${c - w - 4}z"/>`; };
+const chimneys = y => `<path d="M168 ${y + 9}v-14h-5v-8h22v8h-5v12zM320 ${y + 9}v-14h-5v-8h22v8h-5v12z"/><path d="M212 ${y}v-15M202 ${y - 15}h20l-4 6h-12zM250 ${y - 2}v-15M240 ${y - 17}h20l-4 6h-12zM286 ${y}v-15M276 ${y - 15}h20l-4 6h-12z" stroke-width="1.5"/>`;
+const legs = `<path d="M-14 312H602V321H-14z"/><path d="${[4, 96, 188, 280, 372, 464, 556].map(x => `M${x} 321v52h9v-52`).join('')}" fill="none"/><path d="M13 326l83 42M105 368l83 -42M197 326l83 42M289 368l83 -42M381 326l83 42" stroke-width="1.3" fill="none"/>
+  <path d="M560 286V312M592 286V312M558 292h40" stroke-width="1.6"/><path d="M602 321l34 46M594 321l34 46M604 332h-9M612 343h-9M620 354h-9M628 364h-9" stroke-width="1.5" fill="none"/>`;
+const inside = shut => `<path d="M400 236h70M400 212h70"/>${[410, 424, 446, 460].map(x => bottle(x, 236, 18)).join('')}${[416, 440].map(x => bottle(x, 212, 18)).join('')}<path d="M40 312V206h54V312M84 260h5"/><path d="M67 206V312M46 222h16M46 280h16M72 222h16M72 280h16" stroke-width="1"/>`;
+const swampBar = `<path d="M22 186V312H480V186" fill="none"/><path d="M30 206v40M472 200v90M116 196v22M206 196v14M296 196v18M392 196v10" stroke-width="1.2"/>${dome(186, 150, [.4, .7, 1])}${chimneys(36)}${inside()}${legs}`;
+const swampInn = `<path d="M22 100V312H480V100" fill="none"/>${dome(100, 128, [.45, .8])}${chimneys(-28)}<path d="M14 162H488V170H14z"/><path d="M30 112v30M30 190v40M472 112v30M472 190v60M36 166v4M96 166v4M156 166v4M216 166v4M276 166v4M336 166v4M396 166v4M456 166v4" stroke-width="1.2"/>
+  ${inside()}<path d="M99 312V162M111 312V162M99 298h12M99 280h12M99 262h12M99 244h12M99 226h12M99 208h12M99 190h12" stroke-width="1.4"/>${legs}`;
+const water = '<path d="M-6 314Q14 309 34 314T74 314T114 314T154 314T194 314T234 314T274 314T314 314T354 314T394 314T434 314T474 314T508 312M20 323Q40 319 60 323T100 323M210 322Q230 318 250 322T290 322M400 323Q420 319 440 323T480 323" stroke-width="1.6" fill="none"/>';
+// What each bar's drawings are made of. The swamp's stands on its deck, so it is a little smaller and higher.
+const looks = {
+  hub: { first: shack(), second: house, sale: () => sale, ground: '<path d="M-6 312H508"/>', small: body => `<g transform="translate(8 50) scale(.84)">${body}</g>`, layers, emblem: (paper, ink) => hound(0, 0, 1)(paper, ink), sitter: (paper, ink) => hound(52, 27, .62, 2)(paper, ink) },
+  rat: { first: swampBar, second: swampInn, sale: () => `<g transform="translate(52 28) scale(.6)">${swampInn}</g>`, ground: water, small: body => `<g transform="translate(17 35) scale(.76)">${body}</g>`,
+    layers: { ...layers, lamps: lamp(190, 42, 78) + lamp(310, 42, 88), ...Object.fromEntries(['portrait', 'portrait-plain', 'portrait-framed'].map(id => [id, layers[id].replace(dog.small('currentColor', 5), rat.draw({ ink: 'currentColor', width: 5 }))])),
+      'outside-lamps': post(500, 312, 130) + `<g transform="translate(1152 0) scale(-1 1)">${post(587, 312, 130)}</g>` }, emblem: (paper, ink) => rat.draw({ ink, coat: paper, width: 2.6 }) ,
+    sitter: (paper, ink) => `<g transform="translate(54 28) scale(.6)">${rat.draw({ ink, coat: paper, width: 3 })}</g>` },
+};
 const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" width="${w}" height="${h}" viewBox="${box}" style="display:block" fill="${dash ? 'none' : paper + '99'}" stroke="${colour}"
   stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ${dash ? 'stroke-dasharray="7 6"' : ''}><defs>${wobble}</defs><g filter="url(#wobble)">${body}</g></svg>`;
 
@@ -171,12 +212,14 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
     await p.screenshot({ path: `${out}/${name}`, omitBackground: true, ...options });
     await p.close();
   };
-  const ground = '<path d="M-6 312H508"/>', small = body => `<g transform="translate(8 50) scale(.84)">${body}</g>`;
+  const only = process.argv[3] || '';
   for (const [name, { paper, html }] of Object.entries(books)) {
+    if (!name.startsWith(only)) continue;
+    const { first, second, sale, ground, small, layers, emblem, sitter } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
     fs.mkdirSync(`${out}/${name}`, { recursive: true });
     await shot(`${name}/book.jpg`, html, 1200, 762, 1.7, { type: 'jpeg', quality: 88, omitBackground: false });
     const scene = (body, colour, dash) => draw(paper, body, '-6 0 514 330', 514, 330, colour, dash);
-    await shot(`${name}/bar-shack.png`, scene(small(shack()) + ground, ink), 514, 330, 2);
+    await shot(`${name}/bar-shack.png`, scene(small(first) + ground, ink), 514, 330, 2);
     for (const [id, body] of Object.entries(layers)) {
       await shot(`${name}/bar-${id}.png`, scene(small(body), ink), 514, 330, 2);
       if (id !== 'counter' && id !== 'portrait') await shot(`${name}/bar-${id}-next.png`, scene(small(body), red, true), 514, 330, 2);
@@ -186,18 +229,20 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
       await shot(`${name}/${id}.png`, scene(small(body), ink), 514, 330, 2);
       await shot(`${name}/${id}-next.png`, scene(small(body), red, true), 514, 330, 2);
     };
-    const leather = name === 'leather';
-    if (leather) await shot(`${name}/house.png`, scene(small(house) + ground, ink), 514, 330, 2);
-    else await shot(`${name}/house-next.png`, scene(small(house), red, true), 514, 330, 2), await shot(`${name}/sale-house.png`, draw(paper, sale, '0 -20 500 252', 500, 240, ink), 500, 240, 2);
+    const leather = name.endsWith('leather');
+    if (leather) await shot(`${name}/house.png`, scene(small(second) + ground, ink), 514, 330, 2);
+    else await shot(`${name}/house-next.png`, scene(small(second), red, true), 514, 330, 2), await shot(`${name}/sale-house.png`, draw(paper, sale(), '0 -20 500 252', 500, 240, ink), 500, 240, 2);
     for (const [id, body] of Object.entries(houseLayers)) await both(`house-${id}`, body);
     if (leather) {
       for (const [id, body] of Object.entries(newLayers)) await both(`bar-${id}`, body);
       for (const [id, body] of Object.entries(leatherIcons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
     }
-    await shot(`${name}/bonedog.png`, draw(paper, hound(0, 0, 1)(paper, ink), '0 0 200 150', 208, 156, ink), 208, 156, 1);
+    await shot(`${name}/bonedog.png`, draw(paper, emblem(paper, ink), '0 0 200 150', 208, 156, ink), 208, 156, 1);
     for (const [id, body] of Object.entries(icons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
-    for (const [id, body] of Object.entries(choices)) await shot(`${name}/choice-${id}.png`, draw(paper, id.startsWith('portrait') ? body + hound(52, 27, .62, 2)(paper, ink) : body, '0 0 230 160', 230, 160, ink), 230, 160, 2);
+    for (const [id, body] of Object.entries(choices)) await shot(`${name}/choice-${id}.png`, draw(paper, id.startsWith('portrait') ? body + sitter(paper, ink) : body, '0 0 230 160', 230, 160, ink), 230, 160, 2);
   }
+
+  if (only) { await browser.close(); return; }
 
   // The letters: white, so that the ledger can tint them, with a table of where each one is.
   const p = await browser.newPage();
