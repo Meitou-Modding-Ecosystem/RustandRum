@@ -13,13 +13,11 @@ using Meitou.Simulation.Population;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// The bouncer: Big Gristle, and whoever says he is after him. He stands by the door and steps in when somebody goes for the player's people, the
+/// The bouncer: Big Gristle or Plank, and whoever says he is after him. He stands by the door and steps in when somebody goes for the player's people, the
 /// barkeep or the guests near the bar. The game's own "protect" goals look after a character's own faction only, and the player's isn't his.
 /// </summary>
 sealed partial class BarPeople
 {
-    public const string BouncerName = "Big Gristle";
-
     /// <summary>
     /// How near the bar somebody has to be for him to step in, and how far he goes after anyone.
     /// </summary>
@@ -35,7 +33,7 @@ sealed partial class BarPeople
     /// </summary>
     const int LookEvery = 10;
 
-    readonly Regular _bouncer = new("bouncer", place.BouncerTag, BarRecords.BouncerSquad, "", "", "");
+    readonly Regular _bouncer = new("bouncer", place.BouncerTag, place.Bouncer.Squad, "", "", "");
 
     /// <summary>
     /// The squads the player's people went for first, or single people without one, and until which game hour he leaves them to it. Not saved.
@@ -49,7 +47,7 @@ sealed partial class BarPeople
     double _remarked = double.MinValue;
 
     /// <summary>
-    /// The game hour he next helps himself to the barkeep's dried meat at; negative before the first look. Not saved.
+    /// The game hour he next helps himself from the barkeep's shelf at; negative before the first look. Not saved.
     /// </summary>
     double _meal = -1;
 
@@ -88,7 +86,7 @@ sealed partial class BarPeople
         int slot = slots[0];
         if (!Lives(world, slot)) { Lost("is dead"); return; }
 
-        world.Characters.Cold(slot)!.Name = BouncerName;
+        world.Characters.Cold(slot)!.Name = place.Bouncer.Name;
         if (AtLarge(world.Characters.Cold(slot)!) && Flat(world.Characters.Next[slot].Position, site.Position) < Road + 500) _bouncer.Missing = -1;
         else if (_bouncer.Missing < 0) _bouncer.Missing = now;
         if (_bouncer.Missing >= 0 && now - _bouncer.Missing >= Patience) { Lost("is gone for good"); return; }
@@ -107,25 +105,26 @@ sealed partial class BarPeople
 
             log($"bouncer {_bouncer.Number} {how}");
             books.LoseBouncer();
-            world.Post($"{BouncerName} {how}. The ledger can find you another one.");
+            world.Post($"{place.Bouncer.Name} {how}. The ledger can find you another one.");
         }
     }
 
     /// <summary>
-    /// A piece of dried meat off the barkeep's shelf, twice a day or so. The shelf is restocked daily.
+    /// Something he likes off the barkeep's shelf, twice a day or so. The shelf is restocked daily.
     /// </summary>
     void Eat(World world, double now, int me)
     {
+        if (place.Bouncer.Eats.Length == 0) return;
         if (_meal < 0) _meal = now + 4;
         if (now < _meal) return;
 
         _meal = now + 9 + new Random((int)now * 7919).NextDouble() * 6;
         if (Find(world, _keeper.Tag) is not { SquadId: >= 0 and var squad } || world.Squads.Find(squad)?.Shop is not { } shop) return;
-        if (shop.Stock.Items.FirstOrDefault(i => i.Record == BarRecords.DriedMeat) is not { } meat) return;
+        if (shop.Stock.Items.FirstOrDefault(i => i.Record == place.Bouncer.Eats) is not { } meat) return;
 
         shop.Stock.RemoveOne(meat);
-        log("the bouncer helps himself to some dried meat");
-        if (Free(world, me)) world.Bark(world.Characters.IdOf(me), "That one was going off anyway.");
+        log("the bouncer helps himself from the shelf");
+        if (Free(world, me)) world.Bark(world.Characters.IdOf(me), place.Bouncer.Eaten);
     }
 
     /// <summary>
@@ -160,7 +159,7 @@ sealed partial class BarPeople
             Once($"the bouncer steps in: {table.Cold(foe.Foe)!.Name} is after {table.Cold(foe.Victim)!.Name}");
             enqueue(new AttackOrder([table.IdOf(me)], table.IdOf(foe.Foe)) { Tick = 0, Defensive = true, Cause = "the bouncer" });
             // Once a fight: he is told again whenever the next of them has a go.
-            if (!_fought) world.Bark(table.IdOf(me), world.Tick / LookEvery % 2 == 0 ? "Oi. Not by the door." : "Right. Who's first?");
+            if (!_fought) world.Bark(table.IdOf(me), world.Tick / LookEvery % 2 == 0 ? place.Bouncer.Warning : place.Bouncer.Challenge);
             _fought = true;
             return;
         }

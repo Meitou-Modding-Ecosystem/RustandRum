@@ -72,15 +72,12 @@ and a repair. It never costs the bar.
 
 ## The bouncer
 
-A sketch, nothing decided. Not a second Big Gristle: somebody from here.
+Built: **Plank**, a Shek who walked out on the Stone Rats because the Hounds scared him, and is embarrassed about it. Big, dim, and armed with a plank.
+His old gang won't touch anything near the Hounds, and Rot is the Hounds' own village, so a door here keeps him clear of them.
 
-- **Who:** an enforcer who walked out on a gang. Leaving the Stone Rats works best: they won't touch anything near the Hounds, and Rot is the Hounds' own
-  village, so a door here is the safest job in the swamp. Not the Twinblades: the game already
-  has somebody who walked out on them.
-- **What they want:** smuggled goods, where Big Gristle wants dried meat. Hashish is the obvious one here.
-- **How strong:** tougher than Big Gristle from the start, as Red Sabres and Swamp Ninjas pass close by. Or two steps: a cheap brawler early, a proper heavy
-  once the bar has a name.
-- **Another way to hire:** a gang you have pleased lends one of its own.
+- **How strong:** the game's level 50 with more strength, toughness and skill than Big Gristle, as Red Sabres and Swamp Ninjas pass close by.
+- **Pay:** cats for now, as in the Hub. He would rather have hashish: for when there is smuggling.
+- **Later, perhaps:** a gang you have pleased lends one of its own.
 
 ## Lore, checked 2026-12-30
 
@@ -91,10 +88,6 @@ people say of each other in the game. Check again before writing anyone's words.
 - Red Sabres and Swamp Ninjas are bandits and each other's enemies. They fight, they don't deal. They can be trouble, never a customer or a favour.
 - Scorchlanders put freedom first, are honest to a fault and laugh at manners. Hashish is made in the swamp and gets its runners jailed in the Empire.
 - When Big Grim falls, Shark goes to the Blackshifters, and after Big Darkbrow to the Grayflayers. Rot can be lost to spiders.
-
-## To decide
-
-- Which bouncer.
 
 ## What it costs
 

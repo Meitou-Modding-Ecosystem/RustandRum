@@ -272,7 +272,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
             BarState.RaiseDive => $"{_place.Begins} is open.",
             BarState.RaiseHouse => $"The {_place.Larger} is open.",
             BarState.NewKeeper => "The new barkeep starts today.",
-            BarState.NewBouncer => "Big Gristle starts today.",
+            BarState.NewBouncer => $"{_place.Bouncer.Name} starts today.",
             _ => $"{_place.Say(Upgrades.Find(work)?.Name ?? work)}: done.",
         });
         if (work == BarState.RaiseHouse) _people?.Restock(world);
@@ -285,7 +285,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     void Publish(World world)
     {
         var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours, Wrestles);
-        view = view with { HoursLeft = Math.Ceiling(view.HoursLeft) };
+        view = view with { HoursLeft = Math.Ceiling(view.HoursLeft), BouncerName = _place.Bouncer.Name };
         if (_book.View?.Same(view) == true) return;
 
         _book.View = view;

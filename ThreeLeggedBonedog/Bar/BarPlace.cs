@@ -21,6 +21,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
         Owner = "Halen", OwnerRecord = BarRecords.Halen, OwnerSquad = BarRecords.HalenSquad, OwnerTag = "halen",
         Shape = new HubShape(),
         Seen = "with an old man outside it", AfterFight = "I did say. I just pour the drinks.",
+        Bouncer = new("Big Gristle", BarRecords.BouncerSquad, "Oi. Not by the door.", "Right. Who's first?", BarRecords.DriedMeat, "That one was going off anyway."),
     };
 
     /// <summary>
@@ -30,6 +31,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     {
         Owner = "Sedge", OwnerRecord = BarRecords.Sedge, OwnerSquad = BarRecords.SedgeSquad, OwnerTag = "sedge", Prices = new(4_000, 15_000, 90_000), Shape = new SwampShape(),
         Seen = "with a woman in a long coat outside it", AfterFight = "Leave them there. Something will be along for them.", Nearest = 1500, Furthest = 5000,
+        Bouncer = new("Plank", BarRecords.PlankSquad, "Not here. She said not here.", "Is this the bit where I hit them?"),
     };
 
     /// <summary>
@@ -53,6 +55,11 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     /// The end of the owner's squad's tag.
     /// </summary>
     public required string OwnerTag { get; init; }
+
+    /// <summary>
+    /// Who stands at its door once hired.
+    /// </summary>
+    public required BarBouncer Bouncer { get; init; }
 
     /// <summary>
     /// Who is seen at the wreck, for the message that tells of it.
@@ -102,3 +109,9 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     /// </summary>
     public string Begins => char.ToUpperInvariant(Called[0]) + Called[1..];
 }
+
+/// <summary>
+/// A bar's bouncer: his name, which every one hired after him goes by too, what he says stepping in, and what he takes off the barkeep's shelf and
+/// says to that; "" for nothing.
+/// </summary>
+sealed record BarBouncer(string Name, string Squad, string Warning, string Challenge, string Eats = "", string Eaten = "");

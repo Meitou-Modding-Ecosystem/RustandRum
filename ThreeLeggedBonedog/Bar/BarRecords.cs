@@ -21,6 +21,8 @@ static class BarRecords
     // The swamp bar's, 300 to 399.
     public const string SwampBar = "300-ThreeLeggedBonedog.mod", SwampInn = "301-ThreeLeggedBonedog.mod";
     const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod", RatSheet = "305-ThreeLeggedBonedog.mod", SedgeTalk = "308-ThreeLeggedBonedog.mod";
+    public const string Plank = "320-ThreeLeggedBonedog.mod", PlankSquad = "321-ThreeLeggedBonedog.mod";
+    const string PlankTalk = "322-ThreeLeggedBonedog.mod", PlankStats = "323-ThreeLeggedBonedog.mod";
     public const string Sedge = "306-ThreeLeggedBonedog.mod", SedgeSquad = "307-ThreeLeggedBonedog.mod";
     public const string RatSketch = "350-ThreeLeggedBonedog.mod", RatPlain = "351-ThreeLeggedBonedog.mod", RatFramed = "352-ThreeLeggedBonedog.mod", RatBoard = "353-ThreeLeggedBonedog.mod";
 
@@ -84,6 +86,12 @@ static class BarRecords
         Ref(sedge, "inventory", ("209-gamedata.base", 1, 100, 0));
         Pours(Squad(data, SedgeSquad, "Sedge", Sedge, 0));
         SedgeSays(data);
+
+        // A Shek who walked out on the Stone Rats, armed like their Big Al. Red Sabres and Swamp Ninjas pass close by: better than the Hub's man.
+        var plank = Barkeep(data, Plank, "Plank", PlankTalk, 0, ("5276-chareditor.mod", 100, 0, 0));
+        Burly(data, plank, PlankStats, "The Drowned Rat's bouncer", 80, 62);
+        Squad(data, PlankSquad, "The Drowned Rat bouncer", Plank, 0);
+        PlankSays(data);
     }
 
     #region Buildings
@@ -368,19 +376,27 @@ static class BarRecords
 
         // The bouncer, a man as he is spoken of. Not "unique": the game never makes one of those again once dead, and the next is Big Gristle too.
         var bouncer = Barkeep(data, Bouncer, "Big Gristle", BouncerTalk, 0, ("17-gamedata.quack", 100, 0, 0));
-        // The game's level 50, and stronger and harder to put down than that: a match for a garru or a few hungry bandits, not for a raid.
-        var burly = data.Add(BouncerStats, FcsRecordType.Stats, "The Three-Legged Bonedog's bouncer");
-        foreach (var (stat, level) in data.Data.Find("468-gamedata.base")?.ToFcsRecord().Floats ?? []) burly.Floats[stat] = level;
-        (burly.Floats["strength"], burly.Floats["toughness2"], burly.Floats["attack"], burly.Floats["defence"]) = (75, 75, 56, 56);
+        // A match for a garru or a few hungry bandits, not for a raid.
+        Burly(data, bouncer, BouncerStats, "The Three-Legged Bonedog's bouncer", 75, 56);
         // Our own body for him, large and unlovely. "race" above still has the last word on what he is.
         bouncer.Filenames["body"] = @".\mods\ThreeLeggedBonedog\items\bodies\gristle.bod2";
-        bouncer.References.Remove("stats");
-        bouncer.References.Remove("weapons");
-        Ref(bouncer, "stats", (BouncerStats, 0, 100, 0));
-        // A plank, for swinging at several at once, and a first aid kit for afterwards.
-        Ref(bouncer, "weapons", ("902-gamedata.base", 1, 100, 0));
-        Ref(bouncer, "inventory", ("209-gamedata.base", 1, 100, 0));
         Squad(data, BouncerSquad, "The Three-Legged Bonedog bouncer", Bouncer, 0);
+    }
+
+    /// <summary>
+    /// Makes a bouncer of <paramref name="who"/>: the game's level 50, but stronger and harder to put down.
+    /// </summary>
+    static void Burly(ModDataContext data, FcsRecord who, string id, string name, float body, float fight)
+    {
+        var burly = data.Add(id, FcsRecordType.Stats, name);
+        foreach (var (stat, level) in data.Data.Find("468-gamedata.base")?.ToFcsRecord().Floats ?? []) burly.Floats[stat] = level;
+        (burly.Floats["strength"], burly.Floats["toughness2"], burly.Floats["attack"], burly.Floats["defence"]) = (body, body, fight, fight);
+        who.References.Remove("stats");
+        who.References.Remove("weapons");
+        Ref(who, "stats", (id, 0, 100, 0));
+        // A plank, for swinging at several at once, and a first aid kit for afterwards.
+        Ref(who, "weapons", ("902-gamedata.base", 1, 100, 0));
+        Ref(who, "inventory", ("209-gamedata.base", 1, 100, 0));
     }
 
     static FcsRecord Barkeep(ModDataContext data, string id, string name, string talk, int women, params (string, int, int, int)[] races)
@@ -583,6 +599,31 @@ static class BarRecords
         Says("A raptor came up the steps last night. Better manners than most.");
         Says("Red coats on the path? Shut the door. They never pay.");
         Says("A whole floor on top, and it still hasn't sunk. That's a hundred cats I owe somebody.", HouseUp, 1);
+        Says("I told him to watch the door. He's watched it all day. I don't think he's blinked.", Guarded, 1);
+        Says("Shame about the lad. He'd have made somebody a lovely shelf.", Unguarded, 1);
+    }
+
+    /// <summary>
+    /// Plank's words: numbers 500 on. Every Stone Rat in the game is dim, and a Shek is ashamed of having run.
+    /// </summary>
+    static void PlankSays(ModDataContext data)
+    {
+        var script = new Script(data, 500);
+        var talk = data.Add(PlankTalk, FcsRecordType.Dialogue, "Plank talk");
+        talk.Bools["monologue"] = true;
+        Always(talk);
+        foreach (string line in (string[])[
+            "Plank. No, that's me. This is also a plank.",
+            "I'm not scared of the Hounds. I just like it where they aren't.",
+            "Boss said stand here. So I'm standing here. It's going well.",
+            "I was a Stone Rat. Then I went for a walk. Still on it, really.",
+            "Shek don't run. I walked. Quickly.",
+            "The Rats won't come here. Too near the Hounds. Hang on. I'm here.",
+            "Cats are all right. Hashish is better. You can't smoke cats. I tried.",
+            "Big Al's got a plank as well. He says mine's the stupid one."])
+            Ref(talk, "lines", (script.Line(false, line, [], 0), 100, 0, 0));
+        // More conditions than the rest: always said when its chance comes up.
+        Ref(talk, "lines", (script.Line(false, "The last one was called Plank and all. Small swamp.", [(Replaced, 1, 0)], 0, 15), 100, 0, 0));
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);

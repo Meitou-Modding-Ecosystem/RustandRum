@@ -23,6 +23,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
         bar.Pouring, bar.CanHire(cats), bar.CanHireBouncer(cats)) { Prices = bar.Prices };
 
     public required BarPrices Prices { get; init; }
+    public string BouncerName { get; init; } = BarPlace.Hub.Bouncer.Name;
 
     static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
@@ -150,7 +151,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <summary>
     /// The line over the drawing while nobody pours or the bouncer is on the way; "" otherwise.
     /// </summary>
-    public string KeeperNote => Pouring ? Bouncer == BarAnswer.Busy ? "Big Gristle is on the way" : "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
+    public string KeeperNote => Pouring ? Bouncer == BarAnswer.Busy ? $"{BouncerName} is on the way" : "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
 
     /// <summary>
     /// A number as the ledger writes it, whatever the machine's language: its letters are only those of the picture.
