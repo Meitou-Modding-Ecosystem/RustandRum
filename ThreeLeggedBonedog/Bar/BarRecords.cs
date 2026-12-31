@@ -120,7 +120,8 @@ static class BarRecords
         var aim = data.Add(SquintStats, FcsRecordType.Stats, "The Drowned Rat's lookout");
         foreach (var (stat, level) in data.Data.Find("53483-Dialogue.mod")?.ToFcsRecord().Floats ?? []) aim.Floats[stat] = level;
         foreach (string stat in (string[])["strength", "toughness2", "attack", "defence", "dexterity"]) aim.Floats[stat] = 30;
-        (aim.Floats["turrets"], aim.Floats["perception"]) = (45, 30);
+        // And a far better shot than those: the turret is all this one does.
+        (aim.Floats["turrets"], aim.Floats["perception"], aim.Floats["dexterity"]) = (75, 65, 60);
         squint.References.Remove("stats");
         Ref(squint, "stats", (SquintStats, 0, 100, 0));
         Ref(squint, "inventory", ("209-gamedata.base", 1, 100, 0));
