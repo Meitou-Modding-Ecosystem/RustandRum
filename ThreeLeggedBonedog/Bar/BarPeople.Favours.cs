@@ -132,7 +132,7 @@ sealed partial class BarPeople
 
             bool found = _favours.Searched(_looksAt);
             log($"favour: the seeker looked {Ledger.GangPages.Places[_looksAt]}, and {(found ? "found it" : "found nothing")}");
-            Says(world, lead, found ? "Well, well. String round it and all. You lied to me, eh." : "Nothing. My mistake, eh. Good bar, this.");
+            Says(world, lead, found ? "Well, well. Nailed shut and all. You lied to me, eh." : "Nothing. My mistake, eh. Good bar, this.");
             if (found) world.Post("The Hounds found the parcel. Neither gang is pleased.");
             Go();
             return;
@@ -183,7 +183,7 @@ sealed partial class BarPeople
     static string[] Muttered(Errand errand) => errand switch
     {
         Errand.Parcel => ["Owner about? Quiet word.", "I can wait. I'm good at waiting.", "Don't get up. I'm not here."],
-        Errand.Seek => ["Anyone seen a parcel? Anyone?", "String round it. You'd know it if you saw it, eh.", "Somebody in here knows something."],
+        Errand.Seek => ["Anyone seen a parcel? Anyone?", "Nailed shut. You'd know it if you saw it, eh.", "Somebody in here knows something."],
         Errand.Collect => ["I've come about a parcel.", "Two days, we said."],
         Errand.Empty => ["That's not where I left it. That's not anywhere.", "We'll remember this."],
         _ => ["Who runs this place, eh?", "Hoy! Five of us, and nobody pouring!", "Dry walk from Shark. Very dry."],

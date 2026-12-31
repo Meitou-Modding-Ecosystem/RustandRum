@@ -680,14 +680,14 @@ static class BarRecords
         Always(gray);
         string[] places =
         [
-            You("It can go behind the counter.", Reply.First, "Good. Two days. If a Hound asks, you've never seen string in your life."),
-            You("It can go in the far corner.", Reply.Second, "Nobody looks in corners. Two days. If a Hound asks, you've never seen string in your life."),
-            You("It can go by the door.", Reply.Third, "By the door. Bold. Two days. If a Hound asks, you've never seen string in your life."),
+            You("It can go behind the counter.", Reply.First, "Good. Two days. If a Hound asks, you've never seen a crate in your life."),
+            You("It can go in the far corner.", Reply.Second, "Nobody looks in corners. Two days. If a Hound asks, you've never seen a crate in your life."),
+            You("It can go by the door.", Reply.Third, "By the door. Bold. Two days. If a Hound asks, you've never seen a crate in your life."),
         ];
         string no = You("Not in my bar.", Reply.No, "Then I was never here. I'll remember that I wasn't.");
         string whose = script.Line(true, "Who did it fall off?", [], 0, 100, Them("Somebody who had it coming. We only take from the bad. We're very particular about who's bad.", [.. places, no]));
         Opens(gray, Bar.Errand.Parcel, $"This fell off somebody. I'd like it to stay fallen for two days. There's {FavourBook.ParcelPay:N0} cats in it, and nobody's told you anything.", [.. places, whose, no]);
-        Opens(gray, Bar.Errand.Collect, "Two days, near enough. Where's our parcel?", You("Where you left it.", Reply.Take, "Still tied. You'd be amazed how rare that is. Your cats."));
+        Opens(gray, Bar.Errand.Collect, "Two days, near enough. Where's our parcel?", You("Where you left it.", Reply.Take, "Still nailed shut. You'd be amazed how rare that is. Your cats."));
         Opens(gray, Bar.Errand.Empty, "It's gone, isn't it? I can see it on your face. We'll remember the face.");
         Opens(gray, Bar.Errand.Going, "I was never here.");
 
@@ -697,7 +697,7 @@ static class BarRecords
         string give = You("It's here. Take it.", Reply.HandOver, "There it is. You scratch my back, I scratch yours, eh. We'll remember who had it, and we'll remember who gave it back.");
         string deny = You("Never seen it.", Reply.Deny, "Then you won't mind me having a look round, eh.");
         string what = script.Line(true, "What's in it?", [], 0, 100, Them("What's in it is ours. That's what's in it.", give, deny));
-        Opens(hound, Bar.Errand.Seek, "A parcel of ours went missing on the road from Shark. String round it, and nobody's business in it. You'd tell the Hounds if you'd seen it, yah?", give, deny, what);
+        Opens(hound, Bar.Errand.Seek, "A parcel of ours went missing on the road from Shark. Small crate, nailed shut, and nobody's business in it. You'd tell the Hounds if you'd seen it, yah?", give, deny, what);
         string free = You("Drinks are on me.", Reply.Yes, "Hoy, Hounds! Sit down! It's all free!");
         string pay = You("You pay like everyone else.", Reply.No, "Like everyone else. I'll pass that on in Shark, eh.");
         string gain = script.Line(true, "What do I get?", [], 0, 100, Them("Friends, eh. You want friends in this swamp. Ask anyone who hasn't got any. Bring a shovel.", free, pay));
