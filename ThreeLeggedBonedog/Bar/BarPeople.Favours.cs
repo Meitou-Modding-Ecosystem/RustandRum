@@ -63,12 +63,13 @@ sealed partial class BarPeople
         double now = world.GameHours;
         books.DryUntil = _favours.DryUntil;
         if (bar.PlayerNear(world, Sight)) Rumour(world, now);
+        StepLoserOut(world, site, post);
         if (!_called)
         {
             if (!bar.Ready || !books.Pouring || books.Work == BarState.RaiseHouse || !bar.PlayerNear(world, Sight) || world.Fixtures.AllDoorsLocked(site.Id)) return;
-            if (_favours.Due(now) is not { } errand || RoadEnd(world, site, post) is not { } road) return;
+            if (_favours.Due(now, Dealing(world) is not null) is not { } errand || RoadEnd(world, site, post) is not { } road) return;
 
-            string template = errand switch { Errand.Table => BarRecords.HoundTable, Errand.Seek => BarRecords.HoundSquad, _ => BarRecords.GrayflayerSquad };
+            string template = errand switch { Errand.Table => BarRecords.HoundTable, Errand.Seek => BarRecords.HoundSquad, Errand.Cards => BarRecords.BlackshifterSquad, _ => BarRecords.GrayflayerSquad };
             if (!Send(world, bar, template, place.FavourTag + (_favours.Visitor + 1), road, 0, 80, 0)) return;
 
             _favours.Begin(errand, now);
@@ -101,7 +102,7 @@ sealed partial class BarPeople
         if (Struck(world, slots))
         {
             log($"favour: the player's people went for the visitor ({_favours.Now})");
-            world.Post(_favours.Now is Errand.Seek or Errand.Table or Errand.Feast ? "The Hounds won't forget that." : "The Grayflayers won't forget that.");
+            world.Post($"The {_favours.Theirs} won't forget that.");
             _favours.Attacked(now);
             Release(world, squad);
             (_called, _looksAt) = (false, -1);
@@ -110,9 +111,11 @@ sealed partial class BarPeople
 
         if (!bar.Ready) { _favours.Over(now); Go(); return; }
 
-        int lead = slots.FirstOrDefault(s => world.Characters.Cold(s)!.RecordId is BarRecords.Hound or BarRecords.Grayflayer, slots[0]);
+        int lead = slots.FirstOrDefault(s => world.Characters.Cold(s)!.RecordId is BarRecords.Hound or BarRecords.Grayflayer or BarRecords.Blackshifter, slots[0]);
         var others = slots.Where(s => s != lead).ToList();
         if (_favours.Now == Errand.Feast) { Feast(world, bar, site, books, lead, slots, now); return; }
+
+        if (_favours.Now is Errand.Game or Errand.Sore) { StepGame(world, bar, site, books, post, lead, now); return; }
 
         var crowd = place.Shape.Crowd(second);
         for (int i = 0; i < others.Count; i++)
@@ -158,6 +161,7 @@ sealed partial class BarPeople
         {
             Errand.Table => $"A table of Hounds at {place.Called}. One of them wants a word.",
             Errand.Seek => $"A Hound at {place.Called} is asking about a parcel.",
+            Errand.Cards => $"A Blackshifter at {place.Called} has an offer.",
             _ => $"A Grayflayer at {place.Called} wants a word.",
         });
         var lines = Muttered(_favours.Now);
@@ -186,6 +190,7 @@ sealed partial class BarPeople
         Errand.Seek => ["Anyone seen a parcel? Anyone?", "Nailed shut. You'd know it if you saw it, eh.", "Somebody in here knows something."],
         Errand.Collect => ["I've come about a parcel.", "Two days, we said."],
         Errand.Empty => ["That's not where I left it. That's not anywhere.", "We'll remember this."],
+        Errand.Cards => ["Owner? I've an offer. It's about your table.", "I like this table. I like who sits at it.", "No hurry. The house never hurries."],
         _ => ["Who runs this place, eh?", "Hoy! Five of us, and nobody pouring!", "Dry walk from Shark. Very dry."],
     };
 
@@ -243,8 +248,7 @@ sealed partial class BarPeople
         if (reply == Reply.Deny) { if (_favours.Now == Errand.Seek) Deny(world, now); return; }
 
         var asked = _favours.Now;
-        int pays = _favours.Answer(reply, now);
-        if (pays < 0) return;
+        if (reply == Reply.Refund && world.Player.Money < FavourBook.Loss || _favours.Answer(reply, now) is not { } pays) return;
 
         log($"favour: {asked}, {reply}");
         world.Player.Money += pays;
@@ -256,7 +260,9 @@ sealed partial class BarPeople
         }
         else if (reply == Reply.HandOver) Guestbook.Note($"Gave the Hounds back a parcel the Grayflayers had hidden at {place.Called}.");
 
-        if (_favours.Now == Errand.Feast)
+        if (asked == Errand.Sore) Settled(world, books, reply);
+        if (_favours.Now == Errand.Game) (_loser, _loserSent, _rounds, _mutter, _mutters) = (_favours.Visitor, false, 0, 0, now + 0.2);
+        else if (_favours.Now == Errand.Feast)
         {
             (_mutter, _mutters) = (0, now + 0.3);
             Owner(world, "There goes the shelf.");
@@ -277,15 +283,10 @@ sealed partial class BarPeople
     {
         if (_favours is not { Now: Errand.Held, Sought: false, Mentioned: false, Spot: >= 0 } || now < _favours.SeekAt - 8) return;
 
-        foreach (var party in _parties)
-            if (Find(world, place.GuestTag + party.Number) is { } squad)
-                foreach (int slot in Loaded(world, squad).Where(s => Lives(world, s) && world.Characters.Cold(s)?.Running?.Row == SeatRow && Quiet(world, s)))
-                {
-                    _favours.Mentioned = true;
-                    Says(world, slot, "There's a Hound going door to door about a parcel. I said, what parcel?");
-                    log("favour: a guest has heard of the seeker");
-                    return;
-                }
+        if (!Remark(world, "There's a Hound going door to door about a parcel. I said, what parcel?")) return;
+
+        _favours.Mentioned = true;
+        log("favour: a guest has heard of the seeker");
     }
 
     /// <summary>
@@ -324,11 +325,16 @@ sealed partial class BarPeople
         w.Write(_called);
         w.Write(_going);
         w.Write(_goneBy);
+        w.Write(_loser);
+        w.Write(_loserSent);
+        w.Write(_rounds);
     }
 
     void ReadFavours(BinaryReader? r)
     {
+        (_loser, _loserSent, _loserSeen, _rounds) = (0, false, false, 0);
         (_favours, _called, _going, _goneBy, _calledSeen, _looksAt, _mutter, _mutters, _outSince) = (r is null ? new() : FavourBook.Read(r), false, false, 0, false, -1, 1, 0, -1);
         if (r is not null) (_called, _going, _goneBy) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadDouble());
+        if (r is not null) (_loser, _loserSent, _rounds) = (r.ReadInt32(), r.ReadBoolean(), r.ReadInt32());
     }
 }

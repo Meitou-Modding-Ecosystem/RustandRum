@@ -26,6 +26,8 @@ static class BarRecords
     public const string Sedge = "306-ThreeLeggedBonedog.mod", SedgeSquad = "307-ThreeLeggedBonedog.mod";
     public const string Grayflayer = "324-ThreeLeggedBonedog.mod", GrayflayerSquad = "325-ThreeLeggedBonedog.mod", Hound = "327-ThreeLeggedBonedog.mod", HoundSquad = "328-ThreeLeggedBonedog.mod",
         ThirstyHound = "344-ThreeLeggedBonedog.mod", HoundTable = "345-ThreeLeggedBonedog.mod", Parcel = "348-ThreeLeggedBonedog.mod";
+    public const string Blackshifter = "358-ThreeLeggedBonedog.mod", BlackshifterSquad = "359-ThreeLeggedBonedog.mod", Loser = "346-ThreeLeggedBonedog.mod", LoserSquad = "347-ThreeLeggedBonedog.mod";
+    const string BlackshifterTalk = "360-ThreeLeggedBonedog.mod", LoserTalk = "349-ThreeLeggedBonedog.mod";
     const string GrayflayerTalk = "326-ThreeLeggedBonedog.mod", HoundTalk = "329-ThreeLeggedBonedog.mod";
     public const string Rum = "1015-gamedata.base", Grog = "42311-changes_otto.mod";
     public const string RatSketch = "350-ThreeLeggedBonedog.mod", RatPlain = "351-ThreeLeggedBonedog.mod", RatFramed = "352-ThreeLeggedBonedog.mod", RatBoard = "353-ThreeLeggedBonedog.mod";
@@ -127,7 +129,13 @@ static class BarRecords
         Ref(table, "squad", (ThirstyHound, 4, 0, 0));
         // Five, as they say, whatever the player's squad size setting is.
         table.Bools["dont multiply"] = true;
+        // A Hive Prince, as the casinos' own dealers are.
+        Member(Blackshifter, "Blackshifter", "48711-Dialogue.mod", BlackshifterTalk, ("5346-stick_people.mod", 100, 0, 0));
+        Squad(data, BlackshifterSquad, "A Blackshifter", Blackshifter, 0);
+        Member(Loser, "Grayflayer", "48709-Dialogue.mod", LoserTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0), ("5276-chareditor.mod", 100, 0, 0));
+        Squad(data, LoserSquad, "A Grayflayer who likes cards", Loser, 0);
         GangsSay(data);
+        CardsSay(data);
     }
 
     #region Buildings
@@ -663,6 +671,38 @@ static class BarRecords
             Ref(talk, "lines", (script.Line(false, line, [], 0), 100, 0, 0));
         // More conditions than the rest: always said when its chance comes up.
         Ref(talk, "lines", (script.Line(false, "The last one was called Plank and all. Small swamp.", [(Replaced, 1, 0)], 0, 15), 100, 0, 0));
+    }
+
+    /// <summary>
+    /// The Blackshifter who wants the card table, and the Grayflayer who loses at it: numbers 700 on.
+    /// </summary>
+    static void CardsSay(ModDataContext data)
+    {
+        var script = new Script(data, 700);
+        string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
+        string You(string text, Reply does, string answer, params (int, int, int)[] when) => script.Line(true, text, when, (Told, (int)does), 100, Them(answer));
+        void Opens(FcsRecord talk, Errand when, string text, params string[] then) => Ref(talk, "lines", (script.Line(false, text, [(Errand, (int)when, 0)], 0, 100, then), 100, 0, 0));
+
+        var shifter = data.Add(BlackshifterTalk, FcsRecordType.Dialogue, "Blackshifter talk");
+        shifter.Bools["monologue"] = true;
+        Always(shifter);
+        string yes = You("Scratch away.", Reply.Yes, "You won't notice a thing. Neither will they.");
+        string no = You("Not in my bar.", Reply.No, "An honest game, then. I've seen one of those. Nobody enjoyed it.");
+        string honest = script.Line(true, "Is that honest?", [], 0, 100, Them("The cards are very honest. They say whatever we tell them.", yes, no));
+        Opens(shifter, Bar.Errand.Cards, "Your dealer's one of ours. Did he say? Tonight I'd like to stand behind your guests and scratch my nose. He'll know what it means. The house gets a cut.", yes, no, honest);
+        Opens(shifter, Bar.Errand.Game, "Not now. He's about to have a good idea.");
+        Opens(shifter, Bar.Errand.Sore, "He lost. It happens. It's been happening all night.");
+        Opens(shifter, Bar.Errand.Going, "Big Darkbrow sends his regards. He keeps count of them.");
+
+        var loser = data.Add(LoserTalk, FcsRecordType.Dialogue, "Grayflayer at cards talk");
+        loser.Bools["monologue"] = true;
+        Always(loser);
+        Opens(loser, Bar.Errand.Game, "Not now. I'm about to win.");
+        Opens(loser, Bar.Errand.Sore, $"I've been robbed. I know what it looks like, I do it for a living. {FavourBook.Loss} cats, and that hiver's been scratching his nose all night.",
+            You($"Here's your {FavourBook.Loss} cats.", Reply.Refund, "Fair enough. I'll say it's a fair house. I'll leave out the table.", (Money, FavourBook.Loss, AtLeast)),
+            You("A game's a game.", Reply.Shrug, "So it is. We've a few of our own."),
+            You("The hiver goes. Now.", Reply.Expel, "You heard. Out. And mind your nose on the door."));
+        Opens(loser, Bar.Errand.Going, "I'm off. I've nothing left to stay with.");
     }
 
     /// <summary>

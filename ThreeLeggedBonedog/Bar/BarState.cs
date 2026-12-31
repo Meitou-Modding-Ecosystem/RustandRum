@@ -316,6 +316,25 @@ public sealed class BarState
     public void Earn(int renown) => Renown += renown;
 
     /// <summary>
+    /// Renown lost, but never below what the last upgrade needed.
+    /// </summary>
+    public void Lose(int renown)
+    {
+        int needed = Stage == BarStage.House || Work == RaiseHouse ? HouseRenown : Upgrades.Choices.Any(c => _done.Contains(c.Id) || Work == c.Id) ? PagesRenown : 0;
+        Renown = Math.Min(Renown, Math.Max(needed, Renown - renown));
+    }
+
+    /// <summary>
+    /// The house's cut of a game, on top of the day's takings. Returns what went in the till: nothing into a full one.
+    /// </summary>
+    public int Skim(int cats)
+    {
+        int paid = Open ? Math.Clamp(Takings * TillDays - Till, 0, cats) : 0;
+        Till += paid;
+        return paid;
+    }
+
+    /// <summary>
     /// The game hour until which nobody pays for a drink. Not saved here: the favours keep it.
     /// </summary>
     public double DryUntil { get; set; } = double.MinValue;

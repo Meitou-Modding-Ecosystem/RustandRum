@@ -61,7 +61,7 @@ public sealed class FavourTests
         Assert.Equal((hounds, grayflayers), Standing(book));
         Assert.Equal(Errand.Empty, book.Due(148));
         book.Begin(Errand.Empty, 148);
-        Assert.Equal(-1, book.Answer(Reply.Take, 148));
+        Assert.Null(book.Answer(Reply.Take, 148));
         book.Over(148);
         Assert.Equal(Errand.None, book.Now);
     }
@@ -70,7 +70,7 @@ public sealed class FavourTests
     public void The_Hounds_drink_for_nothing_or_are_told_to_pay()
     {
         var book = Asked(Errand.Table);
-        Assert.Equal(-1, book.Answer(Reply.HandOver, 140));
+        Assert.Null(book.Answer(Reply.HandOver, 140));
         book.Answer(Reply.Yes, 140);
         Assert.Equal((Errand.Feast, 140 + FavourBook.Free), (book.Now, book.DryUntil));
         book.Drunk(148);
@@ -80,6 +80,67 @@ public sealed class FavourTests
         book.Answer(Reply.No, 140);
         Assert.Equal((-1, 0), Standing(book));
         Assert.Equal(double.MinValue, book.DryUntil);
+    }
+
+    static FavourBook AtCards()
+    {
+        var book = new FavourBook();
+        double now = 100;
+        book.Due(now - 6);
+        foreach (var errand in (Errand[])[Errand.Parcel, Errand.Table, Errand.Cards])
+        {
+            Assert.Equal(errand, book.Due(now, cards: true));
+            book.Begin(errand, now);
+            if (errand != Errand.Cards) book.Over(now);
+            now += FavourBook.Between;
+        }
+
+        return book;
+    }
+
+    [Theory]
+    [InlineData(Reply.Refund, -FavourBook.Loss, 1, 0)]
+    [InlineData(Reply.Shrug, 0, 2, -1)]
+    [InlineData(Reply.Expel, 0, -2, 1)]
+    public void A_crooked_game_leaves_somebody_cross(object reply, int cats, int blackshifters, int grayflayers)
+    {
+        var book = AtCards();
+        Assert.Equal(0, book.Answer(Reply.Yes, 180));
+        Assert.Null(book.Answer((Reply)reply, 180));
+        book.Fleeced(184);
+        Assert.Equal(cats, book.Answer((Reply)reply, 184));
+        Assert.Equal((blackshifters, grayflayers), (book.Standing(Gang.Blackshifters), book.Standing(Gang.Grayflayers)));
+        Assert.Equal((Errand.None, 184 + FavourBook.Between), (book.Now, book.Next));
+        // Without a dealer at a card table they don't come.
+        Assert.Equal(Errand.Table, AskedThrice().Due(1000));
+    }
+
+    static FavourBook AskedThrice()
+    {
+        var book = new FavourBook();
+        foreach (double now in (double[])[100, 200, 300]) { book.Due(now - 6); book.Begin(book.Due(now + 6)!.Value, now + 6); book.Over(now + 6); }
+        return book;
+    }
+
+    [Fact]
+    public void Renown_falls_but_not_below_what_was_needed()
+    {
+        var bar = BarStateTests.Dive();
+        bar.Give(3);
+        bar.Lose(2);
+        Assert.Equal(1, bar.Renown);
+        bar.Lose(2);
+        Assert.Equal(0, bar.Renown);
+        bar.Give(BarState.PagesRenown);
+        long cats = 100_000;
+        Assert.Equal(BarAnswer.Done, bar.Start(Upgrades.LampPosts, ref cats, 24));
+        bar.Lose(2);
+        Assert.Equal(BarState.PagesRenown, bar.Renown);
+
+        Assert.Equal(150, bar.Skim(150));
+        Assert.Equal(0, bar.Today);
+        while (bar.Skim(150) > 0) { }
+        Assert.Equal(bar.Takings * BarState.TillDays, bar.Till);
     }
 
     [Fact]
@@ -165,6 +226,9 @@ public sealed class FavourTests
             {
                 foreach (var (x, z, _) in hides)
                     Assert.True(MathF.Abs(piece.X - x) >= 5 || MathF.Abs(piece.Z - z) >= 5, $"the parcel at {x}, {z} is in {piece.Key}");
+                if (piece.Key is not ("card-table" or BarLayout.DealerSeat) && shape.Of(second, done.ToHashSet()).FirstOrDefault(p => p.Key == "card-table") is { } cards)
+                    foreach (var (x, z) in ((float, float)[])[(cards.X, cards.Z - 13), (cards.X + 14, cards.Z - 7)])
+                        Assert.True(MathF.Abs(piece.X - x) >= 7 || MathF.Abs(piece.Z - z) >= 7, $"at the card table somebody stands in {piece.Key}");
                 foreach (var stand in shape.Crowd(second).Append(shape.Visitor(second)))
                     Assert.True(MathF.Abs(piece.X - stand.X) >= 7 || MathF.Abs(piece.Z - stand.Z) >= 7, $"somebody stands at {stand} in {piece.Key}");
             }

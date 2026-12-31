@@ -50,7 +50,9 @@ Standing with each gang is a page in the ledger, and it belongs to the bar alone
 | The parcel, kept | Grayflayers, 1,000 cats, renown | Hounds, only if they catch you lying |
 | The parcel, given back | Hounds | Grayflayers |
 | Drinks for the Hounds | Hounds, renown | Nobody. The shelf goes bare and 24 hours bring no cats |
-| Friendly cards | Blackshifters | Grayflayers, and some renown |
+| Friendly cards, and "A game's a game" | Blackshifters, 600 cats in the till | Grayflayers, 2 renown |
+| Friendly cards, and his 500 cats back | Blackshifters a little, 600 cats in the till | Nobody |
+| Friendly cards, and the hiver thrown out | Grayflayers, 1 renown, 600 cats in the till | Blackshifters |
 
 The visitor's own words say who will mind. Each gang has its page, with who they are in a few lines, what they want and what they last thought of you.
 
@@ -69,14 +71,15 @@ One at a time, every two or three days, and only while your squad is near. Sayin
 1. Done: **the parcel** (Grayflayers). It fell off somebody. Hide it for two days: behind the counter, in the far corner or by the door. A guest mentions a Hound going round asking, and then the Hound comes in.
    Hand it over, or say you've never seen it, and he looks in one of the three places. Two days on the Grayflayer is back for it. (Not Red Sabres, as this first said: in the game they attack on sight and ask nothing.)
 2. Done: **drinks for the Hounds**. Five of them, as the Bar has few seats. They drink the shelf bare, and nobody pays for 24 hours. The other guests leave.
-3. **Friendly cards** (Blackshifters). Three days of crooked cards: more in the till, less renown. A Blackshifter sits at the card table and deals, somebody loses and says so, and one of them wants his cats back from you.
+3. Done: **friendly cards** (Blackshifters), once there is a card table with its dealer. The dealer is the game's own casino dealer, a Blackshifter. For one night another stands behind whoever plays and
+   scratches his nose. A Grayflayer comes in, loses 500 cats over four rounds, and wants them back from you, with the hiver still standing there. One night and not three days, so that all of it can be watched.
 4. **Somebody in the back** (a drifter). Hide them until morning. The Twinblades come at night and offer cats for them.
 5. **Protection** (a Stone Rat). Pay, refuse, or mention the Hounds. In good standing with the Hounds, he remembers he's needed elsewhere.
 
 ## Renown
 
 - From favours kept, trouble seen off and most upgrades. A day open adds less than at The Hub.
-- Unlike the first bar's it can fall, but never below what the last upgrade needed.
+- Unlike the first bar's it can fall, but never below what the last upgrade needed (done: `BarState.Lose`).
 - Every upgrade can be reached without a fight and without another mod.
 - PZA's arm wrestling stays an extra, here as at The Hub.
 
@@ -121,7 +124,7 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
 2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
    laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
 3. Done: Sedge (her own person, her words, the swamp's prices).
-4. Done: the gangs' pages and the first two favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`), to be played before the other three.
+4. Done: the gangs' pages and the first three favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`, `Bar/BarPeople.Cards.cs`), to be played before the other two.
 5. Trouble, then the watch post.
 
 Bouts (fist fights with bets, on the platform outside) come after that, and lead on to Squin.

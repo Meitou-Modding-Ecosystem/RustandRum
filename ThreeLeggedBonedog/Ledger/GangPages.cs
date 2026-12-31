@@ -17,7 +17,7 @@ static class GangPages
         (Gang.Hounds, "The Hounds", "The top dogs. They grow most of the hemp there is, make hashish of it, which all three nations ban. Big Grim runs them from Shark. "
             + "Some say she is mad, and it got them to the top all the same. Rot is theirs, so they are your neighbours.", "A drink, a favour, and for you to remember whose swamp it is."),
         (Gang.Blackshifters, "The Blackshifters", "Hivers without a hive. They run the casinos in Shark and Mud Town, and lend cats to anyone who loses in them. Big Darkbrow sees that it is paid back. "
-            + "Plenty of people call their games crooked. They say it on the way out.", "Your card table."),
+            + "Plenty of people call their games crooked. They say it on the way out.", "A card table with a dealer at it, and you looking the other way."),
         (Gang.Grayflayers, "The Grayflayers", "Raids, heists and quiet jobs, for people who pay well. They keep to themselves, and are said to steal only from the bad. "
             + "Big Gray leads them from a village of their own, and their smugglers turn up wherever nobody asks questions.", "Somewhere nobody looks."),
         (Gang.StoneRats, "The Stone Rats", "Thugs, with a protection racket. They beat cats out of honest businesses, and yours will do. Big Al leads them. "
@@ -47,6 +47,9 @@ static class GangPages
     {
         Errand.Parcel => "A Grayflayer is here for a quiet word.",
         Errand.Table => "Hounds, and they look thirsty.",
+        Errand.Cards => "A Blackshifter has an offer.",
+        Errand.Game => "The Blackshifters have the card table.",
+        Errand.Sore => "Somebody lost at cards, and wants a word.",
         Errand.Seek => "A Hound is asking after a parcel.",
         Errand.Collect or Errand.Empty => "A Grayflayer is back for a parcel.",
         Errand.Feast => "The Hounds are drinking for nothing.",

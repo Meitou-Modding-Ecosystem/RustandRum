@@ -147,7 +147,7 @@ sealed class SwampShape : BarShape
     }
 
     // Behind the counter, in the far corner and by the door (GangPages.Places).
-    public override IReadOnlyList<(float X, float Z, float Yaw)> Hides(bool second) => second ? [(80, 22, 12), (-92, -26, 30), (-10, 46, 8)] : [(64, 24, 12), (-78, -26, 30), (-10, 38, 8)];
+    public override IReadOnlyList<(float X, float Z, float Yaw)> Hides(bool second) => second ? [(80, 22, 12), (-95, 16, 30), (-10, 46, 8)] : [(64, 24, 12), (-78, -26, 30), (-10, 38, 8)];
     public override float BarkeepYaw(bool second) => 270;
     public override Vector3 Reader(bool second) => new(second ? 63 : 49, Floors[0], 26);
     public override Footing Footing => new(new(-150, -100), new(210, 200), 210, 100, 50, 8, new(3, 142), 30, 12, new(135, 105));

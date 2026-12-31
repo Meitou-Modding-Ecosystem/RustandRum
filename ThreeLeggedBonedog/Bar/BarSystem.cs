@@ -75,9 +75,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public Func<int> Times { get; init; } = () => 1;
 
     /// <summary>
-    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours.
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 8 the loser at cards.
     /// </summary>
-    const int PlaceFormat = 7;
+    const int PlaceFormat = 8;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
@@ -138,6 +138,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// <summary>
     /// What the gang's visitor here wants, and what they are told.
     /// </summary>
+    internal FavourBook? Favours => _people?.Favours;
     public int ErrandNow => _people?.ErrandNow ?? 0;
     public void Tell(World world, int reply)
     {

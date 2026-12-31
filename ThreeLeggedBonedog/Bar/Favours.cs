@@ -50,6 +50,13 @@ enum Errand
     /// The parcel is hidden, or was handed over, and nobody is here about it.
     /// </summary>
     Held = 8,
+
+    /// <summary>
+    /// A Blackshifter wants the card table for a night, the game is on, and somebody has lost at it.
+    /// </summary>
+    Cards = 9,
+    Game = 10,
+    Sore = 11,
 }
 
 /// <summary>
@@ -69,6 +76,13 @@ enum Reply
     Deny = 6,
     Take = 7,
     Yes = 8,
+
+    /// <summary>
+    /// What the loser at the card table is told.
+    /// </summary>
+    Refund = 9,
+    Shrug = 10,
+    Expel = 11,
 }
 
 /// <summary>
@@ -76,12 +90,12 @@ enum Reply
 /// </summary>
 sealed class FavourBook
 {
-    public const int Most = 5, ParcelPay = 1_000, KeptRenown = 3, FeastRenown = 3, Places = 3;
+    public const int Most = 5, ParcelPay = 1_000, KeptRenown = 3, FeastRenown = 3, Places = 3, Rounds = 4, Cut = 150, Loss = 500, CrookedRenown = 2;
 
     /// <summary>
-    /// The game hours: an offer stands, a parcel is kept, the Hounds stay, they drink for nothing, between two favours, and until another comes for one lost on the way.
+    /// The game hours: an offer stands, a parcel is kept, the Hounds stay, they drink for nothing, between two favours, until another comes for one lost on the way, and a night's cards.
     /// </summary>
-    public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 40, Again = 6;
+    public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 40, Again = 6, Plays = 10;
 
     readonly int[] _standing = new int[5];
     readonly string[] _last = ["", "", "", "", ""];
@@ -126,14 +140,15 @@ sealed class FavourBook
     /// <summary>
     /// What the next visitor would come for at game hour <paramref name="now"/>; null for nobody. Asked only while the player is there to see it.
     /// </summary>
-    public Errand? Due(double now)
+    /// <param name="cards">Whether there is a card table with its dealer at it.</param>
+    public Errand? Due(double now, bool cards = false)
     {
         if (Now == Errand.Held)
             // However long the player was away, the owners look for it before it is fetched.
             return !Sought && Spot >= 0 ? now >= SeekAt ? Errand.Seek : null : now >= CollectAt ? Spot >= 0 ? Errand.Collect : Errand.Empty : null;
         if (Now != Errand.None) return null;
         if (Next < 0) Next = now + 6;
-        return now < Next ? null : Asked % 2 == 0 ? Errand.Parcel : Errand.Table;
+        return now < Next ? null : (Asked % (cards ? 3 : 2)) switch { 0 => Errand.Parcel, 1 => Errand.Table, _ => Errand.Cards };
     }
 
     /// <summary>
@@ -141,16 +156,16 @@ sealed class FavourBook
     /// </summary>
     public void Begin(Errand errand, double now)
     {
-        if (errand is Errand.Parcel or Errand.Table) Asked++;
+        if (errand is Errand.Parcel or Errand.Table or Errand.Cards) Asked++;
         if (errand == Errand.Seek) (Sought, CollectAt) = (true, Math.Max(CollectAt, now + 12));
         (Now, Until) = (errand, now + Waits);
         Visitor++;
     }
 
     /// <summary>
-    /// What the visitor is told. Returns the cats they pay; -1 for an answer to nothing they asked.
+    /// What the visitor is told. Returns the cats they pay, or less than nothing for what they are paid; null for an answer to nothing they asked.
     /// </summary>
-    public int Answer(Reply reply, double now)
+    public int? Answer(Reply reply, double now)
     {
         switch (Now, reply)
         {
@@ -180,8 +195,31 @@ sealed class FavourBook
                 (Now, Until, DryUntil) = (Errand.Feast, now + Stays, now + Free);
                 _last[(int)Gang.Hounds] = "They are drinking your bar dry.";
                 return 0;
+            case (Errand.Cards, Reply.No):
+                Change(Gang.Blackshifters, -1, "You wanted an honest game.");
+                Rest(now);
+                return 0;
+            case (Errand.Cards, Reply.Yes):
+                (Now, Until) = (Errand.Game, now + Plays);
+                _last[(int)Gang.Blackshifters] = "They have your card table for the night.";
+                return 0;
+            case (Errand.Sore, Reply.Refund):
+                Change(Gang.Blackshifters, 1, "They had a good night, and you paid for it.");
+                _last[(int)Gang.Grayflayers] = "You gave one of them his cats back.";
+                Rest(now);
+                return -Loss;
+            case (Errand.Sore, Reply.Shrug):
+                Change(Gang.Blackshifters, 2, "They had a very good night at your table.");
+                Change(Gang.Grayflayers, -1, "One of them was fleeced at your table.");
+                Rest(now);
+                return 0;
+            case (Errand.Sore, Reply.Expel):
+                Change(Gang.Blackshifters, -2, "You threw their man out.");
+                Change(Gang.Grayflayers, 1, "You threw out the man who fleeced one of them.");
+                Rest(now);
+                return 0;
             default:
-                return -1;
+                return null;
         }
     }
 
@@ -209,6 +247,20 @@ sealed class FavourBook
     }
 
     /// <summary>
+    /// Somebody has lost all he had at the card table.
+    /// </summary>
+    public void Fleeced(double now) => (Now, Until) = (Errand.Sore, now + 4);
+
+    /// <summary>
+    /// The game is over, and nobody was there to lose at it.
+    /// </summary>
+    public void Quiet(double now)
+    {
+        Change(Gang.Blackshifters, 1, "You lent them your table. It was a slow night.");
+        Rest(now);
+    }
+
+    /// <summary>
     /// The visitor's time is up, or they are gone, and it is nobody's fault.
     /// </summary>
     public void Over(double now)
@@ -226,7 +278,7 @@ sealed class FavourBook
     {
         if (Now == Errand.Seek) (Now, Sought, SeekAt) = (Errand.Held, false, now + Again);
         else if (Now is Errand.Collect or Errand.Empty) (Now, CollectAt) = (Errand.Held, now + Again);
-        else if (Now is Errand.Parcel or Errand.Table) (Now, Asked, Next) = (Errand.None, Asked - 1, now + Again);
+        else if (Now is Errand.Parcel or Errand.Table or Errand.Cards) (Now, Asked, Next) = (Errand.None, Asked - 1, now + Again);
         else Over(now);
     }
 
@@ -235,13 +287,31 @@ sealed class FavourBook
     /// </summary>
     public void Attacked(double now)
     {
-        var gang = Now is Errand.Seek or Errand.Table or Errand.Feast ? Gang.Hounds : Gang.Grayflayers;
-        Change(gang, -3, "You drew a blade on them.");
+        Change(Theirs, -3, "You drew a blade on them.");
         if (Now == Errand.Seek) { Now = Errand.Held; return; }
 
         Spot = -1;
         Rest(now);
     }
+
+    /// <summary>
+    /// The player's people went for the one at the card table.
+    /// </summary>
+    public void AttackedLoser(double now)
+    {
+        Change(Gang.Grayflayers, -3, "He lost his cats, and then you drew a blade on him.");
+        Rest(now);
+    }
+
+    /// <summary>
+    /// The gang whose visitor is here.
+    /// </summary>
+    public Gang Theirs => Now switch
+    {
+        Errand.Seek or Errand.Table or Errand.Feast => Gang.Hounds,
+        Errand.Cards or Errand.Game or Errand.Sore => Gang.Blackshifters,
+        _ => Gang.Grayflayers,
+    };
 
     void Rest(double now) => (Now, Next) = (Errand.None, now + Between);
 
