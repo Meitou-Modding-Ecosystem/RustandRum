@@ -29,6 +29,10 @@ Furniture is the game's own, as now. The models are copied in, so nobody needs B
 gang in the swamp wants a slice of the place, and she'd sooner pour drinks than do the sums. She stays on as barkeep. The bar is **The Drowned Rat**. The
 Stone Rats take that personally.
 
+**Behind the counter** (Sedge, and whoever pours after her): what the game's own swamp bars sell. Mostly sake, with dried fish, dried meat and a few pieces of hashish
+a day, and gohan and thinfish once the Inn stands. No rum and no grog: the swamp's people don't deal in them. Hashish is made and sold openly in the swamp, and
+outlawed by the Empire, the Holy Nation, the Shek and the slavers. Checked against the game's own stock lists, 2026-12-31.
+
 ## The gangs
 
 Standing with each gang is a page in the ledger, and it belongs to the bar alone. It never changes the game's own faction relations, so a favour can't start a war.

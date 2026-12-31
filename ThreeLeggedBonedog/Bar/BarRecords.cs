@@ -25,6 +25,8 @@ static class BarRecords
     public const string Squint = "372-ThreeLeggedBonedog.mod", SquintSquad = "373-ThreeLeggedBonedog.mod";
     const string SquintTalk = "374-ThreeLeggedBonedog.mod", SquintStats = "375-ThreeLeggedBonedog.mod";
     public const string WatchPost = "309-ThreeLeggedBonedog.mod";
+    // What the swamp's bar keeps behind the counter, and whoever pours it after Sedge.
+    public const string SwampShelf = "376-ThreeLeggedBonedog.mod", SwampKeeperSquad = "377-ThreeLeggedBonedog.mod";
     const string PlankTalk = "322-ThreeLeggedBonedog.mod", PlankStats = "323-ThreeLeggedBonedog.mod";
     public const string Sedge = "306-ThreeLeggedBonedog.mod", SedgeSquad = "307-ThreeLeggedBonedog.mod";
     public const string Grayflayer = "324-ThreeLeggedBonedog.mod", GrayflayerSquad = "325-ThreeLeggedBonedog.mod", Hound = "327-ThreeLeggedBonedog.mod", HoundSquad = "328-ThreeLeggedBonedog.mod",
@@ -35,7 +37,7 @@ static class BarRecords
     const string RunawayTalk = "363-ThreeLeggedBonedog.mod", TwinbladeTalk = "367-ThreeLeggedBonedog.mod", StoneRatTalk = "371-ThreeLeggedBonedog.mod";
     const string BlackshifterTalk = "360-ThreeLeggedBonedog.mod", LoserTalk = "349-ThreeLeggedBonedog.mod";
     const string GrayflayerTalk = "326-ThreeLeggedBonedog.mod", HoundTalk = "329-ThreeLeggedBonedog.mod";
-    public const string Rum = "1015-gamedata.base", Grog = "42311-changes_otto.mod";
+    public const string Rum = "1015-gamedata.base", Grog = "42311-changes_otto.mod", Sake = "42310-changes_otto.mod", Hashish = "1230-gamedata.base";
     public const string RatSketch = "350-ThreeLeggedBonedog.mod", RatPlain = "351-ThreeLeggedBonedog.mod", RatFramed = "352-ThreeLeggedBonedog.mod", RatBoard = "353-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
@@ -96,7 +98,12 @@ static class BarRecords
         Ref(sedge, "weapons", ("475-gamedata.base", 1, 100, 0));
         Ref(sedge, "clothing", ("2165-gamedata.base", 1, 100, 0), ("1168-gamedata.base", 1, 100, 0), ("550-gamedata.base", 1, 100, 0), ("2306-clothes_v1.mod", 1, 100, 0), ("2185-gamedata.base", 1, 100, 0));
         Ref(sedge, "inventory", ("209-gamedata.base", 1, 100, 0));
-        Pours(Squad(data, SedgeSquad, "Sedge", Sedge, 0));
+        // As the game's own swamp bars: sake, fish, dried meat and a little hashish. The swamp's people don't deal in rum or grog.
+        var shelf = data.Add(SwampShelf, FcsRecordType.VendorList, "The Drowned Rat's shelf");
+        shelf.Ints["items count"] = Stock;
+        Ref(shelf, "items", (Sake, 58, 0, 0), ("50518-Newwworld.mod", 14, 0, 0), ("42334-changes_otto.mod", 14, 0, 0), (Hashish, 14, 0, 0));
+        Pours(Squad(data, SedgeSquad, "Sedge", Sedge, 0), SwampShelf);
+        Pours(Squad(data, SwampKeeperSquad, "The Drowned Rat barkeep", Keeper, 0), SwampShelf);
         SedgeSays(data);
 
         // A Shek who walked out on the Stone Rats, armed like their Big Al. Red Sabres and Swamp Ninjas pass close by: better than the Hub's man.
@@ -501,19 +508,19 @@ static class BarRecords
     const int Stock = 24;
 
     /// <summary>
-    /// What the House sells each day besides: sake and ration packs.
+    /// What the House sells each day besides: sake and ration packs, or gohan and thinfish in the swamp.
     /// </summary>
-    public static readonly (string Item, int Count)[] HouseGoods = [("42310-changes_otto.mod", 10), ("42337-changes_otto.mod", 4)];
+    public static readonly (string Item, int Count)[] HouseGoods = [("42310-changes_otto.mod", 10), ("42337-changes_otto.mod", 4)], InnGoods = [("43957-rebirth.mod", 8), ("50517-Newwworld.mod", 4)];
 
     /// <summary>
     /// Makes the squad a trader's, on the terms of the game's own bars.
     /// </summary>
-    static void Pours(FcsRecord squad)
+    static void Pours(FcsRecord squad, string shelf = Bottles)
     {
         squad.Bools["is trader"] = true;
         squad.Ints["vendors fill total amount"] = Stock;
         (squad.Floats["vendors refresh time"], squad.Floats["buy mult"]) = (24, 1);
-        Ref(squad, "vendors", (Bottles, 100, 0, 0));
+        Ref(squad, "vendors", (shelf, 100, 0, 0));
     }
 
     static FcsRecord Squad(ModDataContext data, string id, string name, string who, int more)
@@ -615,7 +622,7 @@ static class BarRecords
         Always(hired);
         Ref(hired, "lines",
             (Line(false, "I heard what happened to the last one. No, don't tell me. I'd rather not know.", [], 0, 100, wares, nothing), 100, 0, 0),
-            (Line(false, "There's rum, and there's what's left of the rum. What'll it be?", [], 0, 100, wares, nothing), 100, 0, 0),
+            (Line(false, "There's drink, and there's what's left of the drink. What'll it be?", [], 0, 100, wares, nothing), 100, 0, 0),
             (Line(false, "I pour, they drink, nobody asks. Suits me.", [], 0, 100, wares, nothing), 100, 0, 0));
 
         // Without PZA's Minigames there is nobody to run the match.
@@ -687,6 +694,8 @@ static class BarRecords
         Says("A whole floor on top, and it still hasn't sunk. That's a hundred cats I owe somebody.", HouseUp, 1);
         Says("I told him to watch the door. He's watched it all day. I don't think he's blinked.", Guarded, 1);
         Says("Shame about the lad. He'd have made somebody a lovely shelf.", Unguarded, 1);
+        Says("There's hashish behind the counter. Nobody minds, down here. Take it into the Empire and you'll be counting your fingers as well.");
+        Says("It's sake. Ask for rum and they'll all know you're not from here.");
     }
 
     /// <summary>

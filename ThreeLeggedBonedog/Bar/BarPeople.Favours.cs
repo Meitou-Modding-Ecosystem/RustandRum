@@ -258,7 +258,7 @@ sealed partial class BarPeople
             _favours.Drunk(now);
             books.Earn(FavourBook.FeastRenown);
             Says(world, lead, "Good bar. The Hounds won't forget it, eh.");
-            Owner(world, "That's every bottle. They've even had the grog.");
+            Owner(world, "That's every bottle. They've even had the dregs.");
             world.Post("The Hounds have drunk the shelf dry. They like it here.");
             Guestbook.Note($"The Hounds drank {place.Called} dry, on the house.");
             log("favour: the Hounds have had enough");
@@ -282,7 +282,7 @@ sealed partial class BarPeople
     void Empty(World world, int most)
     {
         if (Find(world, _keeper.Tag) is not { SquadId: >= 0 and var squad } || world.Squads.Find(squad)?.Shop is not { } shop) return;
-        for (; most > 0 && shop.Stock.Items.FirstOrDefault(i => i.Record is BarRecords.Rum or BarRecords.Grog) is { } drink; most--) shop.Stock.RemoveOne(drink);
+        for (; most > 0 && shop.Stock.Items.FirstOrDefault(i => i.Record is BarRecords.Rum or BarRecords.Grog or BarRecords.Sake) is { } drink; most--) shop.Stock.RemoveOne(drink);
     }
 
     /// <summary>

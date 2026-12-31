@@ -32,6 +32,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
         Owner = "Sedge", OwnerRecord = BarRecords.Sedge, OwnerSquad = BarRecords.SedgeSquad, OwnerTag = "sedge", Prices = new(4_000, 15_000, 90_000), Shape = new SwampShape(),
         Seen = "with a woman in a long coat outside it", AfterFight = "Leave them there. Something will be along for them.", Nearest = 1500, Furthest = 5000,
         Bouncer = new("Plank", BarRecords.PlankSquad, "Not here. She said not here.", "Is this the bit where I hit them?"),
+        KeeperSquad = BarRecords.SwampKeeperSquad, HouseGoods = BarRecords.InnGoods,
         Lookout = new("Squint", BarRecords.SquintSquad, ["Company. Not the drinking sort.", "Something's on the path. Heads down."], ["That's that. Mind the bolts, I want them back."]),
     };
 
@@ -61,6 +62,12 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public required string Owner { get; init; }
     public required string OwnerRecord { get; init; }
     public required string OwnerSquad { get; init; }
+
+    /// <summary>
+    /// Whoever pours after the owner, and what the bar sells besides once it is grown.
+    /// </summary>
+    public string KeeperSquad { get; init; } = BarRecords.KeeperSquad;
+    public IReadOnlyList<(string Item, int Count)> HouseGoods { get; init; } = BarRecords.HouseGoods;
 
     /// <summary>
     /// The end of the owner's squad's tag.

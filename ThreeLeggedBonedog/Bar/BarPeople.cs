@@ -234,7 +234,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
             // Halen is there from the start; the others come up the road.
             bool road = keeper.Number > 0 && _road is not null;
             if (keeper.Number > 0 && !bar.PlayerNear(world, Watched)) return;
-            keeper.Made = Send(world, bar, keeper.Number == 0 ? place.OwnerSquad : BarRecords.KeeperSquad, keeper.Tag, road ? _road!.Value : post, 0, road ? 80 : 30, 0);
+            keeper.Made = Send(world, bar, keeper.Number == 0 ? place.OwnerSquad : place.KeeperSquad, keeper.Tag, road ? _road!.Value : post, 0, road ? 80 : 30, 0);
             squad = Find(world, keeper.Tag);
         }
 
@@ -273,7 +273,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
                     if (books.Stage == BarStage.House)
                     {
                         foreach (var item in shop.Stock.Items) item.Quantity *= 2;
-                        foreach (var (good, count) in BarRecords.HouseGoods)
+                        foreach (var (good, count) in place.HouseGoods)
                             if (data.Items.Create(good, count) is { } more) shop.Stock.Add(more);
                     }
                 }
