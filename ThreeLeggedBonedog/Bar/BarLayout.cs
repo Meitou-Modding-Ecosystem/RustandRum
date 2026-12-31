@@ -23,6 +23,11 @@ enum Rests
     Deck,
 
     /// <summary>
+    /// The watch post, measured from its own middle: it is as high as the ground it stands on, not as the bar.
+    /// </summary>
+    Tower,
+
+    /// <summary>
     /// The building's roof, under the open sky.
     /// </summary>
     Roof,

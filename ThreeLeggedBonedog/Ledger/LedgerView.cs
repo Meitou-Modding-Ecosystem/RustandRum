@@ -40,7 +40,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
 
     static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
-    static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
+    static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Where(u => bar.Sells(u.Id)).Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
 
     /// <summary>
     /// Whether it says the same as <paramref name="other"/>.

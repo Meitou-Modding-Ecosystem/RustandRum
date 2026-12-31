@@ -343,7 +343,7 @@ public sealed class BarStateTests
     {
         var bar = Dive();
         long cats = 8_000;
-        foreach (var u in Upgrades.First)
+        foreach (var u in ForTheHub)
         {
             Assert.Equal(BarAnswer.Done, bar.Start(u.Id, ref cats, 24));
             bar.Advance(24);
@@ -358,12 +358,46 @@ public sealed class BarStateTests
     const double Known = 24 + 24 * 5 + 1;
 
     /// <summary>
+    /// The first page of a bar that isn't in the gangs' way.
+    /// </summary>
+    internal static Upgrade[] ForTheHub { get; } = [.. Upgrades.First.Where(u => new BarState().Sells(u.Id))];
+
+    [Fact]
+    public void The_watch_post_is_for_the_swamp_and_a_lost_lookout_is_paid_for_again()
+    {
+        long cats = 50_000;
+        Assert.Equal(0, Upgrades.Find(Upgrades.Lookout)!.Renown);
+        Assert.Equal((BarAnswer.NotNow, 6), (Dive().CanStart(Upgrades.Watch, cats), ForTheHub.Length));
+
+        var bar = Dive();
+        bar.Favours = 0;
+        Assert.Equal((BarAnswer.Done, BarAnswer.NotNow), (bar.CanStart(Upgrades.Watch, cats), bar.CanStart(Upgrades.Lookout, cats)));
+        for (int lost = 0; lost < 2; lost++)
+        {
+            string id = lost == 0 ? Upgrades.Watch : Upgrades.Lookout;
+            long had = cats;
+            Assert.Equal(BarAnswer.Done, bar.Start(id, ref cats, 24));
+            Assert.Equal(Upgrades.Find(id)!.Price, had - cats);
+            bar.Advance(48);
+            Assert.Equal((false, false, true), (bar.Unwatched, bar.Sells(Upgrades.Lookout), bar.Sells(Upgrades.Watch)));
+
+            bar.LoseLookout();
+            using var stream = new MemoryStream();
+            bar.Write(stream);
+            stream.Position = 0;
+            bar = BarState.Read(stream);
+            bar.Favours = 0;
+            Assert.Equal((true, true, false), (bar.Unwatched, bar.Done.Contains(Upgrades.Watch), bar.Sells(Upgrades.Watch)));
+        }
+    }
+
+    /// <summary>
     /// Nobody is left with nothing to buy: everything open adds enough renown for the next pages, without a day gone by.
     /// </summary>
     [Fact]
     public void Buying_everything_open_opens_what_comes_next()
     {
-        int first = Upgrades.First.Sum(u => u.Renown);
+        int first = ForTheHub.Sum(u => u.Renown);
         Assert.InRange(first, BarState.PagesRenown, int.MaxValue);
         Assert.InRange(first + Upgrades.Slots.Sum(s => Upgrades.For(s).Min(u => u.Renown)), BarState.HouseRenown, int.MaxValue);
     }

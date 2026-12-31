@@ -32,6 +32,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
         Owner = "Sedge", OwnerRecord = BarRecords.Sedge, OwnerSquad = BarRecords.SedgeSquad, OwnerTag = "sedge", Prices = new(4_000, 15_000, 90_000), Shape = new SwampShape(),
         Seen = "with a woman in a long coat outside it", AfterFight = "Leave them there. Something will be along for them.", Nearest = 1500, Furthest = 5000,
         Bouncer = new("Plank", BarRecords.PlankSquad, "Not here. She said not here.", "Is this the bit where I hit them?"),
+        Lookout = new("Squint", BarRecords.SquintSquad, ["Company. Not the drinking sort.", "Something's on the path. Heads down."], ["That's that. Mind the bolts, I want them back."]),
     };
 
     /// <summary>
@@ -83,6 +84,11 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public string Say(string name) => Key == "rot" ? Ledger.SwampWords.Of(name) : name;
 
     /// <summary>
+    /// Who mans the crossbow of the watch post; null where none is sold.
+    /// </summary>
+    public BarLookout? Lookout { get; init; }
+
+    /// <summary>
     /// What the owner says once the bouncer's fight is over; "" for nothing.
     /// </summary>
     public string AfterFight { get; init; } = "";
@@ -101,6 +107,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public string DealerTag => Tags + "dealer.";
     public string WrestlerTag => Tags + "wrestler.";
     public string BouncerTag => Tags + "bouncer.";
+    public string LookoutTag => Tags + "lookout.";
     public string FavourTag => Tags + "favour.";
 
     /// <summary>
@@ -110,7 +117,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     {
         if (tag == OwnersTag) return true;
 
-        foreach (string start in (ReadOnlySpan<string>)[KeeperTag, GuestTag, CrewTag, DealerTag, WrestlerTag, BouncerTag, FavourTag])
+        foreach (string start in (ReadOnlySpan<string>)[KeeperTag, GuestTag, CrewTag, DealerTag, WrestlerTag, BouncerTag, LookoutTag, FavourTag])
             if (tag.StartsWith(start, StringComparison.Ordinal)) return true;
         return false;
     }
@@ -126,3 +133,9 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
 /// says to that; "" for nothing.
 /// </summary>
 sealed record BarBouncer(string Name, string Squad, string Warning, string Challenge, string Eats = "", string Eaten = "");
+
+/// <summary>
+/// The one behind the watch post's crossbow: the name, which every one hired after goes by too, and what is said at the first shot of a fight and
+/// once it is quiet again.
+/// </summary>
+sealed record BarLookout(string Name, string Squad, IReadOnlyList<string> Sights, IReadOnlyList<string> Quiet);

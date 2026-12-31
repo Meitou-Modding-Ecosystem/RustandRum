@@ -3,6 +3,7 @@ using Meitou.Modding;
 using System.Text;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
@@ -59,7 +60,7 @@ sealed record BarSign(string Site, Vector3 At, bool NoteUp, string Counter = "",
 /// </summary>
 sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? data = null, ConstructionSystem? construction = null,
     PopulationSystem? population = null, ProductionSystem? production = null, Action<SimCommand>? enqueue = null, BarPlace? place = null)
-    : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto
+    : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto, ICombatEngageFilter
 {
     readonly BarPlace _place = place ?? BarPlace.Hub;
     readonly LedgerBook _book = ledger.BookOf((place ?? BarPlace.Hub).Key);
@@ -75,9 +76,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public Func<int> Times { get; init; } = () => 1;
 
     /// <summary>
-    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 10 the favours of all five gangs (8 and 9 were never out).
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 10 the favours of all five gangs (8 and 9 were never out), 12 the lookout.
     /// </summary>
-    const int PlaceFormat = 11;
+    const int PlaceFormat = 12;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
@@ -162,6 +163,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     }
 
     bool IRemovalVeto.Keep(World world, in RemovalAsk ask) => _people?.Keeps(world, ask) == true;
+
+    bool ICombatEngageFilter.Allows(World world, in EngageAsk ask) => _people?.Allows(world, ask) != false;
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
@@ -303,6 +306,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
             BarState.RaiseDive => $"{_place.Begins} is open.",
             BarState.RaiseHouse => $"The {_place.Larger} is open.",
             BarState.NewKeeper => "The new barkeep starts today.",
+            Upgrades.Lookout => $"{_place.Lookout?.Name} starts today.",
             BarState.NewBouncer => $"{_place.Bouncer.Name} starts today.",
             _ => $"{_place.Say(Upgrades.Find(work)?.Name ?? work)}: done.",
         });

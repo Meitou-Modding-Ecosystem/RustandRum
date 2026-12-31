@@ -118,6 +118,21 @@ His old gang won't touch anything near the Hounds, and Rot is the Hounds' own vi
 - **Pay:** cats for now, as in the Hub. He would rather have hashish: for when there is smuggling.
 - **Later, perhaps:** a gang you have pleased lends one of its own.
 
+## The watch post
+
+Built: the game's own swamp lookout tower, scaled down (`BarRecords.WatchPost`), left of the path, with a mounted crossbow on its upper platform and
+**Squint** behind it, day and night. On the first page for 2,500 cats, so that it can come before Plank. Only a bar that the gangs ask favours of has it (`BarState.Sells`).
+
+- **The lookout** is one of the game's gunners for hire, who sit in Shark's bars and talk, so Squint may: two shouts when the shooting starts, one when it is
+  over, and four lines when spoken to.
+- **A crossbow, not a harpoon:** a harpoon needs a generator, and the bar has none. It is the one the Inn's deck page sells.
+- **Up the tower, not beside the path:** on the ground the first pack that was shot at knocked Squint out within seconds. Up there the lookout doesn't come down to a
+  fight (`BarPeople.Allows`), and those who climb come one at a time.
+- **Lost:** a dead lookout is gone. The page then offers another for 1,000 cats, with no renown for it.
+- **It thins a pack out and doesn't stop it.** Plank is still what stands between a pack and the door.
+
+The barkeep takes no part in fights but against whoever goes for the barkeep, and keeps behind the counter, or behind the building while it is rebuilt.
+
 ## Lore, checked 2026-12-30
 
 Against the wiki's pages on the gangs, Rot, the Red Sabres and the Swamp Ninjas, and what the swamp's
@@ -146,7 +161,7 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
    laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
 3. Done: Sedge (her own person, her words, the swamp's prices).
 4. Done: the gangs' pages and all five favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`, `Bar/BarPeople.Cards.cs`, `Bar/BarPeople.Hiding.cs`), to be played before anything more.
-5. Trouble, then the watch post.
+5. Done: the watch post and its lookout (`Bar/BarPeople.Lookout.cs`). Trouble comes by without being sent: packs of spiders, Red Sabres and Swamp Ninjas pass every day.
 
 Bouts (fist fights with bets, on the platform outside) come after that, and lead on to Squin.
 

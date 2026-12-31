@@ -179,6 +179,9 @@ const leatherIcons = {
   'room-safe': '<path d="M12 10h36v42H12zM17 15h26v32H17zM16 52v4M44 52v4"/><path d="M30 24a7 7 0 1 0 .1 0M30 24v-4M37 31h4M23 31h-4" stroke-width="1.4"/>',
   'room-furnishings': '<path d="M8 10h44v36H8z"/><path d="M14 40l13 -18l9 10l7 -6l5 14M42 17a3 3 0 1 0 .1 0" stroke-width="1.4"/>',
 };
+// The lookout with one eye shut, and at the crossbow on the ground by the deck.
+const squint = '<path d="M14 56q0 -18 16 -18t16 18z"/><path d="M18 26q0 -16 12 -16t12 16q0 13 -12 13t-12 -13z"/><path d="M8 18q22 -14 44 0q-22 -5 -44 0z"/><path d="M22 26h6M35 26a1.6 1.6 0 1 0 .1 0M27 33h7" stroke-width="1.8"/>';
+const watch = `<path d="M-10 372V262M20 372V262M-10 368L20 318M20 368L-10 318M-10 316L20 266M20 316L-10 266M-10 317h30" fill="none"/><path d="M-16 256h43v6h-43z"/><g transform="translate(6 -47) scale(.82)"><path d="M8 370v-22q2 -14 13 -14t13 14v22z"/><path d="M13 325q0 -10 8 -10t8 10q0 10 -8 10t-8 -10zM6 319q15 -9 30 0z"/></g><g transform="translate(2 -49) scale(.82)">${crossbow(0, 372)}</g><path d="M27 256v-20" stroke-width="2.4"/>`;
 // The swamp's bar in the same measure: the ground floor stands where the shack's does, so that everything bought fits, with a dome over it and
 // a deck on legs under it. The Inn has the House's two floors.
 const dome = (foot, high, rows) => { const w = 246, c = 251, at = (x, k) => foot - k * high * Math.sqrt(Math.max(0, 1 - ((x - c) / w) ** 2)); let d = '';
@@ -198,11 +201,12 @@ const looks = {
   hub: { first: shack(), second: house, sale: () => sale, ground: '<path d="M-6 312H508"/>', small: body => `<g transform="translate(8 50) scale(.84)">${body}</g>`, layers, emblem: (paper, ink) => hound(0, 0, 1)(paper, ink), sitter: (paper, ink) => hound(52, 27, .62, 2)(paper, ink) },
   rat: { first: swampBar, second: swampInn, sale: () => `<g transform="translate(52 28) scale(.6)">${swampInn}</g>`, ground: water, small: body => `<g transform="translate(17 35) scale(.76)">${body}</g>`,
     layers: { ...layers, lamps: lamp(190, 42, 78) + lamp(310, 42, 88), ...Object.fromEntries(['portrait', 'portrait-plain', 'portrait-framed'].map(id => [id, layers[id].replace(dog.small('currentColor', 5), rat.draw({ ink: 'currentColor', width: 5 }))])),
-      'outside-lamps': post(500, 312, 130) + `<g transform="translate(1152 0) scale(-1 1)">${post(587, 312, 130)}</g>` }, emblem: (paper, ink) => rat.draw({ ink, coat: paper, width: 2.6 }),
+      'outside-lamps': post(500, 312, 130) + `<g transform="translate(1152 0) scale(-1 1)">${post(587, 312, 130)}</g>`, watch, 'watch-lookout': watch }, emblem: (paper, ink) => rat.draw({ ink, coat: paper, width: 2.6 }),
     upstairs: {
       'roof-crossbow': `<g transform="translate(582 312) scale(.8)">${crossbow(0, 0)}</g>`, 'roof-crossbow-2': `<g transform="translate(-2 312) scale(-.8 .8)">${crossbow(0, 0)}</g>`,
       'roof-chairs': `<g transform="translate(24 312) scale(.72)">${chair(0, 0)}${chair(-26, 0)}</g>`,
     },
+    icons: { watch: leatherIcons['roof-crossbow'], 'watch-lookout': squint },
     sitter: (paper, ink) => `<g transform="translate(54 28) scale(.6)">${rat.draw({ ink, coat: paper, width: 3 })}</g>` },
 };
 const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" width="${w}" height="${h}" viewBox="${box}" style="display:block" fill="${dash ? 'none' : paper + '99'}" stroke="${colour}"
@@ -210,7 +214,9 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
 
 (async () => {
   const browser = await chromium.launch();
+  // The second and third words: only the books, and the pictures, whose names begin with or hold them.
   const shot = async (name, html, w, h, scale, options = {}) => {
+    if (process.argv[4] && !name.includes(process.argv[4])) return;
     const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
     await p.setContent(`<style>${css}*{margin:0}body{background:none}</style>${html}`);
     await p.screenshot({ path: `${out}/${name}`, omitBackground: true, ...options });
@@ -219,7 +225,7 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
   const only = process.argv[3] || '';
   for (const [name, { paper, html }] of Object.entries(books)) {
     if (!name.startsWith(only)) continue;
-    const { first, second, sale, ground, small, layers, emblem, sitter, upstairs } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
+    const { first, second, sale, ground, small, layers, emblem, sitter, upstairs, icons: own } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
     fs.mkdirSync(`${out}/${name}`, { recursive: true });
     await shot(`${name}/book.jpg`, html, 1200, 762, 1.7, { type: 'jpeg', quality: 88, omitBackground: false });
     const scene = (body, colour, dash) => draw(paper, body, '-6 0 514 330', 514, 330, colour, dash);
@@ -242,7 +248,7 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
       for (const [id, body] of Object.entries(leatherIcons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
     }
     await shot(`${name}/bonedog.png`, draw(paper, emblem(paper, ink), '0 0 200 150', 208, 156, ink), 208, 156, 1);
-    for (const [id, body] of Object.entries(icons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
+    for (const [id, body] of Object.entries({ ...icons, ...own })) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
     for (const [id, body] of Object.entries(choices)) await shot(`${name}/choice-${id}.png`, draw(paper, id.startsWith('portrait') ? body + sitter(paper, ink) : body, '0 0 230 160', 230, 160, ink), 230, 160, 2);
   }
 

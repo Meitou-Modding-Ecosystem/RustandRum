@@ -52,13 +52,34 @@ public sealed class BarLayoutTests
     [Fact]
     public void Everything_the_ledger_sells_can_be_seen()
     {
-        foreach (var upgrade in Upgrades.All)
+        foreach (var upgrade in Upgrades.All.Where(u => new BarState().Sells(u.Id)))
         {
             bool house = upgrade.Page != Upgrades.FirstPage;
             HashSet<string> before = upgrade.After is { Length: > 0 } after ? [after] : [];
             HashSet<string> with = [.. before, upgrade.Id];
             Assert.False(BarLayout.Of(house, before).SequenceEqual(BarLayout.Of(house, with)), upgrade.Id);
         }
+    }
+
+    /// <summary>
+    /// The watch post stands through every change of the bar, the crossbow after the tower that bears it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_watch_post_stands_by_the_swamps_bar(bool second)
+    {
+        var shape = BarPlace.Rot.Shape;
+        var watch = shape.Watch!.Value;
+        Piece[] post = [watch.Tower, watch.Crossbow];
+        Assert.Equal(post, shape.Of(second, new HashSet<string> { Upgrades.Watch }).Where(p => p.Key.StartsWith("post-watch", StringComparison.Ordinal)));
+        Assert.DoesNotContain(shape.Of(second, new HashSet<string>()), p => post.Contains(p));
+        Assert.Equal((Rests.Ground, Rests.Tower, watch.Crossbow.Lift), (watch.Tower.On, watch.Crossbow.On, watch.Behind.Y));
+        // Nothing else stands on the ground where its legs and stairs come down.
+        string[] all = [.. Upgrades.Listed.Concat(Upgrades.Choices).Select(u => u.Id)];
+        Assert.DoesNotContain(shape.Of(second, all.ToHashSet()), p => p.On == Rests.Ground && p != watch.Tower && MathF.Abs(p.X - watch.Tower.X) < 62 && MathF.Abs(p.Z - watch.Tower.Z) < 62);
+        Assert.Null(BarPlace.Hub.Shape.Watch);
+        Assert.Null(BarPlace.Hub.Lookout);
     }
 
     [Fact]

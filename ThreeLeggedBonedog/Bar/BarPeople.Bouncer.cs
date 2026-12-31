@@ -59,43 +59,57 @@ sealed partial class BarPeople
         if (!books.Guarded) return;
 
         if (_bouncer.Number != books.Bouncers) _bouncer.Set(books.Bouncers, false, 0, -1);
+        int slot = Hired(_bouncer, place.Bouncer.Name, world, bar, site, post, how =>
+        {
+            books.LoseBouncer();
+            world.Post($"{place.Bouncer.Name} {how}. The ledger can find you another one.");
+        });
+        if (slot < 0) return;
+
+        Eat(world, world.GameHours, slot);
+        if (Doorside(world, site) is { } door) GoTo(world, slot, door, 10);
+        Look(world, slot, site, 0);
+    }
+
+    /// <summary>
+    /// Has somebody hired from the ledger walk in, and says so with <paramref name="lost"/> when they are dead or gone. Returns where they are, or -1
+    /// while they aren't here.
+    /// </summary>
+    int Hired(Regular who, string called, World world, BarSite bar, BuildSite site, Vector3 post, Action<string> lost)
+    {
         double now = world.GameHours;
-        var squad = Find(world, _bouncer.Tag);
-        if (_bouncer.Sent && squad is null)
+        var squad = Find(world, who.Tag);
+        if (who.Sent && squad is null)
         {
             // As with the barkeep: a save drops a squad that never loaded.
-            if (_bouncer.Seen || _bouncer.Again) { Lost("is gone for good"); return; }
-            (_bouncer.Sent, _bouncer.Again) = (false, true);
+            if (who.Seen || who.Again) return Lost("is gone for good");
+            (who.Sent, who.Again) = (false, true);
         }
 
-        if (!_bouncer.Sent)
+        if (!who.Sent)
         {
-            if (!bar.PlayerNear(world, Watched)) return;
-            _bouncer.Sent = Send(world, bar, _bouncer.Squad, _bouncer.Tag, RoadEnd(world, site, post) ?? post, 0, 80, 0);
-            squad = Find(world, _bouncer.Tag);
-            if (_bouncer.Sent) log($"bouncer {_bouncer.Number} is on the way");
+            if (!bar.PlayerNear(world, Watched)) return -1;
+            who.Sent = Send(world, bar, who.Squad, who.Tag, RoadEnd(world, site, post) ?? post, 0, 80, 0);
+            squad = Find(world, who.Tag);
+            if (who.Sent) log($"{who.Name} {who.Number} is on the way");
         }
 
-        if (squad is null) return;
+        if (squad is null) return -1;
 
         Hold(world, squad);
         var slots = Members(world, squad);
-        if (slots.Count == 0) return;
+        if (slots.Count == 0) return -1;
 
-        _bouncer.Seen = true;
+        who.Seen = true;
         int slot = slots[0];
-        if (!Lives(world, slot)) { Lost("is dead"); return; }
+        if (!Lives(world, slot)) return Lost("is dead");
 
-        world.Characters.Cold(slot)!.Name = place.Bouncer.Name;
-        if (AtLarge(world.Characters.Cold(slot)!) && Flat(world.Characters.Next[slot].Position, site.Position) < Road + 500) _bouncer.Missing = -1;
-        else if (_bouncer.Missing < 0) _bouncer.Missing = now;
-        if (_bouncer.Missing >= 0 && now - _bouncer.Missing >= Patience) { Lost("is gone for good"); return; }
+        world.Characters.Cold(slot)!.Name = called;
+        if (AtLarge(world.Characters.Cold(slot)!) && Flat(world.Characters.Next[slot].Position, site.Position) < Road + 500) who.Missing = -1;
+        else if (who.Missing < 0) who.Missing = now;
+        return who.Missing >= 0 && now - who.Missing >= Patience ? Lost("is gone for good") : slot;
 
-        Eat(world, now, slot);
-        if (Doorside(world, site) is { } door) GoTo(world, slot, door, 10);
-        Look(world, slot, site, 0);
-
-        void Lost(string how)
+        int Lost(string how)
         {
             if (squad is not null)
             {
@@ -103,9 +117,9 @@ sealed partial class BarPeople
                 squad.ModTag = "";
             }
 
-            log($"bouncer {_bouncer.Number} {how}");
-            books.LoseBouncer();
-            world.Post($"{place.Bouncer.Name} {how}. The ledger can find you another one.");
+            log($"{who.Name} {who.Number} {how}");
+            lost(how);
+            return -1;
         }
     }
 
@@ -134,6 +148,7 @@ sealed partial class BarPeople
     {
         var table = world.Characters;
         Picks(world, site);
+        Man(world);
         if (world.Tick % LookEvery != 0 || !_bouncer.Sent || Find(world, _bouncer.Tag) is not { } squad) return;
 
         var slots = Members(world, squad);

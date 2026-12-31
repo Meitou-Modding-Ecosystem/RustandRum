@@ -134,7 +134,7 @@ public sealed class LedgerTests : IDisposable
         Assert.Equal(["bar-shack", "bar-keeper", "bar-junk", "bar-lamps-next", "bar-counter", "bar-portrait"], Layers());
         _ledger.View = Books(5_000, done: [Upgrades.Junk, Upgrades.Lamps]);
         Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table-next", "bar-counter", "bar-portrait"], Layers());
-        _ledger.View = Books(5_000, done: [.. Upgrades.First.Select(u => u.Id)]);
+        _ledger.View = Books(5_000, done: AllFirst);
         Assert.Equal(["bar-shack", "bar-keeper", "bar-lamps", "bar-table", "bar-sign", "bar-barrels", "bar-cards", "bar-counter", "bar-portrait"], Layers());
         Assert.DoesNotContain(Arrange(), c => c.Name.StartsWith("button-buy", StringComparison.Ordinal));
     }
@@ -333,6 +333,48 @@ public sealed class LedgerTests : IDisposable
 
     static LedgerView WithGangs(LedgerView view, FavourBook favours) => view with { Gangs = GangPages.Of(favours), Under = GangPages.Under(favours), Free = true };
 
+    /// <summary>
+    /// The swamp's first page, its watch post bought or not, and its lookout lost.
+    /// </summary>
+    static LedgerView Swamp(bool watched, bool lost = false, string start = "")
+    {
+        var bar = BarStateTests.Dive();
+        bar.Favours = 0;
+        long free = 1_000_000;
+        if (watched)
+        {
+            Assert.Equal(BarAnswer.Done, bar.Start(Upgrades.Watch, ref free, 24));
+            bar.Rush(ref free, 24);
+        }
+
+        if (lost) bar.LoseLookout();
+        if (start.Length > 0) Assert.Equal(BarAnswer.Done, bar.Start(start, ref free, 24));
+        return LedgerView.Of(bar, 9_000, 26);
+    }
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(1024, 768)]
+    public void The_swamps_first_page_has_room_for_the_watch_post(int width, int height)
+    {
+        _ledger.Turn("rot");
+        (LedgerView View, string Row)[] pages = [(Swamp(false), Upgrades.Watch), (Swamp(true), Upgrades.Watch), (Swamp(true, lost: true), Upgrades.Lookout), (Swamp(true, true, Upgrades.Lookout), Upgrades.Lookout)];
+        foreach (var (view, row) in pages)
+        {
+            _ledger.View = view;
+            CheckPage(width, height);
+            // What stands or is on its way can't be picked.
+            if (Arrange(width, height).Single(c => c.Name == "row-" + row).Action.Length > 0) Click("row-" + row);
+            CheckPage(width, height);
+            var all = Arrange(width, height);
+            Assert.Equal(7, all.Count(c => c.Name.StartsWith("row-", StringComparison.Ordinal)));
+            var pictures = all.SelectMany(c => c.Properties).Where(p => p.Key == "ImageTexture" && p.Value is { Length: > 0 }).Select(p => p.Value!).ToArray();
+            Assert.Contains(pictures, p => p.EndsWith($"icon-{row}.png", StringComparison.Ordinal));
+            Assert.All(pictures, p => Assert.True(File.Exists(p.Replace("file:", "", StringComparison.Ordinal)), p));
+        }
+    }
+
     [Theory]
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
@@ -395,7 +437,7 @@ public sealed class LedgerTests : IDisposable
         finally { CultureInfo.CurrentCulture = before; }
     }
 
-    static readonly string[] AllFirst = [.. Upgrades.First.Select(u => u.Id)], AllHouse = [.. Upgrades.House.Select(u => u.Id)],
+    static readonly string[] AllFirst = [.. BarStateTests.ForTheHub.Select(u => u.Id)], AllHouse = [.. Upgrades.House.Select(u => u.Id)],
         AllRoom = [.. Upgrades.OwnRoom.Select(u => u.Id)];
 
     [Fact]
@@ -447,7 +489,7 @@ public sealed class LedgerTests : IDisposable
     [InlineData("leather")]
     public void Every_picture_is_there(string book)
     {
-        var files = Upgrades.First.SelectMany(u => new[] { $"bar-{u.Id}.png", $"bar-{u.Id}-next.png", $"icon-{u.Id}.png" })
+        var files = BarStateTests.ForTheHub.SelectMany(u => new[] { $"bar-{u.Id}.png", $"bar-{u.Id}-next.png", $"icon-{u.Id}.png" })
             .Concat(Upgrades.Choices.SelectMany(u => new[] { $"bar-{u.Id}.png", $"bar-{u.Id}-next.png", $"choice-{u.Id}.png" }))
             .Concat(["bar-shack.png", "bar-counter.png", "book.jpg"]);
         Assert.All(files, f => Assert.True(File.Exists(Path.Combine(Art, book, f)), f));
@@ -489,6 +531,8 @@ public sealed class LedgerTests : IDisposable
         Save("house-first", HouseBooks(26_700, "", Upgrades.Fans, Upgrades.TopShelf), Upgrades.Upstairs, Upgrades.HousePage);
         Save("room", HouseBooks(31_900, "", [.. AllHouse, Upgrades.Room, Upgrades.Beds]), Upgrades.Safe, Upgrades.RoomPage);
         Save("roof", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom, Upgrades.Crossbow, Upgrades.Chairs]), Upgrades.SecondCrossbow, Upgrades.RoofPage);
+        Save("watch", WithGangs(Swamp(false), Told()), Upgrades.Watch);
+        Save("lookout-lost", WithGangs(Swamp(true, lost: true), Told()), Upgrades.Lookout);
         Save("gangs", WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()), tab: "gangs");
         Save("short-of-favours", WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()) with { Favours = 0 });
         foreach (string gang in (string[])["The Hounds", "The Blackshifters", "The Grayflayers", "The Stone Rats", "The Twinblades"])

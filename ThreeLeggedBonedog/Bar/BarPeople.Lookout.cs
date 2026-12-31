@@ -1,0 +1,123 @@
+using System.Numerics;
+using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Carriers;
+using Meitou.Simulation.Combat;
+using Meitou.Simulation.Construction;
+
+namespace ThreeLeggedBonedog.Bar;
+
+/// <summary>
+/// The lookout behind the watch post's crossbow, and the barkeep, who leaves the fighting to those paid for it.
+/// </summary>
+sealed partial class BarPeople
+{
+    readonly Regular _lookout = new("lookout", place.LookoutTag, place.Lookout?.Squad ?? "", Upgrades.Watch, "", "");
+
+    /// <summary>
+    /// The lookout's and the barkeep's places in the character table, -1 for nobody. Found anew every slow tick.
+    /// </summary>
+    int _gunner = -1;
+    volatile int _barkeep = -1;
+
+    /// <summary>
+    /// The turret as the game has it manned, the bolts loaded at the last look, whether it has shot at somebody since the last quiet spell, and when.
+    /// </summary>
+    CarriedTurret? _crossbow;
+    bool _shooting;
+    // How far from the crossbow the lookout still is at it.
+    const float UpThere = 20;
+    int _bolts;
+    Vector3? _stand;
+    long _shotAt;
+
+    /// <summary>
+    /// The ticks without a shot after which it is quiet again, about ten seconds.
+    /// </summary>
+    const int QuietAfter = 600;
+
+    /// <summary>
+    /// Has the lookout walk in and keep behind the crossbow, day and night, while the bar is rebuilt too.
+    /// </summary>
+    void StepLookout(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
+    {
+        _gunner = -1;
+        if (place.Lookout is not { } lookout || place.Shape.Watch is not { } watch || !books.Done.Contains(Upgrades.Watch) || books.Unwatched) return;
+
+        int slot = Hired(_lookout, lookout.Name, world, bar, site, post, how =>
+        {
+            _lookout.Set(_lookout.Number + 1, false, 0, -1);
+            books.LoseLookout();
+            world.Post($"{lookout.Name} {how}. The ledger can find somebody else for the crossbow.");
+        });
+        if (slot < 0) return;
+
+        _gunner = slot;
+        // Until the watch post stands the lookout waits where the barkeep does.
+        _stand = bar.Pieces.GetValueOrDefault(watch.Tower.Key) is { } id1 && world.Buildings.Find(id1) is { Complete: true } tower ? Floor(world, tower, watch.Behind) : null;
+        GoTo(world, slot, _stand ?? post, _stand is null ? 40 : 8);
+        if (bar.Pieces.GetValueOrDefault(watch.Crossbow.Key) is not { } id || world.Buildings.Find(id) is not { Complete: true } there) { _crossbow = null; return; }
+
+        // By the building's own id, so that the crossbow that is seen turns with the aim.
+        if (_crossbow?.Key != id) _crossbow = new(id, there.Record);
+        _crossbow.Position = there.Position;
+        _crossbow.Yaw = MathF.Atan2(Vector3.Transform(Vector3.UnitZ, there.Rotation).X, Vector3.Transform(Vector3.UnitZ, there.Rotation).Z);
+    }
+
+    /// <summary>
+    /// Every tick: the lookout mans the crossbow while standing at it, and not with somebody at arm's length.
+    /// </summary>
+    void Man(World world)
+    {
+        if (_gunner < 0 || place.Lookout is not { } lookout) return;
+        if (!Lives(world, _gunner) || world.Characters.Cold(_gunner) is not { } cold) return;
+
+        bool there = _crossbow is not null && AtLarge(cold) && _stand is { } at && Vector3.Distance(world.Characters.Next[_gunner].Position, at) < UpThere;
+        cold.CarriedTurret = there && !cold.InCombat ? _crossbow : null;
+        if (world.Tick % LookEvery != 0) return;
+
+        // A shot is seen by the bolt it takes: reloading is far slower than this looks.
+        int bolts = _crossbow is { } bow && world.SystemOf<CombatSystem>()?.TurretPanelOf(world, bow.Key) is { } gun ? gun.Loaded : 0;
+        bool shot = bolts < _bolts;
+        _bolts = bolts;
+        if (shot) _shotAt = world.Tick;
+        if (shot && !_shooting) Say(true, lookout.Sights);
+        else if (_shooting && world.Tick - _shotAt > QuietAfter && Free(world, _gunner)) Say(false, lookout.Quiet);
+
+        void Say(bool shooting, IReadOnlyList<string> lines)
+        {
+            _shooting = shooting;
+            log(shooting ? "the lookout shoots" : "the lookout is done shooting");
+            if (CharacterFacts.Conscious(cold)) world.Bark(world.Characters.IdOf(_gunner), lines[(int)(world.Tick / QuietAfter % lines.Count)]);
+        }
+    }
+
+    /// <summary>
+    /// Whether anybody the bar looks after is attacked near it.
+    /// </summary>
+    bool Danger(World world, BuildSite site) => Trouble(world, site, _barkeep) is not null;
+
+    /// <summary>
+    /// The barkeep fights nobody but whoever goes for the barkeep, and a lookout up on the watch post does not come down to anybody who has not climbed
+    /// it. The crossbow only ever asks as it chooses, never to start a fight. Asked on any thread.
+    /// </summary>
+    public bool Allows(World world, in EngageAsk ask)
+    {
+        if (_gunner >= 0 && ask.Attacker.Slot == _gunner && ask.Kind != EngageKind.Choice && _stand is { } post)
+        {
+            var own = world.Characters.Next[_gunner].Position;
+            return Vector3.Distance(own, post) > UpThere || MathF.Abs(world.Characters.Next[ask.Target.Slot].Position.Y - own.Y) < UpThere;
+        }
+
+        int me = _barkeep;
+        if (me < 0 || ask.Attacker.Slot != me || world.Characters.Cold(me)?.IsPlayer != false) return true;
+
+        return world.SystemOf<CombatSystem>() is not { } combat || combat.TargetOf(ask.Target.Slot, ask.Target.Generation).Slot == me;
+    }
+
+    void ForgetLookout()
+    {
+        _lookout.Set(0, false, 0, -1);
+        (_gunner, _barkeep, _crossbow, _stand, _bolts, _shooting) = (-1, -1, null, null, 0, false);
+    }
+}

@@ -197,6 +197,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         StepRegular(_dealer, world, bar, site, books, post);
         StepRegular(_wrestler, world, bar, site, books, post);
         StepBouncer(world, bar, site, books, post);
+        StepLookout(world, bar, site, books, post);
         StepFavours(world, bar, site, books, post);
     }
 
@@ -214,6 +215,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     /// </summary>
     void StepKeeper(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
     {
+        _barkeep = -1;
         if (_keeper.Number != books.Keepers) _keeper = new(place, books.Keepers);
         var keeper = _keeper;
         if (keeper.Gone) { books.LoseKeeper(); return; }
@@ -258,6 +260,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
             _note = up;
         }
 
+        _barkeep = slots.Count > 0 ? slots[0] : -1;
         foreach (int slot in slots)
         {
             // The game gives a restocked shop 3,000 cats or more. A barkeep has pocket money, so nobody sells a day's loot here.
@@ -280,7 +283,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
 
             if (keeper.Number > 0) world.Characters.Cold(slot)!.Name = Names[(keeper.Number - 1) % Names.Length];
             bool house = books.Stage == BarStage.House;
-            if (!bar.Ready) GoTo(world, slot, post);
+            if (!bar.Ready) GoTo(world, slot, Danger(world, site) && Ground(world, site, place.Shape.Cover) is { } cover ? cover : post);
             else if (Floor(world, site, place.Shape.Barkeep(house)) is { } counter) GoTo(world, slot, counter, 8);
             Look(world, slot, site, bar.Ready ? place.Shape.BarkeepYaw(house) : 0);
         }
@@ -728,6 +731,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         _wrestler.Write(w);
         WriteBouncer(w);
         WriteFavours(w);
+        _lookout.Write(w);
     }
 
     public void Read(BinaryReader r, int format)
@@ -744,6 +748,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         _wrestler.Set(0, false, 0, -1);
         ReadBouncer(null);
         ReadFavours(null);
+        ForgetLookout();
         if (format < 3) return;
 
         (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
@@ -753,6 +758,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         if (format >= 5) _wrestler.Read(r);
         if (format >= 6) ReadBouncer(r);
         if (format >= 10) ReadFavours(r, format >= 11);
+        if (format >= 12) _lookout.Read(r);
     }
 
     #endregion

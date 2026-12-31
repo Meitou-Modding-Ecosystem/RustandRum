@@ -34,7 +34,7 @@ public static class Upgrades
 {
     public const string FirstPage = "first", HousePage = "house", RoomPage = "room", RoofPage = "roof";
 
-    public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels", Cards = "cards";
+    public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels", Cards = "cards", Watch = "watch", Lookout = "watch-lookout";
 
     public const string Counter = "counter", Seating = "seating", Outside = "outside", Portrait = "portrait";
 
@@ -58,6 +58,8 @@ public static class Upgrades
         new(Sign, "A sign over the door", "Guests come more often", 1200),
         new(Barrels, "Barrels behind the bar", "A little more in the till each day", 1500, TillPercent: 5),
         new(Cards, "A card table", "A dealer comes with it, and a game of Cat Crawlers", 3000, After: Table),
+        new(Watch, "A watch post", "A tower by the path, with a crossbow and Squint", 2500),
+        new(Lookout, "Another lookout", "The crossbow is fine. Squint is not", 1000, After: Watch, Hours: 12, Renown: 0),
     ];
 
     /// <summary>

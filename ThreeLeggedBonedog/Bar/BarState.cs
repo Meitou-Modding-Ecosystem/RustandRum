@@ -118,9 +118,9 @@ public sealed class BarState
     public const string NewBouncer = "bouncer";
 
     /// <summary>
-    /// 2 added the barkeep, 3 what the day's guests have paid, 4 the bouncer.
+    /// 2 added the barkeep, 3 what the day's guests have paid, 4 the bouncer, 5 the lookout.
     /// </summary>
-    const int Format = 4;
+    const int Format = 5;
 
     readonly HashSet<string> _done = new(StringComparer.Ordinal);
 
@@ -191,6 +191,27 @@ public sealed class BarState
     /// The game hour the one hired comes at; negative with none on the way.
     /// </summary>
     public double BouncerAt { get; private set; } = -1;
+
+    /// <summary>
+    /// Whether the lookout is dead or gone and nobody has been hired for the crossbow since.
+    /// </summary>
+    public bool Unwatched { get; private set; }
+
+    /// <summary>
+    /// Whether the ledger lists <paramref name="upgrade"/> here: the watch post is for a bar where trouble comes by every day, the same as gangs do,
+    /// and another lookout takes its line when the last is lost.
+    /// </summary>
+    public bool Sells(string upgrade) => upgrade switch
+    {
+        Upgrades.Watch => Favours is not null && !Unwatched,
+        Upgrades.Lookout => Unwatched,
+        _ => true,
+    };
+
+    /// <summary>
+    /// The lookout is dead or gone for good.
+    /// </summary>
+    public void LoseLookout() => Unwatched = true;
 
     /// <summary>
     /// The ids of the upgrades done.
@@ -362,6 +383,7 @@ public sealed class BarState
     {
         if (Upgrades.Find(id) is not { } upgrade || Stage is not (BarStage.Dive or BarStage.House)) return BarAnswer.NotNow;
         if (_done.Contains(id)) return BarAnswer.AlreadyDone;
+        if (!Sells(id)) return BarAnswer.NotNow;
         if (upgrade.NeedsHouse && Stage != BarStage.House) return BarAnswer.NotNow;
         if (Working) return BarAnswer.Busy;
         if (upgrade.Slot.Length > 0 && Renown < PagesRenown) return BarAnswer.NeedsRenown;
@@ -556,6 +578,9 @@ public sealed class BarState
             case RaiseHouse:
                 Stage = BarStage.House;
                 break;
+            case Upgrades.Lookout:
+                Unwatched = false;
+                break;
             default:
                 var upgrade = Upgrades.Find(work);
                 bool swap = upgrade is { Swaps: true } && _done.RemoveWhere(id => Upgrades.Find(id)?.Slot == upgrade.Slot) > 0;
@@ -606,6 +631,7 @@ public sealed class BarState
         w.Write(Guarded);
         w.Write(Bouncers);
         w.Write(BouncerAt);
+        w.Write(Unwatched);
     }
 
     /// <summary>
@@ -633,6 +659,7 @@ public sealed class BarState
         if (format >= 2) (state.Pouring, state.Keepers, state.KeeperAt) = (r.ReadBoolean(), r.ReadInt32(), r.ReadDouble());
         if (format >= 3) state.Today = r.ReadInt32();
         if (format >= 4) (state.Guarded, state.Bouncers, state.BouncerAt) = (r.ReadBoolean(), r.ReadInt32(), r.ReadDouble());
+        if (format >= 5) state.Unwatched = r.ReadBoolean();
         return state;
     }
 

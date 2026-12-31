@@ -34,6 +34,16 @@ abstract class BarShape
     public virtual float? Deck => null;
 
     /// <summary>
+    /// The watch post, its crossbow and where its lookout stands, measured from the watch post; null without one.
+    /// </summary>
+    public virtual (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => null;
+
+    /// <summary>
+    /// Behind the bar, where the barkeep waits out a fight while it is shut.
+    /// </summary>
+    public virtual Vector3 Cover => new(0, 0, -150);
+
+    /// <summary>
     /// Room outside for mercenaries who find no seat.
     /// </summary>
     public abstract IReadOnlyList<Vector3> Standing { get; }
@@ -129,7 +139,7 @@ sealed class HubShape : BarShape
 sealed class SwampShape : BarShape
 {
     static readonly float[] Floors = [30, 82, 118];
-    static readonly Vector3[] Room = [new(60, 0, 150), new(76, 0, 160), new(60, 0, 172), new(-50, 0, 150), new(-66, 0, 160), new(-50, 0, 172)];
+    static readonly Vector3[] Room = [new(60, 0, 150), new(76, 0, 160), new(60, 0, 172), new(92, 0, 150), new(108, 0, 160), new(92, 0, 172)];
 
     public override string First => BarRecords.SwampBar;
     public override string Second => BarRecords.SwampInn;
@@ -137,6 +147,11 @@ sealed class SwampShape : BarShape
     public override Vector3 Post => new(3, 0, 172);
     public override Vector3 Doorside => new(27, 0, 67);
     public override float? Deck => Floors[0];
+    // On the ground, so that it stays while the larger building goes up: left of the path, its upper platform to the front and its stairs' foot by the
+    // path. Up there nothing gets at the lookout before it has climbed both flights.
+    static readonly (Piece Tower, Piece Crossbow, Vector3 Behind) Lookout = (new("post-watch", BarRecords.WatchPost, -95, 150, On: Rests.Ground),
+        new("post-watch-crossbow", BarRecords.MountedCrossbow, -27, 50, Lift: 80.5f, On: Rests.Tower), new(-27, 80.5f, 38));
+    public override (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => Lookout;
     public override IReadOnlyList<Vector3> Standing => Room;
     public override Vector3 Barkeep(bool second) => new(second ? 79 : 65, Floors[0], 0);
     public override Vector3 Visitor(bool second) => new(second ? 26 : 20, Floors[0], 2);
@@ -295,7 +310,8 @@ sealed class SwampShape : BarShape
         Piece On(string key, string record, float x, float z, float yaw = 0, float lift = 0, bool seat = false) => new(key, record, x, z, yaw, Lift: lift, On: Rests.Deck, Seat: seat);
 
         if (done.Contains(Upgrades.Sign)) to.AddRange([On("sign", BarRecords.Sign, second ? -2 : -9, second ? 94 : 89, 270, 56), On("sign-board", BarRecords.Board, second ? 38 : 37, second ? 98 : 92, lift: 9)]);
-        if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -30, 142, On: Rests.Ground), new("post-2", BarRecords.LampPost, 38, 142, On: Rests.Ground)]);
+        if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -24, 142, On: Rests.Ground), new("post-2", BarRecords.LampPost, 38, 142, On: Rests.Ground)]);
+        if (done.Contains(Upgrades.Watch)) to.AddRange([Lookout.Tower, Lookout.Crossbow]);
         if (done.Contains(Upgrades.Canopy))
         {
             float z = second ? 80 : 74;

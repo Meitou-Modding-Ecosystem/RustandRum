@@ -22,6 +22,9 @@ static class BarRecords
     public const string SwampBar = "300-ThreeLeggedBonedog.mod", SwampInn = "301-ThreeLeggedBonedog.mod";
     const string Boards = "302-ThreeLeggedBonedog.mod", Plaster = "303-ThreeLeggedBonedog.mod", SwampDoors = "304-ThreeLeggedBonedog.mod", RatSheet = "305-ThreeLeggedBonedog.mod", SedgeTalk = "308-ThreeLeggedBonedog.mod";
     public const string Plank = "320-ThreeLeggedBonedog.mod", PlankSquad = "321-ThreeLeggedBonedog.mod";
+    public const string Squint = "372-ThreeLeggedBonedog.mod", SquintSquad = "373-ThreeLeggedBonedog.mod";
+    const string SquintTalk = "374-ThreeLeggedBonedog.mod", SquintStats = "375-ThreeLeggedBonedog.mod";
+    public const string WatchPost = "309-ThreeLeggedBonedog.mod";
     const string PlankTalk = "322-ThreeLeggedBonedog.mod", PlankStats = "323-ThreeLeggedBonedog.mod";
     public const string Sedge = "306-ThreeLeggedBonedog.mod", SedgeSquad = "307-ThreeLeggedBonedog.mod";
     public const string Grayflayer = "324-ThreeLeggedBonedog.mod", GrayflayerSquad = "325-ThreeLeggedBonedog.mod", Hound = "327-ThreeLeggedBonedog.mod", HoundSquad = "328-ThreeLeggedBonedog.mod",
@@ -101,6 +104,22 @@ static class BarRecords
         Burly(data, plank, PlankStats, "The Drowned Rat's bouncer", 80, 62);
         Squad(data, PlankSquad, "The Drowned Rat bouncer", Plank, 0);
         PlankSays(data);
+
+        // The lookout tower the game has in its swamps, not as large: it stands between the path and the deck's end.
+        if (Copy(data, "50625-Newwworld.mod", WatchPost, "Watch post") is { } tower) tower.Floats["scale"] = 0.62f;
+
+        // One of the game's gunners for hire, who wait for work in Shark's bars: their clothes, and their aim with somewhat more of a body to it.
+        var squint = Barkeep(data, Squint, "Squint", SquintTalk, 50, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 50, 0, 0));
+        var aim = data.Add(SquintStats, FcsRecordType.Stats, "The Drowned Rat's lookout");
+        foreach (var (stat, level) in data.Data.Find("53483-Dialogue.mod")?.ToFcsRecord().Floats ?? []) aim.Floats[stat] = level;
+        foreach (string stat in (string[])["strength", "toughness2", "attack", "defence", "dexterity"]) aim.Floats[stat] = 30;
+        (aim.Floats["turrets"], aim.Floats["perception"]) = (45, 30);
+        squint.References.Remove("stats");
+        Ref(squint, "stats", (SquintStats, 0, 100, 0));
+        Ref(squint, "inventory", ("209-gamedata.base", 1, 100, 0));
+        if (data.Data.Find("53600-Dialogue.mod")?.ToFcsRecord().References.GetValueOrDefault("clothing") is { } worn) squint.References["clothing"] = worn;
+        Squad(data, SquintSquad, "The Drowned Rat lookout", Squint, 0);
+        SquintSays(data);
         Gangs(data);
     }
 
@@ -691,6 +710,23 @@ static class BarRecords
             Ref(talk, "lines", (script.Line(false, line, [], 0), 100, 0, 0));
         // More conditions than the rest: always said when its chance comes up.
         Ref(talk, "lines", (script.Line(false, "The last one was called Plank and all. Small swamp.", [(Replaced, 1, 0)], 0, 15), 100, 0, 0));
+    }
+
+    /// <summary>
+    /// The lookout's words: numbers 900 on.
+    /// </summary>
+    static void SquintSays(ModDataContext data)
+    {
+        var script = new Script(data, 900);
+        var talk = data.Add(SquintTalk, FcsRecordType.Dialogue, "Squint talk");
+        talk.Bools["monologue"] = true;
+        Always(talk);
+        foreach (string line in (string[])[
+            "Squint. Both eyes work. I only need the one.",
+            "Sat in a bar in Shark for a month, waiting on work. Now I stand outside one. Moving up.",
+            "Spiders are easy. They come straight at you. It's the ones who stop and think I don't like.",
+            "If I shout, get down. If I don't shout, get down faster."])
+            Ref(talk, "lines", (script.Line(false, line, [], 0), 100, 0, 0));
     }
 
     /// <summary>

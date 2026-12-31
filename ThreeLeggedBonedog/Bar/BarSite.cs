@@ -389,6 +389,10 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         if (piece.On is Rests.Floor or Rests.Wall or Rests.Deck or Rests.Roof)
             return new(piece.Record, Out(site, new(piece.X, place.Shape.FloorAt[piece.Floor] + piece.Lift, piece.Z)), turn, piece.Floor, site.Id, Outside: piece.On != Rests.Floor);
 
+        if (piece.On == Rests.Tower)
+            return place.Shape.Watch is { } watch && _pieces.GetValueOrDefault(watch.Tower.Key) is { } id && world.Buildings.Find(id) is { } tower
+                ? new(piece.Record, Out(tower, new(piece.X, piece.Lift, piece.Z)), tower.Rotation * Turn(piece.Yaw * MathF.PI / 180), 0, tower.Id, Outside: true) : null;
+
         var at = Out(site, new(piece.X, 0, piece.Z));
         if (world.Walkability.AwaitsMesh(at.X, at.Z)) return null;
 
