@@ -19,6 +19,8 @@ sealed partial class BarPeople
     /// </summary>
     int _gunner = -1;
     volatile int _barkeep = -1;
+    // The barkeep while there is no bar to stand in.
+    volatile int _outside = -1;
 
     /// <summary>
     /// The turret as the game has it manned, the bolts loaded at the last look, whether it has shot at somebody since the last quiet spell, and when.
@@ -99,10 +101,13 @@ sealed partial class BarPeople
 
     /// <summary>
     /// The barkeep fights nobody but whoever goes for the barkeep, and a lookout up on the watch post does not come down to anybody who has not climbed
-    /// it. The crossbow only ever asks as it chooses, never to start a fight. Asked on any thread.
+    /// it. The crossbow only ever asks as it chooses, never to start a fight. Nobody but the player goes for a barkeep who has no bar to stand in yet:
+    /// out there by the works a single spider is the end of one, and of the bar's opening day. Asked on any thread.
     /// </summary>
     public bool Allows(World world, in EngageAsk ask)
     {
+        if (_outside >= 0 && ask.Target.Slot == _outside && world.Characters.Cold(ask.Attacker.Slot)?.IsPlayer == false) return false;
+
         if (_gunner >= 0 && ask.Attacker.Slot == _gunner && ask.Kind != EngageKind.Choice && _stand is { } post)
         {
             var own = world.Characters.Next[_gunner].Position;
@@ -118,6 +123,6 @@ sealed partial class BarPeople
     void ForgetLookout()
     {
         _lookout.Set(0, false, 0, -1);
-        (_gunner, _barkeep, _crossbow, _stand, _bolts, _shooting) = (-1, -1, null, null, 0, false);
+        (_gunner, _barkeep, _outside, _crossbow, _stand, _bolts, _shooting) = (-1, -1, -1, null, null, 0, false);
     }
 }

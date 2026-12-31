@@ -215,7 +215,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     /// </summary>
     void StepKeeper(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
     {
-        _barkeep = -1;
+        _barkeep = _outside = -1;
         if (_keeper.Number != books.Keepers) _keeper = new(place, books.Keepers);
         var keeper = _keeper;
         if (keeper.Gone) { books.LoseKeeper(); return; }
@@ -261,6 +261,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         }
 
         _barkeep = slots.Count > 0 ? slots[0] : -1;
+        _outside = bar.Ready ? -1 : _barkeep;
         foreach (int slot in slots)
         {
             // The game gives a restocked shop 3,000 cats or more. A barkeep has pocket money, so nobody sells a day's loot here.
