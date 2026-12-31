@@ -154,7 +154,8 @@ sealed partial class BarPeople
         }
 
         if (Floor(world, site, place.Shape.Visitor(second)) is not { } stand) return;
-        GoTo(world, lead, stand, 12);
+        // To the counter.
+        Stand(world, site, lead, stand, 12, 90);
         if (Flat(world.Characters.Next[lead].Position, stand) > 40 || !Quiet(world, lead) || now < _mutters) return;
 
         if (_mutter == 0) world.Post(_favours.Now switch

@@ -38,7 +38,8 @@ sealed partial class BarPeople
         if (place.Shape.Of(second, books.Done).FirstOrDefault(p => p.Key == "card-table") is not { } table) { _favours.Over(now); Break(now); return; }
 
         Vector3? At(float x, float z) => Floor(world, site, new(table.X + x, place.Shape.FloorAt[0], table.Z + z));
-        if (At(14, -7) is { } behind) GoTo(world, shifter, behind, 8);
+        // He watches the player's hand.
+        if (At(14, -7) is { } behind) Stand(world, site, shifter, behind, 8, 247);
 
         var squad = _loserSent ? Find(world, LoserTag) : null;
         if (!_loserSent && _favours.Now == Errand.Game && RoadEnd(world, site, post) is { } road)
@@ -85,7 +86,7 @@ sealed partial class BarPeople
         if (_favours.Now == Errand.Sore)
         {
             if (Floor(world, site, place.Shape.Visitor(second)) is not { } stand) return;
-            GoTo(world, loser, stand, 12);
+            Stand(world, site, loser, stand, 12, 90);
             if (now < _mutters || Flat(world.Characters.Next[loser].Position, stand) > 40 || !Quiet(world, loser)) return;
 
             string[] sore = ["Who runs that table?", "Five hundred cats!", "I counted the cards. There were too many."];
@@ -95,7 +96,7 @@ sealed partial class BarPeople
         }
 
         if (At(0, -13) is not { } seat) return;
-        GoTo(world, loser, seat, 8);
+        Stand(world, site, loser, seat, 8, 0);
         if (now < _mutters || Flat(world.Characters.Next[loser].Position, seat) > 14 || Dealing(world) is not { } dealer || !Quiet(world, loser)) return;
 
         // A round: he plays, then the dealer, and somebody who drinks here sees more than he does.
@@ -120,6 +121,15 @@ sealed partial class BarPeople
         (_mutter, _mutters) = (0, now + 0.1);
         world.Post($"A Grayflayer has lost {FavourBook.Loss} cats at your card table, and wants a word.");
         log("favour: the Grayflayer has lost everything");
+    }
+
+    /// <summary>
+    /// Has somebody go to a spot and turn to <paramref name="yaw"/> there.
+    /// </summary>
+    static void Stand(World world, BuildSite site, int slot, Vector3 at, float within, float yaw)
+    {
+        GoTo(world, slot, at, within);
+        if (Flat(world.Characters.Next[slot].Position, at) < within) Look(world, slot, site, yaw);
     }
 
     /// <summary>
