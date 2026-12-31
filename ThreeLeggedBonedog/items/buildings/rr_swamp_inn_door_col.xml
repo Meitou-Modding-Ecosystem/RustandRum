@@ -4,7 +4,7 @@
         <NxSceneDesc id="collision" hasMaxBounds="false" hasLimits="false" hasFilter="false">
             <NxActorDesc id="name" name="BV_inn_door_COL_00" hasBody="false">
                 <globalPose>1.000000 0.000000 0.000000  0.000000 1.000000 0.000000  0.000000 0.000000 1.000000  0.000000 0.000000 0.000000</globalPose>
-                <NxBoxShapeDesc dimensions="9.200001 1.200001 14.000001">
+                <NxBoxShapeDesc dimensions="4.600000 1.200001 14.000001">
                     <NxShapeDesc name="BV_inn_door_COL_00">
                         <localPose>1.000000 0.000000 0.000000  0.000000 1.000000 0.000000  0.000000 0.000000 1.000000  9.000000 -54.200001 44.080002</localPose>
                     </NxShapeDesc>

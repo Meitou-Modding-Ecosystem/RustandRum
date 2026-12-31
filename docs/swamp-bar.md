@@ -100,6 +100,9 @@ and a repair. It never costs the bar.
 
 ## The bouncer
 
+**The front doors** slide past a fixed panel. The engine counts about 5 units either side of the sliding panel's collision box as doorway, so the box is half as wide as the panel. At full width the doorway ran into
+the fixed panel, and guests who cut that corner on the way out stood in it for hours.
+
 Built: **Plank**, a Shek who walked out on the Stone Rats because the Hounds scared him, and is embarrassed about it. Big, dim, and armed with a plank.
 His old gang won't touch anything near the Hounds, and Rot is the Hounds' own village, so a door here keeps him clear of them.
 
