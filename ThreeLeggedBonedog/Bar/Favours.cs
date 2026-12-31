@@ -128,7 +128,7 @@ sealed class FavourBook
     public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 24, Again = 6, Plays = 10, Leans = 6;
 
     /// <summary>
-    /// The favours in the order they come round; the cards only once there is a table for them.
+    /// The favours in the order they come round; the cards only once there is a table for them. One seen through never comes back.
     /// </summary>
     static readonly Errand[] Round = [Errand.Parcel, Errand.Table, Errand.Cards, Errand.Hide, Errand.Dues];
 
@@ -164,6 +164,29 @@ sealed class FavourBook
     public int Done { get; private set; }
 
     /// <summary>
+    /// The favours of the round seen through, a bit for each.
+    /// </summary>
+    int _finished;
+
+    /// <summary>
+    /// Whether <paramref name="errand"/> has been seen through, and so is never asked again.
+    /// </summary>
+    public bool Finished(Errand errand) => (_finished & 1 << Turn(errand)) != 0;
+
+    /// <summary>
+    /// The place in the round of the favour <paramref name="errand"/> is a part of.
+    /// </summary>
+    static int Turn(Errand errand) => Array.IndexOf(Round, errand switch
+    {
+        Errand.Feast => Errand.Table,
+        Errand.Game or Errand.Sore => Errand.Cards,
+        Errand.Hidden or Errand.Hunt or Errand.Dawn => Errand.Hide,
+        Errand.Lean => Errand.Dues,
+        Errand.Seek or Errand.Held or Errand.Collect or Errand.Empty => Errand.Parcel,
+        _ => errand,
+    });
+
+    /// <summary>
     /// The game hour until which nothing is paid at the bar.
     /// </summary>
     public double DryUntil { get; private set; } = double.MinValue;
@@ -190,8 +213,9 @@ sealed class FavourBook
         if (Now != Errand.None) return null;
         if (Next < 0) Next = now + 6;
         if (now < Next) return null;
-        var next = Round[Asked % Round.Length];
-        return next == Errand.Cards && !cards ? Round[(Asked + 1) % Round.Length] : next;
+        for (int i = 0; i < Round.Length; i++)
+            if (Round[(Asked + i) % Round.Length] is var next && !Finished(next) && (next != Errand.Cards || cards)) return next;
+        return null;
     }
 
     /// <summary>
@@ -230,8 +254,8 @@ sealed class FavourBook
             case (Errand.Seek, Reply.HandOver):
                 Change(Gang.Hounds, 2, "You gave them their parcel back.");
                 Change(Gang.Grayflayers, -2, "You gave their parcel to the Hounds.");
+                Count();
                 (Spot, Now) = (-1, Errand.Held);
-                Done++;
                 return 0;
             case (Errand.Collect, Reply.Take):
                 Change(Gang.Grayflayers, 2, "You kept their parcel for them.");
@@ -438,8 +462,14 @@ sealed class FavourBook
 
     void Kept(double now)
     {
-        Done++;
+        Count();
         Rest(now);
+    }
+
+    void Count()
+    {
+        Done++;
+        _finished |= 1 << Turn(Now);
     }
 
     /// <summary>
@@ -479,6 +509,7 @@ sealed class FavourBook
         w.Write(Mentioned);
         w.Write(DryUntil);
         w.Write(Done);
+        w.Write(_finished);
         for (int i = 0; i < _standing.Length; i++)
         {
             w.Write(_standing[i]);
@@ -486,12 +517,13 @@ sealed class FavourBook
         }
     }
 
-    public static FavourBook Read(BinaryReader r)
+    /// <param name="finished">Whether the save knows which favours are seen through: the first test builds only counted them.</param>
+    public static FavourBook Read(BinaryReader r, bool finished = true)
     {
         var book = new FavourBook
         {
             Now = (Errand)r.ReadInt32(), Visitor = r.ReadInt32(), Asked = r.ReadInt32(), Until = r.ReadDouble(), Next = r.ReadDouble(), SeekAt = r.ReadDouble(), CollectAt = r.ReadDouble(),
-            Spot = r.ReadInt32(), Sought = r.ReadBoolean(), Mentioned = r.ReadBoolean(), DryUntil = r.ReadDouble(), Done = r.ReadInt32(),
+            Spot = r.ReadInt32(), Sought = r.ReadBoolean(), Mentioned = r.ReadBoolean(), DryUntil = r.ReadDouble(), Done = r.ReadInt32(), _finished = finished ? r.ReadInt32() : 0,
         };
         for (int i = 0; i < book._standing.Length; i++) (book._standing[i], book._last[i]) = (r.ReadInt32(), r.ReadString());
         return book;

@@ -77,7 +77,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// <summary>
     /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 10 the favours of all five gangs (8 and 9 were never out).
     /// </summary>
-    const int PlaceFormat = 10;
+    const int PlaceFormat = 11;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);

@@ -91,8 +91,8 @@ One at a time, every two or three days, and only while your squad is near. Sayin
 5. Done: **protection** (two Stone Rats). Pay, or say no and have them stand about for six hours with nobody paying. In good standing with the Hounds, Big Grim's name sends them off. Plank walked out on
    them once, and they are glad to see him.
 
-The next favour comes 24 hours after the last one is over, however it ended. After the fifth the round starts again, for as long as the bar
-stands, done before or not, so nobody can be stuck short of the Inn by turning them down.
+The next favour comes 24 hours after the last one is over, however it ended. One seen through never comes back. One turned down, failed or
+missed comes round again after the others, so nobody can be stuck short of the Inn. With all five done no more visitors come.
 
 ## Renown
 

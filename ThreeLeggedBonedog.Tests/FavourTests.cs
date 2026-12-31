@@ -278,6 +278,64 @@ public sealed class FavourTests
     }
 
     [Fact]
+    public void A_favour_seen_through_never_comes_back_and_one_turned_down_does()
+    {
+        var book = new FavourBook();
+        double now = 100;
+        Errand? Next()
+        {
+            for (int i = 0; i < 200; i++, now++) if (book.Due(now, cards: true) is { } due) return due;
+            return null;
+        }
+
+        // The Hounds get it back, and the Grayflayer still comes to find nothing.
+        Assert.Equal(Errand.Parcel, Next());
+        book.Begin(Errand.Parcel, now);
+        book.Answer(Reply.First, now);
+        Assert.Equal(Errand.Seek, Next());
+        book.Begin(Errand.Seek, now);
+        book.Answer(Reply.HandOver, now);
+        Assert.True(book.Finished(Errand.Parcel));
+        Assert.Equal(Errand.Empty, Next());
+        book.Begin(Errand.Empty, now);
+        book.Over(now);
+
+        Assert.Equal(Errand.Table, Next());
+        book.Begin(Errand.Table, now);
+        book.Answer(Reply.No, now);
+        Assert.False(book.Finished(Errand.Table));
+        Assert.Equal(Errand.Cards, Next());
+        book.Begin(Errand.Cards, now);
+        book.Answer(Reply.Yes, now);
+        book.Fleeced(now);
+        book.Answer(Reply.Shrug, now);
+        Assert.Equal(Errand.Hide, Next());
+        book.Begin(Errand.Hide, now);
+        book.Answer(Reply.Yes, now);
+        Assert.Equal(Errand.Hunt, Next());
+        book.Begin(Errand.Hunt, now);
+        book.Answer(Reply.Give, now);
+        Assert.Equal(Errand.Dues, Next());
+        book.Begin(Errand.Dues, now);
+        book.Answer(Reply.Pay, now);
+
+        // Only the Hounds were turned down, and a save knows it.
+        using var stream = new MemoryStream();
+        book.Write(new BinaryWriter(stream));
+        stream.Position = 0;
+        book = FavourBook.Read(new BinaryReader(stream));
+        Assert.Equal(Errand.Table, Next());
+        book.Begin(Errand.Table, now);
+        book.Answer(Reply.Yes, now);
+        book.Drunk(now + 8);
+        Assert.Equal(5, book.Done);
+        now += 8;
+        Assert.Null(Next());
+        book.Hurry(now);
+        Assert.Null(book.Due(now, cards: true));
+    }
+
+    [Fact]
     public void A_favour_counts_once_it_is_seen_through()
     {
         var no = At(Errand.Hide, 2400);

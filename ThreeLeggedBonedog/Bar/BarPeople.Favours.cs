@@ -383,12 +383,12 @@ sealed partial class BarPeople
         w.Write(_rounds);
     }
 
-    void ReadFavours(BinaryReader? r)
+    void ReadFavours(BinaryReader? r, bool finished = true)
     {
         (_loser, _loserSent, _loserSeen, _rounds) = (0, false, false, 0);
         _quips.Clear();
         _job = null;
-        (_favours, _called, _going, _goneBy, _calledSeen, _looksAt, _mutter, _mutters, _outSince) = (r is null ? new() : FavourBook.Read(r), false, false, 0, false, -1, 1, 0, -1);
+        (_favours, _called, _going, _goneBy, _calledSeen, _looksAt, _mutter, _mutters, _outSince) = (r is null ? new() : FavourBook.Read(r, finished), false, false, 0, false, -1, 1, 0, -1);
         if (r is not null) (_called, _going, _goneBy) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadDouble());
         if (r is not null) (_loser, _loserSent, _rounds) = (r.ReadInt32(), r.ReadBoolean(), r.ReadInt32());
     }
