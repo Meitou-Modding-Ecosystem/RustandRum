@@ -219,6 +219,71 @@ public sealed class FavourTests
     }
 
     [Fact]
+    public void The_bar_in_the_swamp_needs_favours_as_well_as_renown()
+    {
+        long cats = 1_000_000;
+        var hub = BarStateTests.Dive();
+        hub.Give(BarState.HouseRenown);
+        Assert.Equal((BarAnswer.Done, BarAnswer.Done), (hub.CanStart(Upgrades.LampPosts, cats), hub.CanStartHouse(cats)));
+
+        var bar = BarStateTests.Dive();
+        bar.Favours = 0;
+        Assert.Equal("5 more renown and one favour for the gangs open the next four pages.", View().Ahead);
+        bar.Give(BarState.PagesRenown);
+        Assert.Equal(BarAnswer.NeedsFavours, bar.CanStart(Upgrades.LampPosts, cats));
+        // What is on the first page is for renown and cats alone.
+        Assert.Equal(BarAnswer.Done, bar.CanStart(Upgrades.Junk, cats));
+        Assert.Equal((false, "One favour for the gangs opens the next four pages.", "Needs 5 renown and one favour for the gangs"), (View().PagesOpen, View().Ahead, View().Takes(false)));
+        bar.Favours = 1;
+        Assert.Equal((true, BarAnswer.Done), (View().PagesOpen, bar.CanStart(Upgrades.LampPosts, cats)));
+        bar.Give(BarState.HouseRenown - BarState.PagesRenown);
+        Assert.Equal(BarAnswer.NeedsFavours, bar.CanStartHouse(cats));
+        Assert.Equal("Two favours for the gangs open the House.", (View() with { Tidy = true }).Ahead);
+        Assert.False(View().CanTurnTo(Upgrades.HousePage));
+        bar.Favours = 3;
+        Assert.Equal((BarAnswer.Done, "The House is yours to build."), (bar.CanStartHouse(cats), View().Ahead));
+
+        Ledger.LedgerView View() => Ledger.LedgerView.Of(bar, cats, 24);
+    }
+
+    [Fact]
+    public void A_favour_counts_once_it_is_seen_through()
+    {
+        var no = At(Errand.Hide, 2400);
+        no.Answer(Reply.No, 2400);
+        Assert.Equal(0, no.Done);
+
+        // The parcel counts once, whoever gets it.
+        var kept = new FavourBook();
+        kept.Begin(Errand.Parcel, 100);
+        kept.Answer(Reply.First, 100);
+        Assert.Equal(0, kept.Done);
+        kept.Begin(Errand.Seek, 130);
+        kept.Answer(Reply.HandOver, 130);
+        kept.Begin(Errand.Empty, 160);
+        kept.Over(160);
+        Assert.Equal(1, kept.Done);
+
+        var feast = At(Errand.Table, 2400);
+        feast.Answer(Reply.Yes, 2400);
+        feast.Drunk(2408);
+        var cards = AtCards();
+        cards.Answer(Reply.Yes, 180);
+        cards.Fleeced(184);
+        cards.Answer(Reply.Expel, 184);
+        var rats = At(Errand.Dues, 2400);
+        rats.Answer(Reply.Refuse, 2400);
+        Assert.Equal(0, rats.Done);
+        rats.Bored(2406);
+        Assert.Equal((1, 1, 1), (feast.Done, cards.Done, rats.Done));
+
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true)) rats.Write(w);
+        stream.Position = 0;
+        Assert.Equal(1, FavourBook.Read(new BinaryReader(stream)).Done);
+    }
+
+    [Fact]
     public void Renown_falls_but_not_below_what_was_needed()
     {
         var bar = BarStateTests.Dive();

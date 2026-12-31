@@ -66,7 +66,7 @@ sealed partial class BarPeople
         if (place.Shape.Hides(second).Count == 0) return;
 
         double now = world.GameHours;
-        books.DryUntil = _favours.DryUntil;
+        (books.DryUntil, books.Favours) = (_favours.DryUntil, _favours.Done);
         // On another mod's list of jobs, which starts empty with every loaded game.
         var job = Ledger.GangPages.Job(_favours);
         if (job != _job && Guestbook.Job(place.Key + ".favour", $"{place.Begins}, outside Rot", job)) _job = job;

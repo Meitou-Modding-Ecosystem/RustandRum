@@ -36,11 +36,21 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
 
     /// <summary>
     /// The bars the game has, the first being the one outside The Hub. The one in the swamp isn't ready: only with THREELEGGEDBONEDOG_ROT=1 in
-    /// the environment, for working on it.
+    /// the environment, for working on it, or in a build made with -p:Rot=1, for trying it out.
     /// </summary>
-    public static readonly IReadOnlyList<BarPlace> All = Environment.GetEnvironmentVariable("THREELEGGEDBONEDOG_ROT") == "1" ? [Hub, Rot] : [Hub];
+    public static readonly IReadOnlyList<BarPlace> All =
+#if ROT
+        [Hub, Rot];
+#else
+        Environment.GetEnvironmentVariable("THREELEGGEDBONEDOG_ROT") == "1" ? [Hub, Rot] : [Hub];
+#endif
 
     public required BarShape Shape { get; init; }
+
+    /// <summary>
+    /// Whether gangs ask favours here, and the bar needs some done to grow.
+    /// </summary>
+    public bool Asks => Shape.Hides(false).Count > 0;
 
     /// <summary>
     /// What it costs. The owner's words name the first.

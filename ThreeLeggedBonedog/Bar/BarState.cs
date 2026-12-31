@@ -54,6 +54,11 @@ public enum BarAnswer
 
     NeedsRenown,
 
+    /// <summary>
+    /// The gangs have to be done a favour first, at a bar where they ask for any.
+    /// </summary>
+    NeedsFavours,
+
     TooDear,
 }
 
@@ -86,6 +91,11 @@ public sealed class BarState
     /// The renown the pages of choices open at, and the House: what everything open before them adds, so there is always something to buy.
     /// </summary>
     public const int PagesRenown = 5, HouseRenown = 13;
+
+    /// <summary>
+    /// The favours for the gangs they take as well, where gangs ask for any: upgrades alone don't make a name in the swamp.
+    /// </summary>
+    public const int PagesFavours = 1, HouseFavours = 3;
 
     /// <summary>
     /// The till stops filling at so many days of takings, and upgrades never add more than so many percent.
@@ -302,6 +312,7 @@ public sealed class BarState
         if (Stage != BarStage.Dive) return BarAnswer.NotNow;
         if (Working) return BarAnswer.Busy;
         if (Renown < HouseRenown) return BarAnswer.NeedsRenown;
+        if (Favours < HouseFavours) return BarAnswer.NeedsFavours;
         return cats < Prices.House ? BarAnswer.TooDear : BarAnswer.Done;
     }
 
@@ -335,6 +346,11 @@ public sealed class BarState
     }
 
     /// <summary>
+    /// The favours done for the gangs; null where none ask. Not saved here: the favours keep it.
+    /// </summary>
+    public int? Favours { get; set; }
+
+    /// <summary>
     /// The game hour until which nobody pays for a drink. Not saved here: the favours keep it.
     /// </summary>
     public double DryUntil { get; set; } = double.MinValue;
@@ -349,6 +365,7 @@ public sealed class BarState
         if (upgrade.NeedsHouse && Stage != BarStage.House) return BarAnswer.NotNow;
         if (Working) return BarAnswer.Busy;
         if (upgrade.Slot.Length > 0 && Renown < PagesRenown) return BarAnswer.NeedsRenown;
+        if (upgrade.Slot.Length > 0 && Favours < PagesFavours) return BarAnswer.NeedsFavours;
         if (upgrade.After.Length > 0 && !_done.Contains(upgrade.After)) return BarAnswer.NeedsAnother;
 
         return cats < upgrade.Price ? BarAnswer.TooDear : BarAnswer.Done;

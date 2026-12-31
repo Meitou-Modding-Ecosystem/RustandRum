@@ -490,6 +490,7 @@ public sealed class LedgerTests : IDisposable
         Save("room", HouseBooks(31_900, "", [.. AllHouse, Upgrades.Room, Upgrades.Beds]), Upgrades.Safe, Upgrades.RoomPage);
         Save("roof", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom, Upgrades.Crossbow, Upgrades.Chairs]), Upgrades.SecondCrossbow, Upgrades.RoofPage);
         Save("gangs", WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()), tab: "gangs");
+        Save("short-of-favours", WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()) with { Favours = 0 });
         foreach (string gang in (string[])["The Hounds", "The Blackshifters", "The Grayflayers", "The Stone Rats", "The Twinblades"])
         {
             Save("gang-" + gang[4..].Replace(' ', '-'), WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()), tab: "gangs");

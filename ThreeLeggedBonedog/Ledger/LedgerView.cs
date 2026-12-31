@@ -20,9 +20,15 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// </summary>
     public static LedgerView Of(BarState bar, long cats, double now, bool wrestles = false) => new(bar.Stage, cats, bar.Till, bar.Renown, bar.Day(now),
         Of(bar, wrestles || bar.Done.Contains(Upgrades.Wrestling) || bar.Work == Upgrades.Wrestling ? Upgrades.Listed : Unwrestled, cats), Of(bar, Upgrades.Choices, cats), bar.Work, Math.Max(0, bar.WorkUntil - now), bar.RushPrice, bar.Tidy, bar.CanStartHouse(cats),
-        bar.Pouring, bar.CanHire(cats), bar.CanHireBouncer(cats)) { Prices = bar.Prices };
+        bar.Pouring, bar.CanHire(cats), bar.CanHireBouncer(cats)) { Prices = bar.Prices, Favours = bar.Favours };
 
     public required BarPrices Prices { get; init; }
+
+    /// <summary>
+    /// The favours done for the gangs; null where none ask.
+    /// </summary>
+    public int? Favours { get; init; }
+
     public string BouncerName { get; init; } = BarPlace.Hub.Bouncer.Name;
 
     /// <summary>
@@ -44,7 +50,20 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <summary>
     /// Whether the four pages of choices are open.
     /// </summary>
-    public bool PagesOpen => Renown >= BarState.PagesRenown;
+    public bool PagesOpen => Renown >= BarState.PagesRenown && !(Favours < BarState.PagesFavours);
+
+    /// <summary>
+    /// Whether the House could be built, cats aside.
+    /// </summary>
+    public bool HouseOpen => Renown >= BarState.HouseRenown && !(Favours < BarState.HouseFavours);
+
+    /// <summary>
+    /// What a page that is shut takes.
+    /// </summary>
+    public string Takes(bool house) => $"Needs {(house ? BarState.HouseRenown : BarState.PagesRenown)} renown"
+        + (Favours is null ? "" : house ? $" and {Counted(BarState.HouseFavours)} for the gangs" : $" and {Counted(BarState.PagesFavours)} for the gangs");
+
+    static string Counted(int favours) => favours switch { 1 => "one favour", 2 => "two favours", 3 => "three favours", _ => $"{favours} favours" };
 
     /// <summary>
     /// Whether <paramref name="page"/> can be turned to.
@@ -53,7 +72,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     {
         Upgrades.FirstPage => true,
         LedgerWindow.GangsPage => Gangs.Count > 0,
-        Upgrades.HousePage => Stage == BarStage.House || Raising || Renown >= BarState.HouseRenown,
+        Upgrades.HousePage => Stage == BarStage.House || Raising || HouseOpen,
         Upgrades.RoomPage or Upgrades.RoofPage => Stage == BarStage.House,
         _ => PagesOpen,
     };
@@ -169,14 +188,21 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <summary>
     /// The page's last line: how far the next pages are.
     /// </summary>
-    public string Ahead => (BarState.PagesRenown - Renown) switch
+    public string Ahead => this switch
     {
-        _ when Raising => "The bar is shut until the House is done.",
-        _ when Stage == BarStage.House => "The bar has made a name for itself.",
-        <= 0 when Renown >= BarState.HouseRenown => "The House is yours to build.",
-        <= 0 when Tidy => $"{(BarState.HouseRenown - Renown == 1 ? "One" : BarState.HouseRenown - Renown)} more renown opens the House.",
-        <= 0 => "The next four pages are yours to do up.",
-        1 => "One more renown opens the next four pages.",
-        var n => $"{n} more renown opens the next four pages.",
+        { Raising: true } => "The bar is shut until the House is done.",
+        { Stage: BarStage.House } => "The bar has made a name for itself.",
+        { HouseOpen: true } => "The House is yours to build.",
+        { PagesOpen: true, Tidy: true } => Short(BarState.HouseRenown, BarState.HouseFavours, "the House"),
+        { PagesOpen: true } => "The next four pages are yours to do up.",
+        _ => Short(BarState.PagesRenown, BarState.PagesFavours, "the next four pages"),
     };
+
+    string Short(int renown, int favours, string opens)
+    {
+        (int more, int owed) = (Math.Max(0, renown - Renown), Favours is { } done ? Math.Max(0, favours - done) : 0);
+        string first = more == 0 ? "" : more == 1 ? "One more renown" : $"{more} more renown", second = owed == 0 ? "" : $"{Counted(owed)} for the gangs";
+        if (more == 0) second = char.ToUpperInvariant(second[0]) + second[1..];
+        return $"{first}{(more > 0 && owed > 0 ? " and " : "")}{second} {(owed > 1 || more > 0 && owed > 0 ? "open" : "opens")} {opens}.";
+    }
 }

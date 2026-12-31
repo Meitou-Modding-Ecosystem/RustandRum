@@ -75,13 +75,13 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public Func<int> Times { get; init; } = () => 1;
 
     /// <summary>
-    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 9 the favours of all five gangs (8 was never out).
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 10 the favours of all five gangs (8 and 9 were never out).
     /// </summary>
-    const int PlaceFormat = 9;
+    const int PlaceFormat = 10;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
-    BarState _bar = new() { Prices = (place ?? BarPlace.Hub).Prices };
+    BarState _bar = new() { Prices = (place ?? BarPlace.Hub).Prices, Favours = (place ?? BarPlace.Hub).Asks ? 0 : null };
     volatile BarSign? _sign;
     readonly LedgerReader _reader = new((place ?? BarPlace.Hub).Shape, () => ledger.Open((place ?? BarPlace.Hub).Key), log);
 
@@ -219,6 +219,12 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
                 break;
             case BarOrder.Renown:
                 _bar.Give(BarState.HouseRenown);
+                if (_place.Asks && _people is { } known)
+                {
+                    known.Favours.Give(BarState.HouseFavours);
+                    _bar.Favours = known.Favours.Done;
+                }
+
                 answer = BarAnswer.Done;
                 break;
             case BarOrder.OpenDive:
@@ -311,7 +317,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     {
         var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours, Wrestles);
         view = view with { HoursLeft = Math.Ceiling(view.HoursLeft), BouncerName = _place.Bouncer.Name };
-        if (_people is { } people && _place.Shape.Hides(false).Count > 0)
+        if (_people is { } people && _place.Asks)
             view = view with { Gangs = Ledger.GangPages.Of(people.Favours), Under = Ledger.GangPages.Under(people.Favours), Free = world.GameHours < _bar.DryUntil };
         if (_book.View?.Same(view) == true) return;
 
@@ -332,7 +338,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public void Read(Stream stream)
     {
         _bar = BarState.Read(stream);
-        _bar.Prices = _place.Prices;
+        (_bar.Prices, _bar.Favours) = (_place.Prices, _place.Asks ? 0 : null);
         _book.View = null;
         _sign = null;
         _reader.Forget();
@@ -345,5 +351,6 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         _site.Read(r);
         _people!.Read(r, format);
         _bar.DryUntil = _people.Favours.DryUntil;
+        if (_place.Asks) _bar.Favours = _people.Favours.Done;
     }
 }

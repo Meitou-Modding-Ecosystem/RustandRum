@@ -229,7 +229,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
             {
                 Placement = sheet.At(1176, top, on ? 130 : 122, 58), Style = _styles[on ? "tab-on-" + BookStyle : (open ? "tab-open" : "tab-shut") + _look.Style],
                 Action = open ? _press : "", Argument = open ? "page:" + page : "",
-                Tooltip = _look.Say(open ? "" : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : page == Upgrades.HousePage ? $"Needs {BarState.HouseRenown} renown" : $"Needs {BarState.PagesRenown} renown"),
+                Tooltip = _look.Say(open ? "" : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : view.Takes(page == Upgrades.HousePage)),
             });
             Text(sheet, name, Face.Roman, 18, 1208, top + 35, on || open ? Ink : Colour(0x1f150d));
         }
@@ -246,7 +246,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         [
             ("In your purse", Cats(view.Cats)), ("In the till", Cats(view.Till)),
             ("Renown", view.Stage == BarStage.House || view.Renown >= BarState.HouseRenown ? $"{view.Renown}"
-                : $"{view.Renown} of {(view.PagesOpen ? BarState.HouseRenown : BarState.PagesRenown)}"),
+                : $"{view.Renown} of {(view.Renown >= BarState.PagesRenown ? BarState.HouseRenown : BarState.PagesRenown)}"),
         ];
         for (int i = 0; i < numbers.Length; i++)
         {
@@ -353,7 +353,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         }
 
         Text(sheet, "The gangs", Face.Roman, 30, Right, 72, Ink);
-        Text(sheet, "Five of them. You can't please everyone.", Face.Italic, 19, Right, 102, Faint);
+        Text(sheet, view.Favours is > 0 and var done ? $"Five of them. Favours done: {done}." : "Five of them. You can't please everyone.", Face.Italic, 19, Right, 102, Faint);
         Line(sheet, Right, 118, PageWide, 2);
         float top = 120;
         const float high = 82;

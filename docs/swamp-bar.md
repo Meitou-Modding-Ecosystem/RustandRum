@@ -45,6 +45,9 @@ Standing with each gang is a page in the ledger, and it belongs to the bar alone
 
 **Nobody pleases everyone.** What is asked, and who minds:
 
+**Growing takes favours.** At the Hub upgrades are enough. Here the four pages of choices need 5 renown and one favour seen through, and the Inn 13 renown and three (`BarState.PagesFavours`, `HouseFavours`). It counts
+whichever gang was pleased. One refused, or cut short, doesn't, and another always comes. Dealing with the Stone Rats counts too, paid or not.
+
 | Favour | Up | Down |
 | --- | --- | --- |
 | The parcel, kept | Grayflayers, 1,000 cats, renown | Hounds, only if they catch you lying |

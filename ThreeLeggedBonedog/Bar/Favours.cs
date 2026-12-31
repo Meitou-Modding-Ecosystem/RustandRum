@@ -159,6 +159,11 @@ sealed class FavourBook
     public bool Mentioned { get; set; }
 
     /// <summary>
+    /// The favours seen through, whichever gang was pleased with it: one refused, or cut short, is none. The bar needs some to grow.
+    /// </summary>
+    public int Done { get; private set; }
+
+    /// <summary>
     /// The game hour until which nothing is paid at the bar.
     /// </summary>
     public double DryUntil { get; private set; } = double.MinValue;
@@ -226,11 +231,12 @@ sealed class FavourBook
                 Change(Gang.Hounds, 2, "You gave them their parcel back.");
                 Change(Gang.Grayflayers, -2, "You gave their parcel to the Hounds.");
                 (Spot, Now) = (-1, Errand.Held);
+                Done++;
                 return 0;
             case (Errand.Collect, Reply.Take):
                 Change(Gang.Grayflayers, 2, "You kept their parcel for them.");
                 Spot = -1;
-                Rest(now);
+                Kept(now);
                 return ParcelPay;
             case (Errand.Table, Reply.No):
                 Change(Gang.Hounds, -1, "You asked them to pay for a drink.");
@@ -251,17 +257,17 @@ sealed class FavourBook
             case (Errand.Sore, Reply.Refund):
                 Change(Gang.Blackshifters, 1, "They had a good night, and you paid for it.");
                 _last[(int)Gang.Grayflayers] = "You gave one of them his cats back.";
-                Rest(now);
+                Kept(now);
                 return -Loss;
             case (Errand.Sore, Reply.Shrug):
                 Change(Gang.Blackshifters, 2, "They had a very good night at your table.");
                 Change(Gang.Grayflayers, -1, "One of them was fleeced at your table.");
-                Rest(now);
+                Kept(now);
                 return 0;
             case (Errand.Sore, Reply.Expel):
                 Change(Gang.Blackshifters, -2, "You threw their man out.");
                 Change(Gang.Grayflayers, 1, "You threw out the man who fleeced one of them.");
-                Rest(now);
+                Kept(now);
                 return 0;
             case (Errand.Hide, Reply.No):
                 Rest(now);
@@ -271,18 +277,18 @@ sealed class FavourBook
                 return 0;
             case (Errand.Hunt, Reply.Give):
                 Change(Gang.Twinblades, 2, "You sold them somebody at your tables.");
-                Rest(now);
+                Kept(now);
                 return Bounty;
             case (Errand.Hunt, Reply.Defy):
                 Change(Gang.Twinblades, -2, "You wouldn't let them take anyone from your bar.");
                 Now = Errand.Hidden;
                 return 0;
             case (Errand.Dawn, Reply.Take or Reply.Keep):
-                Rest(now);
+                Kept(now);
                 return reply == Reply.Take ? Thanks : 0;
             case (Errand.Dues or Errand.Lean, Reply.Pay):
                 Change(Gang.StoneRats, 2, "You paid. They think you are very clever.");
-                Rest(now);
+                Kept(now);
                 return -Dues;
             case (Errand.Dues, Reply.Refuse or Reply.Bluff):
                 Change(Gang.StoneRats, -1, reply == Reply.Refuse ? "You said no. They had to have it explained." : "You used Big Grim's name, and she doesn't know yours.");
@@ -290,11 +296,11 @@ sealed class FavourBook
                 return 0;
             case (Errand.Dues or Errand.Lean, Reply.Grim):
                 _last[(int)Gang.StoneRats] = "They thought you were the Hounds'. They left quickly.";
-                Rest(now);
+                Kept(now);
                 return 0;
             case (Errand.Dues or Errand.Lean, Reply.Him):
                 Change(Gang.StoneRats, -1, "You have their Plank.");
-                Rest(now);
+                Kept(now);
                 return 0;
             default:
                 return null;
@@ -346,7 +352,7 @@ sealed class FavourBook
     public void Bored(double now)
     {
         Change(Gang.StoneRats, -1, "They stood in your bar for hours, and got nothing.");
-        Rest(now);
+        Kept(now);
     }
 
     /// <summary>
@@ -355,7 +361,7 @@ sealed class FavourBook
     public void Drunk(double now)
     {
         Change(Gang.Hounds, 2, "They drank here for nothing, and enjoyed it.");
-        Rest(now);
+        Kept(now);
     }
 
     /// <summary>
@@ -369,7 +375,7 @@ sealed class FavourBook
     public void Quiet(double now)
     {
         Change(Gang.Blackshifters, 1, "You lent them your table. It was a slow night.");
-        Rest(now);
+        Kept(now);
     }
 
     /// <summary>
@@ -430,6 +436,17 @@ sealed class FavourBook
         _ => Gang.Grayflayers,
     };
 
+    void Kept(double now)
+    {
+        Done++;
+        Rest(now);
+    }
+
+    /// <summary>
+    /// Favours nobody did: for the F10 menu.
+    /// </summary>
+    internal void Give(int favours) => Done += favours;
+
     void Rest(double now)
     {
         // With them out of the way people pay again.
@@ -461,6 +478,7 @@ sealed class FavourBook
         w.Write(Sought);
         w.Write(Mentioned);
         w.Write(DryUntil);
+        w.Write(Done);
         for (int i = 0; i < _standing.Length; i++)
         {
             w.Write(_standing[i]);
@@ -473,7 +491,7 @@ sealed class FavourBook
         var book = new FavourBook
         {
             Now = (Errand)r.ReadInt32(), Visitor = r.ReadInt32(), Asked = r.ReadInt32(), Until = r.ReadDouble(), Next = r.ReadDouble(), SeekAt = r.ReadDouble(), CollectAt = r.ReadDouble(),
-            Spot = r.ReadInt32(), Sought = r.ReadBoolean(), Mentioned = r.ReadBoolean(), DryUntil = r.ReadDouble(),
+            Spot = r.ReadInt32(), Sought = r.ReadBoolean(), Mentioned = r.ReadBoolean(), DryUntil = r.ReadDouble(), Done = r.ReadInt32(),
         };
         for (int i = 0; i < book._standing.Length; i++) (book._standing[i], book._last[i]) = (r.ReadInt32(), r.ReadString());
         return book;
