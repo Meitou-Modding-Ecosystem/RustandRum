@@ -323,6 +323,43 @@ public sealed class LedgerTests : IDisposable
         }
     }
 
+    static FavourBook Told()
+    {
+        var favours = new FavourBook();
+        favours.Begin(Errand.Table, 1);
+        favours.Answer(Reply.Yes, 1);
+        return favours;
+    }
+
+    static LedgerView WithGangs(LedgerView view, FavourBook favours) => view with { Gangs = GangPages.Of(favours), Under = GangPages.Under(favours), Free = true };
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(1024, 768)]
+    public void The_gangs_have_a_page_each(int width, int height)
+    {
+        _ledger.View = Books(5_000);
+        Assert.DoesNotContain(Arrange(), c => c.Name == "tab-gangs");
+
+        _ledger.View = WithGangs(Books(5_000), Told());
+        Click("tab-gangs");
+        CheckPage(width, height);
+        foreach (var gang in _ledger.View.Gangs)
+        {
+            Click("gang-" + gang.Name.Replace(' ', '-'));
+            CheckPage(width, height);
+            var all = Arrange(width, height);
+            float back = all.Single(c => c.Name == "button-pick-").Bounds.Y;
+            // The words end above the button.
+            var book = all.Single(c => c.Name == "book").Bounds;
+            float scale = book.Width / 1200;
+            Assert.DoesNotContain(all, c => c.Name.StartsWith('t') && c.Name.Contains('-') && char.IsDigit(c.Name[1]) && c.Bounds.X > book.X + 600 * scale && c.Bounds.X < book.X + 1150 * scale
+                && c.Bounds.Y < back && c.Bounds.Y + c.Bounds.Height > back);
+            Click("button-pick-");
+        }
+    }
+
     void CheckPage(int width, int height)
     {
         {
@@ -346,6 +383,7 @@ public sealed class LedgerTests : IDisposable
     public void Every_word_can_be_written_in_the_ledgers_letters()
     {
         var letters = new Letters(Art);
+        Assert.All(GangPages.Of(Told()), g => Assert.True(letters.Has(g.Name) && letters.Has(g.About) && letters.Has(g.Wants) && letters.Has(g.Last) && letters.Has(g.Standing)));
         Assert.All(Upgrades.Listed.Concat(Upgrades.Choices), u => Assert.True(letters.Has(u.Name) && letters.Has(u.Line)));
 
         var before = CultureInfo.CurrentCulture;
@@ -451,6 +489,14 @@ public sealed class LedgerTests : IDisposable
         Save("house-first", HouseBooks(26_700, "", Upgrades.Fans, Upgrades.TopShelf), Upgrades.Upstairs, Upgrades.HousePage);
         Save("room", HouseBooks(31_900, "", [.. AllHouse, Upgrades.Room, Upgrades.Beds]), Upgrades.Safe, Upgrades.RoomPage);
         Save("roof", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom, Upgrades.Crossbow, Upgrades.Chairs]), Upgrades.SecondCrossbow, Upgrades.RoofPage);
+        Save("gangs", WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()), tab: "gangs");
+        foreach (string gang in (string[])["The Hounds", "The Blackshifters", "The Grayflayers", "The Stone Rats", "The Twinblades"])
+        {
+            Save("gang-" + gang[4..].Replace(' ', '-'), WithGangs(Books(14_200, 24 * 6.5, "", Upgrades.Junk), Told()), tab: "gangs");
+            Click("gang-" + gang.Replace(' ', '-'));
+            Save("gang-" + gang[4..].Replace(' ', '-'), _ledger.View!);
+            Click("button-pick-");
+        }
         Save("room-all", HouseBooks(48_000, "", [.. AllHouse, .. AllRoom]), tab: Upgrades.RoomPage);
     }
 }

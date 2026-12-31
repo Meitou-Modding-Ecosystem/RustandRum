@@ -197,6 +197,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         StepRegular(_dealer, world, bar, site, books, post);
         StepRegular(_wrestler, world, bar, site, books, post);
         StepBouncer(world, bar, site, books, post);
+        StepFavours(world, bar, site, books, post);
     }
 
     void Once(string line)
@@ -340,10 +341,13 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
 
             Hold(world, squad);
             var slots = Loaded(world, squad).Where(s => Lives(world, s)).ToList();
-            bool leaves = now >= party.Until || !books.Open;
+            // The Hounds take every seat.
+            bool leaves = now >= party.Until || !books.Open || _favours.Now == Errand.Feast;
             if (!leaves) { if (bar.Ready) Seat(world, bar, books, slots); }
             else if (Leave(world, site, squad, slots, party.Until, road ?? post)) _parties.RemoveAt(i);
         }
+
+        if (_favours.Now == Errand.Feast) return;
 
         // Behind a locked door the bar is shut: they would only stand about in the wild.
         if (!bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
@@ -587,7 +591,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         if (now < due) return;
 
         _drinks[who] = now + DrinkEvery * (2 + 2 * dice.NextDouble()) / 3;
-        int paid = books.Drink(Price(books, _crewCount, dice.NextDouble()));
+        int paid = now < books.DryUntil ? 0 : books.Drink(Price(books, _crewCount, dice.NextDouble()));
         if (paid > 0) world.Floaters?.Enqueue(new Floater(FloaterKind.Text, who, hot.Position, false, false, $"{PriceYellow}+{paid} cat{(paid == 1 ? "" : "s")}", default, default));
     }
 
@@ -722,6 +726,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         w.Write(_keeper.Fills);
         _wrestler.Write(w);
         WriteBouncer(w);
+        WriteFavours(w);
     }
 
     public void Read(BinaryReader r, int format)
@@ -737,6 +742,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         _dealer.Set(0, false, 0, -1);
         _wrestler.Set(0, false, 0, -1);
         ReadBouncer(null);
+        ReadFavours(null);
         if (format < 3) return;
 
         (_crewDue, _crews) = (r.ReadDouble(), r.ReadInt32());
@@ -745,6 +751,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         if (format >= 4) _keeper.Fills = r.ReadInt32();
         if (format >= 5) _wrestler.Read(r);
         if (format >= 6) ReadBouncer(r);
+        if (format >= 7) ReadFavours(r);
     }
 
     #endregion

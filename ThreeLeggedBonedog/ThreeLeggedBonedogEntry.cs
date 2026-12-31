@@ -63,6 +63,8 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         context.AddDialogueCondition(BarRecords.Guarded, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Guarded == true));
         context.AddDialogueCondition(BarRecords.Unguarded, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Unguarded == true));
         context.AddDialogueCondition(BarRecords.Replaced, check => check.Matches(BarSystem.Of(check.World, check.Speaker)?.Replaced == true));
+        context.AddDialogueCondition(BarRecords.Errand, check => check.Compare(BarSystem.Of(check.World, check.Speaker)?.ErrandNow ?? 0));
+        context.AddDialogueEffect(BarRecords.Told, act => BarSystem.Of(act.World, act.Speaker)?.Tell(act.World, act.Effect.Value));
         context.AddDialogueEffect(BarRecords.Sold, act => BarSystem.Of(act.World, act.Speaker)?.Sell(act.World));
         context.AddPlacementRule(new PlacementRule { Refuse = Refuse });
         AddTestRows(context, ledger, Order);
@@ -121,5 +123,6 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
                 ledger.Turn(next.Key);
                 return next.Name;
             });
+        if (BarPlace.All.Count > 1) context.AddDebugCommand("The Three-Legged Bonedog: the gangs' next visitor now", _ => { Order(BarOrder.Favour); return "Asked"; });
     }
 }

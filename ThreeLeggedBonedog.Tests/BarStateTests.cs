@@ -10,7 +10,7 @@ public sealed class BarStateTests
     /// <summary>
     /// A Dive open since game hour 24.
     /// </summary>
-    static BarState Dive()
+    internal static BarState Dive()
     {
         var bar = new BarState();
         long cats = BarState.WreckPrice + BarState.DivePrice;

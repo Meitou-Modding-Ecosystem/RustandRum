@@ -25,6 +25,13 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public required BarPrices Prices { get; init; }
     public string BouncerName { get; init; } = BarPlace.Hub.Bouncer.Name;
 
+    /// <summary>
+    /// The gangs' pages, none where no gang calls; the favour under way; and whether everybody drinks for nothing today.
+    /// </summary>
+    public IReadOnlyList<GangPage> Gangs { get; init; } = [];
+    public string Under { get; init; } = "";
+    public bool Free { get; init; }
+
     static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
     static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
@@ -32,7 +39,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <summary>
     /// Whether it says the same as <paramref name="other"/>.
     /// </summary>
-    public bool Same(LedgerView other) => this with { Rows = other.Rows, Choices = other.Choices } == other && Rows.SequenceEqual(other.Rows) && Choices.SequenceEqual(other.Choices);
+    public bool Same(LedgerView other) => this with { Rows = other.Rows, Choices = other.Choices, Gangs = other.Gangs } == other && Gangs.SequenceEqual(other.Gangs) && Rows.SequenceEqual(other.Rows) && Choices.SequenceEqual(other.Choices);
 
     /// <summary>
     /// Whether the four pages of choices are open.
@@ -45,6 +52,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public bool CanTurnTo(string page) => page switch
     {
         Upgrades.FirstPage => true,
+        LedgerWindow.GangsPage => Gangs.Count > 0,
         Upgrades.HousePage => Stage == BarStage.House || Raising || Renown >= BarState.HouseRenown,
         Upgrades.RoomPage or Upgrades.RoofPage => Stage == BarStage.House,
         _ => PagesOpen,
@@ -151,7 +159,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// <summary>
     /// The line over the drawing while nobody pours or the bouncer is on the way; "" otherwise.
     /// </summary>
-    public string KeeperNote => Pouring ? Bouncer == BarAnswer.Busy ? $"{BouncerName} is on the way" : "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
+    public string KeeperNote => Pouring ? Bouncer == BarAnswer.Busy ? $"{BouncerName} is on the way" : Free ? "On the house today: nothing goes in the till" : "" : Hire == BarAnswer.Busy ? "In red: the new barkeep, who is on the way" : "Nobody behind the counter: the till takes half";
 
     /// <summary>
     /// A number as the ledger writes it, whatever the machine's language: its letters are only those of the picture.

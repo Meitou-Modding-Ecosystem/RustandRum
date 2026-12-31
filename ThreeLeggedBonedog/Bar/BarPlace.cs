@@ -91,6 +91,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     public string DealerTag => Tags + "dealer.";
     public string WrestlerTag => Tags + "wrestler.";
     public string BouncerTag => Tags + "bouncer.";
+    public string FavourTag => Tags + "favour.";
 
     /// <summary>
     /// Whether a squad's tag is one of this bar's.
@@ -99,7 +100,7 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     {
         if (tag == OwnersTag) return true;
 
-        foreach (string start in (ReadOnlySpan<string>)[KeeperTag, GuestTag, CrewTag, DealerTag, WrestlerTag, BouncerTag])
+        foreach (string start in (ReadOnlySpan<string>)[KeeperTag, GuestTag, CrewTag, DealerTag, WrestlerTag, BouncerTag, FavourTag])
             if (tag.StartsWith(start, StringComparison.Ordinal)) return true;
         return false;
     }

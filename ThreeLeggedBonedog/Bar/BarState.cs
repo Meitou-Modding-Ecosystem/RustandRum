@@ -311,6 +311,16 @@ public sealed class BarState
     internal void Give(int renown) => Renown += renown;
 
     /// <summary>
+    /// Renown for a favour kept.
+    /// </summary>
+    public void Earn(int renown) => Renown += renown;
+
+    /// <summary>
+    /// The game hour until which nobody pays for a drink. Not saved here: the favours keep it.
+    /// </summary>
+    public double DryUntil { get; set; } = double.MinValue;
+
+    /// <summary>
     /// Whether <paramref name="id"/> could be started now with <paramref name="cats"/>, and why not.
     /// </summary>
     public BarAnswer CanStart(string id, long cats)
@@ -524,7 +534,9 @@ public sealed class BarState
     void CloseDay()
     {
         NextDay += 24;
-        int rest = Math.Max(0, Takings - Today);
+        // Hours of the day on which nobody paid bring nothing.
+        double end = NextDay - 24, dry = Math.Clamp(Math.Min(DryUntil, end) - Math.Max(DryUntil - FavourBook.Free, end - 24), 0, 24);
+        int rest = (int)(Math.Max(0, Takings - Today) * (24 - dry) / 24);
         Today = 0;
         if (!Open) return;
 

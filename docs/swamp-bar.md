@@ -43,7 +43,22 @@ Standing with each gang is a page in the ledger, and it belongs to the bar alone
 
 **What standing brings:** favours, and guests of that gang at the tables. No better prices and no help in a fight.
 
-**Nobody pleases everyone.** Some favours raise one gang and lower another, and the ledger says so before you agree. Which pairs clash is still to be worked out.
+**Nobody pleases everyone.** What is asked, and who minds:
+
+| Favour | Up | Down |
+| --- | --- | --- |
+| The parcel, kept | Grayflayers, 1,000 cats, renown | Hounds, only if they catch you lying |
+| The parcel, given back | Hounds | Grayflayers |
+| Drinks for the Hounds | Hounds, renown | Nobody. The shelf goes bare and 24 hours bring no cats |
+| Friendly cards | Blackshifters | Grayflayers, and some renown |
+
+The visitor's own words say who will mind. Each gang has its page, with who they are in a few lines, what they want and what they last thought of you.
+
+**It has to be seen to be believed.** Every favour happens in the bar while somebody of yours is within 50 metres: people walk in, say what they want out loud, wait to be spoken to, do it where you can watch, and
+walk out. Things are things: the parcel is a crate that stands where you said. Others in the room notice. The ledger only keeps the record. This goes for the cards and all that follow.
+
+**With The Wasteland Remembers:** the visitors are the bar's own people in the drifters' faction, so nothing done to them touches its grudges or the game's relations. Its guest list keeps its gossip and orders off
+them. A favour kept is a line in its History. Its Jobs tab takes no jobs from other mods yet.
 
 All five have lines in the base game, so all five can talk here. The first three can be pleased. The last two only turn up.
 
@@ -51,10 +66,10 @@ All five have lines in the base game, so all five can talk here. The first three
 
 One at a time, every two or three days, and only while your squad is near. Saying no is always allowed and costs a little standing at most.
 
-1. **The parcel** (Grayflayers). It fell off somebody. Hide it for two days. Then that somebody's hired hands come asking. Hand it over, lie, or fight. (Not
-   Red Sabres, as this first said: in the game they attack on sight and ask nothing.)
-2. **A table for eight** (Hounds). A crew eats and drinks on the house. It empties the shelf for a day. Say no and the Stone Rats hear about it.
-3. **Friendly cards** (Blackshifters). Three days of crooked cards: more in the till, less renown.
+1. Done: **the parcel** (Grayflayers). It fell off somebody. Hide it for two days: behind the counter, in the far corner or by the door. A guest mentions a Hound going round asking, and then the Hound comes in.
+   Hand it over, or say you've never seen it, and he looks in one of the three places. Two days on the Grayflayer is back for it. (Not Red Sabres, as this first said: in the game they attack on sight and ask nothing.)
+2. Done: **drinks for the Hounds**. Five of them, as the Bar has few seats. They drink the shelf bare, and nobody pays for 24 hours. The other guests leave.
+3. **Friendly cards** (Blackshifters). Three days of crooked cards: more in the till, less renown. A Blackshifter sits at the card table and deals, somebody loses and says so, and one of them wants his cats back from you.
 4. **Somebody in the back** (a drifter). Hide them until morning. The Twinblades come at night and offer cats for them.
 5. **Protection** (a Stone Rat). Pay, refuse, or mention the Hounds. In good standing with the Hounds, he remembers he's needed elsewhere.
 
@@ -105,8 +120,8 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
    unchanged.
 2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
    laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
-3. Done: Sedge (her own person, her words, the swamp's prices). Next: the gangs' page.
-4. The first two favours, played through before the other three.
+3. Done: Sedge (her own person, her words, the swamp's prices).
+4. Done: the gangs' pages and the first two favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`), to be played before the other three.
 5. Trouble, then the watch post.
 
 Bouts (fist fights with bets, on the platform outside) come after that, and lead on to Squin.

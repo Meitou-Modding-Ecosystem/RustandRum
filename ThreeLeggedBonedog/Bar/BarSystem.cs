@@ -33,6 +33,11 @@ enum BarOrder
     Renown,
     Finish,
     BouncerNow,
+
+    /// <summary>
+    /// The next gang's visitor comes now: for the F10 menu.
+    /// </summary>
+    Favour,
 }
 
 /// <summary>
@@ -70,9 +75,9 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public Func<int> Times { get; init; } = () => 1;
 
     /// <summary>
-    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer.
+    /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours.
     /// </summary>
-    const int PlaceFormat = 6;
+    const int PlaceFormat = 7;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
@@ -131,6 +136,16 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public bool Replaced => _bar.Guarded && _bar.Bouncers > 1;
 
     /// <summary>
+    /// What the gang's visitor here wants, and what they are told.
+    /// </summary>
+    public int ErrandNow => _people?.ErrandNow ?? 0;
+    public void Tell(World world, int reply)
+    {
+        _people?.Answer(world, _bar, (Reply)reply);
+        Publish(world);
+    }
+
+    /// <summary>
     /// The sale, agreed with the owner.
     /// </summary>
     public void Sell(World world) => Take(world, new BarCommand(BarOrder.Wreck, "", _place.Key) { Tick = world.Tick });
@@ -138,6 +153,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     public void Ready(World world, bool fromSave)
     {
         log(Guestbook.Announce(_place.GuestTag) ? "The Wasteland Remembers knows the guests" : "no other mod to tell of the guests");
+        // They have something of their own to say, and no rumours to pass on.
+        if (_place.Shape.Hides(false).Count > 0) Guestbook.Announce(_place.FavourTag, talks: false);
         Follow(world);
     }
 
@@ -208,6 +225,10 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
                 long free = BarState.BouncerPrice;
                 answer = _bar.HireBouncer(ref free, now - BarState.HireHours);
                 break;
+            case BarOrder.Favour:
+                _people?.Favours.Hurry(now);
+                answer = BarAnswer.Done;
+                break;
             case BarOrder.Finish:
                 string running = _bar.Work;
                 answer = _bar.FinishNow(now);
@@ -256,6 +277,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// </summary>
     void Follow(World world, bool people = true)
     {
+        if (_site is not null) _site.Extra = _people!.Parcel(_bar.Stage == BarStage.House);
         if (_site?.Step(world, _bar) is { } site)
         {
             if (people) _people!.Step(world, _site, site, _bar);
@@ -286,6 +308,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     {
         var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours, Wrestles);
         view = view with { HoursLeft = Math.Ceiling(view.HoursLeft), BouncerName = _place.Bouncer.Name };
+        if (_people is { } people && _place.Shape.Hides(false).Count > 0)
+            view = view with { Gangs = Ledger.GangPages.Of(people.Favours), Under = Ledger.GangPages.Under(people.Favours), Free = world.GameHours < _bar.DryUntil };
         if (_book.View?.Same(view) == true) return;
 
         _book.View = view;
@@ -317,5 +341,6 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (format is < 1 or > PlaceFormat) throw new InvalidDataException($"The bar was saved by another version of the mod (place format {format}).");
         _site.Read(r);
         _people!.Read(r, format);
+        _bar.DryUntil = _people.Favours.DryUntil;
     }
 }

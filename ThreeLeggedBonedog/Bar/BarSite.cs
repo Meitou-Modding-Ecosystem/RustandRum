@@ -73,6 +73,11 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     public static Vector3 Out(BuildSite site, Vector3 local) => site.Position + Vector3.Transform(local, site.Rotation);
 
     /// <summary>
+    /// A piece that is there for a while: the parcel, where it is hidden.
+    /// </summary>
+    public Piece? Extra { get; set; }
+
+    /// <summary>
     /// Brings the bar in line with <paramref name="books"/>. Returns the building, or null while it can't stand yet.
     /// </summary>
     public BuildSite? Step(World world, BarState books)
@@ -96,7 +101,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
             : books.Work == BarState.RaiseDive ? Between(WreckShare, done) : WreckShare;
         Build(world, site, share);
         Ready = site.Complete && books.Open;
-        if (Ready) Furnish(world, site, place.Shape.Between(house, books.Done, books.Coming, (float)Math.Min(done, 0.99)));
+        if (Ready) Furnish(world, site, place.Shape.Between(house, books.Done, books.Coming, (float)Math.Min(done, 0.99)), Extra);
         return site;
     }
 
@@ -332,8 +337,9 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     /// <summary>
     /// Takes out what shouldn't be there, puts back what was moved, puts in what is missing and has each stand as far as it is built.
     /// </summary>
-    void Furnish(World world, BuildSite site, IReadOnlyList<(Piece Piece, float Stands)> asked)
+    void Furnish(World world, BuildSite site, IReadOnlyList<(Piece Piece, float Stands)> asked, Piece? extra)
     {
+        if (extra is not null) asked = [.. asked, (extra, 1)];
         List<Piece> wanted = [.. asked.Select(p => p.Piece)];
         var by = wanted.ToDictionary(p => p.Key, StringComparer.Ordinal);
         var freed = new HashSet<string>(StringComparer.Ordinal);

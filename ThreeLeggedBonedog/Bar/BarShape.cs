@@ -38,6 +38,13 @@ abstract class BarShape
     /// </summary>
     public abstract IReadOnlyList<Vector3> Standing { get; }
 
+    /// <summary>
+    /// Where a gang's visitor stands to be spoken to, where those with them stand, and where they could hide a parcel: x and z on the ground floor, and its turn. None where no gang calls.
+    /// </summary>
+    public virtual Vector3 Visitor(bool second) => default;
+    public virtual IReadOnlyList<Vector3> Crowd(bool second) => [];
+    public virtual IReadOnlyList<(float X, float Z, float Yaw)> Hides(bool second) => [];
+
     public abstract Vector3 Barkeep(bool second);
     public abstract float BarkeepYaw(bool second);
 
@@ -132,6 +139,15 @@ sealed class SwampShape : BarShape
     public override float? Deck => Floors[0];
     public override IReadOnlyList<Vector3> Standing => Room;
     public override Vector3 Barkeep(bool second) => new(second ? 79 : 65, Floors[0], 0);
+    public override Vector3 Visitor(bool second) => new(second ? 26 : 20, Floors[0], 2);
+    public override IReadOnlyList<Vector3> Crowd(bool second)
+    {
+        float x = second ? 8 : 4;
+        return [new(x + 18, Floors[0], 18), new(x + 20, Floors[0], -14), new(x, Floors[0], 10), new(x, Floors[0], -4)];
+    }
+
+    // Behind the counter, in the far corner and by the door (GangPages.Places).
+    public override IReadOnlyList<(float X, float Z, float Yaw)> Hides(bool second) => second ? [(80, 22, 12), (-92, -26, 30), (-10, 46, 8)] : [(64, 24, 12), (-78, -26, 30), (-10, 38, 8)];
     public override float BarkeepYaw(bool second) => 270;
     public override Vector3 Reader(bool second) => new(second ? 63 : 49, Floors[0], 26);
     public override Footing Footing => new(new(-150, -100), new(210, 200), 210, 100, 50, 8, new(3, 142), 30, 12, new(135, 105));

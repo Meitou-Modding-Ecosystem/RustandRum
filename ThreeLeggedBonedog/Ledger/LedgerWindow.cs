@@ -39,6 +39,11 @@ public sealed class LedgerWindow(string art) : IUiExtension
     static readonly (string Page, string Name)[] Tabs =
         [(Upgrades.FirstPage, "The Dive"), (Upgrades.Counter, "Counter"), (Upgrades.Seating, "Seating"), (Upgrades.Outside, "Outside"), (Upgrades.Portrait, "Portrait"), (Upgrades.HousePage, "House"), (Upgrades.RoomPage, "Your room"), (Upgrades.RoofPage, "Roof")];
 
+    /// <summary>
+    /// The page on the swamp's gangs, after the others.
+    /// </summary>
+    internal const string GangsPage = "gangs";
+
     readonly Letters _letters = new(art);
     readonly Dictionary<string, string> _styles = [];
     string _press = "", _pick = "", _page = Upgrades.FirstPage, _book = "stained";
@@ -203,7 +208,8 @@ public sealed class LedgerWindow(string art) : IUiExtension
         bool choice = Upgrades.Slots.Contains(_page), sale = _page == Upgrades.HousePage && view.Stage != BarStage.House;
         var picked = !choice ? sale ? null : view.Picked(_pick, _page) : view.Choices.FirstOrDefault(r => r.Upgrade.Id == _pick && r.Answer != BarAnswer.AlreadyDone);
         LeftPage(sheet, view, view.Work.Length > 0 ? view.Work : sale ? BarState.RaiseHouse : picked?.Upgrade.Id ?? "");
-        if (choice) ChoicePage(sheet, view, picked);
+        if (_page == GangsPage) GangsSheet(sheet, view);
+        else if (choice) ChoicePage(sheet, view, picked);
         else if (sale) SalePage(sheet, view);
         else ListPage(sheet, view, picked);
 
@@ -213,9 +219,10 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void DrawTabs(Sheet sheet, LedgerView view)
     {
-        for (int i = 0; i < Tabs.Length; i++)
+        (string Page, string Name)[] tabs = view.Gangs.Count > 0 ? [.. Tabs, (GangsPage, "The gangs")] : Tabs;
+        for (int i = 0; i < tabs.Length; i++)
         {
-            var (page, name) = Tabs[i];
+            var (page, name) = tabs[i];
             float top = 48 + i * 70;
             bool on = page == _page, open = view.CanTurnTo(page);
             sheet.Add(new UiNode("tab-" + page, open ? UiNodeKind.Button : UiNodeKind.Panel)
@@ -315,6 +322,55 @@ public sealed class LedgerWindow(string art) : IUiExtension
         if (view.Raising) Text(sheet, "at work", Face.Hand, 28, Right, 536, Red);
         else Text(sheet, Cats(view.Prices.House), Face.Roman, 28, Right, 536, Ink);
         Foot(sheet, view, view.HouseNote, view.House, "house", view.Prices.House);
+    }
+
+    /// <summary>
+    /// The five gangs and what they think of the bar, or the one that was picked.
+    /// </summary>
+    void GangsSheet(Sheet sheet, LedgerView view)
+    {
+        if (view.Gangs.FirstOrDefault(g => g.Name == _pick) is { } gang)
+        {
+            Text(sheet, gang.Name, Face.Roman, 30, Right, 72, Ink);
+            Text(sheet, gang.Standing + ".", Face.Italic, 19, Right, 102, gang.Trouble ? Red : Faint);
+            Line(sheet, Right, 118, PageWide, 2);
+            float y = 154;
+            foreach (var (text, face, size) in ((string, Face, float)[])[(gang.About, Face.Roman, 21), ("They want: " + char.ToLowerInvariant(gang.Wants[0]) + gang.Wants[1..], Face.Italic, 20), (gang.Last, Face.Hand, 24)])
+            {
+                if (text.Length == 0) continue;
+                foreach (string line in _letters.Wrap(text, face, size, PageWide))
+                {
+                    Text(sheet, line, face, size, Right, y, face == Face.Hand ? Red : face == Face.Italic ? Faint : Ink);
+                    y += 30;
+                }
+
+                y += 16;
+            }
+
+            Button(sheet, "pick:", "All the gangs", Right, 562, true);
+            Foot(sheet, view, "", null, "", 0);
+            return;
+        }
+
+        Text(sheet, "The gangs", Face.Roman, 30, Right, 72, Ink);
+        Text(sheet, "Five of them. You can't please everyone.", Face.Italic, 19, Right, 102, Faint);
+        Line(sheet, Right, 118, PageWide, 2);
+        float top = 120;
+        const float high = 82;
+        foreach (var g in view.Gangs)
+        {
+            sheet.Add(new UiNode("gang-" + g.Name.Replace(' ', '-'), UiNodeKind.Button)
+            {
+                Placement = sheet.At(Right - 12, top, PageWide + 24, high - 1), Style = _styles["row"], Action = _press, Argument = "pick:" + g.Name,
+            });
+            Text(sheet, g.Name, Face.Roman, 24, Right, top + 37, Ink);
+            Text(sheet, g.Standing, Face.Italic, 18, Right, top + 61, Faint);
+            if (g.Trouble) Text(sheet, "trouble", Face.Hand, 23, Right + PageWide, top + 48, Red, fromRight: true);
+            Line(sheet, Right, top + high - 1, PageWide, 1, "thin");
+            top += high;
+        }
+
+        Foot(sheet, view, view.Under, null, "", 0);
     }
 
     /// <summary>

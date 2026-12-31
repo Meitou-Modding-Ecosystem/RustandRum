@@ -24,6 +24,10 @@ static class BarRecords
     public const string Plank = "320-ThreeLeggedBonedog.mod", PlankSquad = "321-ThreeLeggedBonedog.mod";
     const string PlankTalk = "322-ThreeLeggedBonedog.mod", PlankStats = "323-ThreeLeggedBonedog.mod";
     public const string Sedge = "306-ThreeLeggedBonedog.mod", SedgeSquad = "307-ThreeLeggedBonedog.mod";
+    public const string Grayflayer = "324-ThreeLeggedBonedog.mod", GrayflayerSquad = "325-ThreeLeggedBonedog.mod", Hound = "327-ThreeLeggedBonedog.mod", HoundSquad = "328-ThreeLeggedBonedog.mod",
+        ThirstyHound = "344-ThreeLeggedBonedog.mod", HoundTable = "345-ThreeLeggedBonedog.mod", Parcel = "348-ThreeLeggedBonedog.mod";
+    const string GrayflayerTalk = "326-ThreeLeggedBonedog.mod", HoundTalk = "329-ThreeLeggedBonedog.mod";
+    public const string Rum = "1015-gamedata.base", Grog = "42311-changes_otto.mod";
     public const string RatSketch = "350-ThreeLeggedBonedog.mod", RatPlain = "351-ThreeLeggedBonedog.mod", RatFramed = "352-ThreeLeggedBonedog.mod", RatBoard = "353-ThreeLeggedBonedog.mod";
 
     // The furniture: copies of the game's own, 100 to 199.
@@ -48,7 +52,7 @@ static class BarRecords
     /// <summary>
     /// The dialogue codes (README "Numbers"): what the talk asks about the bar, and selling it.
     /// </summary>
-    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, HouseUp = 5803, Guarded = 5804, Unguarded = 5805, Replaced = 5806, Sold = 5800;
+    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, HouseUp = 5803, Guarded = 5804, Unguarded = 5805, Replaced = 5806, Sold = 5800, Errand = 5807, Told = 5801;
 
     const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod", WrestlerTalk = "191-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
@@ -92,6 +96,38 @@ static class BarRecords
         Burly(data, plank, PlankStats, "The Drowned Rat's bouncer", 80, 62);
         Squad(data, PlankSquad, "The Drowned Rat bouncer", Plank, 0);
         PlankSays(data);
+        Gangs(data);
+    }
+
+    /// <summary>
+    /// The gangs' visitors, dressed and armed as the game's own but of the drifters' faction, so that nothing done to them starts a war; and the parcel.
+    /// </summary>
+    static void Gangs(ModDataContext data)
+    {
+        Copy(data, "5463-new_furniture_otto.mod", Parcel, "Parcel");
+
+        FcsRecord Member(string id, string name, string like, string talk, params (string, int, int, int)[] races)
+        {
+            var r = Barkeep(data, id, name, talk, 35, races);
+            // As good as the gangs' own: the swamp is no walk.
+            r.References.Remove("stats");
+            Ref(r, "stats", ("468-gamedata.base", 0, 100, 0));
+            foreach (string own in (string[])["weapons", "clothing"])
+                if (data.Data.Find(like)?.ToFcsRecord().References.GetValueOrDefault(own) is { } theirs) r.References[own] = theirs;
+            if (talk.Length == 0) r.References.Remove("dialogue");
+            return r;
+        }
+
+        Member(Grayflayer, "Grayflayer", "48709-Dialogue.mod", GrayflayerTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0), ("5276-chareditor.mod", 100, 0, 0));
+        Squad(data, GrayflayerSquad, "A Grayflayer", Grayflayer, 0);
+        Member(Hound, "Hound", "48669-Dialogue.mod", HoundTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0));
+        Squad(data, HoundSquad, "A Hound", Hound, 0);
+        Member(ThirstyHound, "Hound", "48669-Dialogue.mod", "", ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0));
+        var table = Squad(data, HoundTable, "A table of Hounds", Hound, 0);
+        Ref(table, "squad", (ThirstyHound, 4, 0, 0));
+        // Five, as they say, whatever the player's squad size setting is.
+        table.Bools["dont multiply"] = true;
+        GangsSay(data);
     }
 
     #region Buildings
@@ -471,7 +507,10 @@ static class BarRecords
         string Id() => $"{next++}-ThreeLeggedBonedog.mod";
 
         // Conditions: code, value, compare by.
-        public string Line(bool player, string text, (int Code, int Value, int By)[] conditions, int does, float chance = 100, params string[] then)
+        public string Line(bool player, string text, (int Code, int Value, int By)[] conditions, int does, float chance = 100, params string[] then) =>
+            Line(player, text, conditions, (does, does == Sold ? 1 : 0), chance, then);
+
+        public string Line(bool player, string text, (int Code, int Value, int By)[] conditions, (int Code, int Value) does, float chance = 100, params string[] then)
         {
             var r = data.Add(Id(), FcsRecordType.DialogueLine, "DIALOGUE_LINE");
             Always(r);
@@ -484,11 +523,11 @@ static class BarRecords
                 (a.Ints["condition name"], a.Ints["compare by"], a.Ints["who"], a.Ints["tag"]) = (code, by, 1, -1);
                 Ref(r, "conditions", (a.StringId, value, 0, 0));
             }
-            if (does != 0)
+            if (does.Code != 0)
             {
                 var a = data.Add(Id(), FcsRecordType.DialogAction, "DIALOG_ACTION");
-                a.Ints["action name"] = does;
-                Ref(r, "effects", (a.StringId, does == Sold ? 1 : 0, 0, 0));
+                a.Ints["action name"] = does.Code;
+                Ref(r, "effects", (a.StringId, does.Value, 0, 0));
             }
             Ref(r, "lines", [.. then.Select(t => (t, 100, 0, 0))]);
             return r.StringId;
@@ -624,6 +663,47 @@ static class BarRecords
             Ref(talk, "lines", (script.Line(false, line, [], 0), 100, 0, 0));
         // More conditions than the rest: always said when its chance comes up.
         Ref(talk, "lines", (script.Line(false, "The last one was called Plank and all. Small swamp.", [(Replaced, 1, 0)], 0, 15), 100, 0, 0));
+    }
+
+    /// <summary>
+    /// What the gangs' visitors say to whoever speaks to them: numbers 600 on. The Hounds have their manner of speech from the game.
+    /// </summary>
+    static void GangsSay(ModDataContext data)
+    {
+        var script = new Script(data, 600);
+        string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
+        string You(string text, Reply does, string answer) => script.Line(true, text, [], (Told, (int)does), 100, Them(answer));
+        void Opens(FcsRecord talk, Errand when, string text, params string[] then) => Ref(talk, "lines", (script.Line(false, text, [(Errand, (int)when, 0)], 0, 100, then), 100, 0, 0));
+
+        var gray = data.Add(GrayflayerTalk, FcsRecordType.Dialogue, "Grayflayer talk");
+        gray.Bools["monologue"] = true;
+        Always(gray);
+        string[] places =
+        [
+            You("It can go behind the counter.", Reply.First, "Good. Two days. If a Hound asks, you've never seen string in your life."),
+            You("It can go in the far corner.", Reply.Second, "Nobody looks in corners. Two days. If a Hound asks, you've never seen string in your life."),
+            You("It can go by the door.", Reply.Third, "By the door. Bold. Two days. If a Hound asks, you've never seen string in your life."),
+        ];
+        string no = You("Not in my bar.", Reply.No, "Then I was never here. I'll remember that I wasn't.");
+        string whose = script.Line(true, "Who did it fall off?", [], 0, 100, Them("Somebody who had it coming. We only take from the bad. We're very particular about who's bad.", [.. places, no]));
+        Opens(gray, Bar.Errand.Parcel, $"This fell off somebody. I'd like it to stay fallen for two days. There's {FavourBook.ParcelPay:N0} cats in it, and nobody's told you anything.", [.. places, whose, no]);
+        Opens(gray, Bar.Errand.Collect, "Two days, near enough. Where's our parcel?", You("Where you left it.", Reply.Take, "Still tied. You'd be amazed how rare that is. Your cats."));
+        Opens(gray, Bar.Errand.Empty, "It's gone, isn't it? I can see it on your face. We'll remember the face.");
+        Opens(gray, Bar.Errand.Going, "I was never here.");
+
+        var hound = data.Add(HoundTalk, FcsRecordType.Dialogue, "Hound talk");
+        hound.Bools["monologue"] = true;
+        Always(hound);
+        string give = You("It's here. Take it.", Reply.HandOver, "There it is. You scratch my back, I scratch yours, eh. We'll remember who had it, and we'll remember who gave it back.");
+        string deny = You("Never seen it.", Reply.Deny, "Then you won't mind me having a look round, eh.");
+        string what = script.Line(true, "What's in it?", [], 0, 100, Them("What's in it is ours. That's what's in it.", give, deny));
+        Opens(hound, Bar.Errand.Seek, "A parcel of ours went missing on the road from Shark. String round it, and nobody's business in it. You'd tell the Hounds if you'd seen it, yah?", give, deny, what);
+        string free = You("Drinks are on me.", Reply.Yes, "Hoy, Hounds! Sit down! It's all free!");
+        string pay = You("You pay like everyone else.", Reply.No, "Like everyone else. I'll pass that on in Shark, eh.");
+        string gain = script.Line(true, "What do I get?", [], 0, 100, Them("Friends, eh. You want friends in this swamp. Ask anyone who hasn't got any. Bring a shovel.", free, pay));
+        Opens(hound, Bar.Errand.Table, "Five of us, all the way from Shark, and not a drop. Rot's just there, and Rot is ours. A friend of the Hounds would say it's on the house, yah?", free, pay, gain);
+        Opens(hound, Bar.Errand.Feast, "Good bar, this. Shame about your till, eh.");
+        Opens(hound, Bar.Errand.Going, "Later, eh.");
     }
 
     static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);
