@@ -247,6 +247,37 @@ public sealed class FavourTests
     }
 
     [Fact]
+    public void Turning_everybody_down_never_ends_the_favours()
+    {
+        var book = new FavourBook();
+        double now = 100;
+        var asked = new List<Errand>();
+        for (int i = 0; i < 20; i++)
+        {
+            double from = now;
+            Errand? due;
+            while ((due = book.Due(now, cards: true)) is null) Assert.True(++now - from < 48, "nobody comes any more");
+            asked.Add(due.Value);
+            book.Begin(due.Value, now);
+            // Turned down, not spoken to, or gone for: another comes all the same.
+            if (i < 5) book.Answer(due == Errand.Dues ? Reply.Refuse : Reply.No, now);
+            else if (i < 10) book.Over(now += 8);
+            else book.Attacked(now);
+            if (book.Now == Errand.Lean) book.Attacked(now);
+        }
+
+        Assert.Equal(0, book.Done);
+        Assert.Equal(asked.Take(5), asked.Skip(5).Take(5));
+        Assert.Equal(asked.Take(5), asked.Skip(15));
+        Assert.Equal(5, asked.Distinct().Count());
+        // And one at last seen through still counts.
+        while (book.Due(now, cards: true) is null) now++;
+        book.Begin(Errand.Dues, now);
+        book.Answer(Reply.Pay, now);
+        Assert.Equal(1, book.Done);
+    }
+
+    [Fact]
     public void A_favour_counts_once_it_is_seen_through()
     {
         var no = At(Errand.Hide, 2400);

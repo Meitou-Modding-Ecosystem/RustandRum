@@ -103,7 +103,7 @@ sealed partial class BarPeople
         if (!bar.Ready) { GoTo(world, who, post, 40); return; }
 
         bool second = books.Stage == BarStage.House;
-        if (_favours.Now == Errand.Hidden && !_called && bar.PlayerNear(world, Sight) && _favours.Rises(now))
+        if (_favours.Now == Errand.Hidden && (!_called || _going) && bar.PlayerNear(world, Sight) && _favours.Rises(now))
         {
             if (world.Characters.Cold(who)?.Running?.Row == SeatRow) TaskStart.End(world, who, TaskEnd.Stopped);
             world.Post("The drifter is still here, and wants to thank you.");

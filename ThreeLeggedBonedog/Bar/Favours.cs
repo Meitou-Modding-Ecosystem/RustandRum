@@ -125,7 +125,7 @@ sealed class FavourBook
     /// <summary>
     /// The game hours: an offer stands, a parcel is kept, the Hounds stay, they drink for nothing, between two favours, until another comes for one lost on the way, a night's cards, and the Stone Rats stand about.
     /// </summary>
-    public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 40, Again = 6, Plays = 10, Leans = 6;
+    public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 24, Again = 6, Plays = 10, Leans = 6;
 
     /// <summary>
     /// The favours in the order they come round; the cards only once there is a table for them.

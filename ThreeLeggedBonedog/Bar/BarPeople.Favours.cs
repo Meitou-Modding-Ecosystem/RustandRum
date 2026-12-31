@@ -57,7 +57,7 @@ sealed partial class BarPeople
     /// <summary>
     /// What the visitor is here for, as the talk asks.
     /// </summary>
-    public int ErrandNow => _going || _looksAt >= 0 ? (int)Errand.Going : (int)_favours.Now;
+    public int ErrandNow => _favours.Now != Errand.Dawn && (_going || _looksAt >= 0) ? (int)Errand.Going : (int)_favours.Now;
 
     /// <summary>
     /// The parcel, where it is hidden.
