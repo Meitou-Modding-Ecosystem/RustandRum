@@ -23,7 +23,7 @@ sealed partial class BarPeople
     /// </summary>
     int _gunner = -1;
     volatile int _barkeep = -1;
-    // The barkeep while there is no bar to stand in.
+    // The barkeep until behind the counter of a bar that is ready.
     volatile int _outside = -1;
 
     /// <summary>
@@ -111,7 +111,7 @@ sealed partial class BarPeople
 
     /// <summary>
     /// The barkeep fights nobody but whoever goes for the barkeep, and a lookout up on the watch post does not come down to anybody who has not climbed
-    /// it. The crossbow only ever asks as it chooses, never to start a fight. Nobody but the player goes for a barkeep who has no bar to stand in yet:
+    /// it. The crossbow only ever asks as it chooses, never to start a fight. Nobody but the player goes for a barkeep who is not behind the counter yet:
     /// out there by the works a single spider is the end of one, and of the bar's opening day. No animal climbs the watch post after the lookout:
     /// raiders do. Asked on any thread.
     /// </summary>

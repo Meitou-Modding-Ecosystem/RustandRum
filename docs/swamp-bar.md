@@ -137,7 +137,8 @@ Built: the game's own swamp lookout tower, scaled down (`BarRecords.WatchPost`),
 - **It thins a pack out and doesn't stop it.** Plank is still what stands between a pack and the door.
 
 The barkeep takes no part in fights but against whoever goes for the barkeep, and keeps behind the counter, or behind the building while it is rebuilt.
-Until there is a bar to stand in nobody but the player goes for the barkeep: on the bench a lone spider killed Sedge during the repairs, twice.
+Until the barkeep is behind the counter of an open bar nobody but the player goes for the barkeep: on the bench spiders killed Sedge during the repairs,
+twice, and once on the way in on opening day.
 
 ## Lore, checked 2026-12-30
 

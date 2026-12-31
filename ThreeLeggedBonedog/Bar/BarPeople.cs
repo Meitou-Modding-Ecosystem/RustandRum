@@ -47,6 +47,9 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     /// </summary>
     static readonly string[] Names = ["Tibbs", "Oda", "Marl", "Pell", "Hobb", "Tansy", "Dace", "Nell"];
 
+    // How far from their place the barkeep still is behind the counter.
+    const float AtCounter = 30;
+
     /// <summary>
     /// The owner, number 0, or the so many-th hired after them.
     /// </summary>
@@ -55,6 +58,11 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         public int Number => number;
         public string Tag => number == 0 ? place.OwnersTag : place.KeeperTag + number;
         public bool Made, Gone;
+
+        /// <summary>
+        /// Whether they have been behind the counter since the bar was last ready.
+        /// </summary>
+        public bool In;
 
         /// <summary>
         /// The game hour they were first missed at, moved on by every hour nobody could have seen them in; negative while they are about.
@@ -261,7 +269,10 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         }
 
         _barkeep = slots.Count > 0 ? slots[0] : -1;
-        _outside = bar.Ready ? -1 : _barkeep;
+        // Still out there once the bar opens, or newly hired: on the way in to the counter.
+        keeper.In = bar.Ready && (keeper.In || _barkeep >= 0 && Floor(world, site, place.Shape.Barkeep(books.Stage == BarStage.House)) is { } inside
+            && Vector3.Distance(world.Characters.Next[_barkeep].Position, inside) < AtCounter);
+        _outside = keeper.In ? -1 : _barkeep;
         foreach (int slot in slots)
         {
             // The game gives a restocked shop 3,000 cats or more. A barkeep has pocket money, so nobody sells a day's loot here.
