@@ -1,9 +1,13 @@
 using System.Numerics;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Carriers;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Construction;
+using Meitou.Simulation.Movement;
 
 namespace ThreeLeggedBonedog.Bar;
 
@@ -29,6 +33,8 @@ sealed partial class BarPeople
     bool _shooting;
     // How far from the crossbow the lookout still is at it.
     const float UpThere = 20;
+    // How far below it the lookout can still turn back on the way down.
+    const float StillUp = 60;
     int _bolts;
     Vector3? _stand;
     long _shotAt;
@@ -76,6 +82,10 @@ sealed partial class BarPeople
 
         bool there = _crossbow is not null && AtLarge(cold) && _stand is { } at && Vector3.Distance(world.Characters.Next[_gunner].Position, at) < UpThere;
         cold.CarriedTurret = there && !cold.InCombat ? _crossbow : null;
+
+        // Whoever climbed up is fought up there, and not run after: down on the path is where lookouts die.
+        if (cold is { InCombat: true, Running.Task: CharacterTask.Attack } && _stand is { } top && world.Characters.Next[_gunner].Position is var own
+            && Vector3.Distance(own, top) >= UpThere && own.Y >= top.Y - StillUp) TaskStart.End(world, _gunner, TaskEnd.Stopped);
         if (world.Tick % LookEvery != 0) return;
 
         // A shot is seen by the bolt it takes: reloading is far slower than this looks.
@@ -102,16 +112,23 @@ sealed partial class BarPeople
     /// <summary>
     /// The barkeep fights nobody but whoever goes for the barkeep, and a lookout up on the watch post does not come down to anybody who has not climbed
     /// it. The crossbow only ever asks as it chooses, never to start a fight. Nobody but the player goes for a barkeep who has no bar to stand in yet:
-    /// out there by the works a single spider is the end of one, and of the bar's opening day. Asked on any thread.
+    /// out there by the works a single spider is the end of one, and of the bar's opening day. No animal climbs the watch post after the lookout:
+    /// raiders do. Asked on any thread.
     /// </summary>
     public bool Allows(World world, in EngageAsk ask)
     {
         if (_outside >= 0 && ask.Target.Slot == _outside && world.Characters.Cold(ask.Attacker.Slot)?.IsPlayer == false) return false;
 
+        if (_gunner >= 0 && ask.Target.Slot == _gunner && _stand is { } top && world.Characters.Cold(ask.Attacker.Slot)?.Animal is not null)
+        {
+            var up = world.Characters.Next[_gunner].Position;
+            if (Vector3.Distance(up, top) <= UpThere && MathF.Abs(world.Characters.Next[ask.Attacker.Slot].Position.Y - up.Y) >= UpThere) return false;
+        }
+
         if (_gunner >= 0 && ask.Attacker.Slot == _gunner && ask.Kind != EngageKind.Choice && _stand is { } post)
         {
-            var own = world.Characters.Next[_gunner].Position;
-            return Vector3.Distance(own, post) > UpThere || MathF.Abs(world.Characters.Next[ask.Target.Slot].Position.Y - own.Y) < UpThere;
+            // Down on the ground already, whoever comes is fought.
+            return world.Characters.Next[_gunner].Position.Y < post.Y - StillUp || MathF.Abs(world.Characters.Next[ask.Target.Slot].Position.Y - post.Y) < UpThere;
         }
 
         int me = _barkeep;
