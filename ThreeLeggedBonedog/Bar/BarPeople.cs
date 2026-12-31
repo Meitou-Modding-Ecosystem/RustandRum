@@ -374,11 +374,12 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     }
 
     /// <summary>
-    /// Sends a squad off up the road. True once it is gone: well away, or two hours late.
+    /// Sends a squad off up the road. True once it is gone: well away, or two hours late. With one of them lying <paramref name="dead"/> where the
+    /// player might see, only when late: nobody is to vanish from under a looter.
     /// </summary>
-    bool Leave(World world, BuildSite site, Platoon squad, List<int> slots, double until, Vector3 to)
+    bool Leave(World world, BuildSite site, Platoon squad, List<int> slots, double until, Vector3 to, bool dead = false)
     {
-        bool away = slots.All(s => Flat(world.Characters.Next[s].Position, site.Position) > Road - 250) || world.GameHours >= until + 2;
+        bool away = !dead && slots.All(s => Flat(world.Characters.Next[s].Position, site.Position) > Road - 250) || world.GameHours >= until + 2;
         if (away && population.DespawnPlatoon(world, squad.Id)) return true;
 
         foreach (int slot in slots)

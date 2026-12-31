@@ -94,9 +94,8 @@ sealed partial class BarPeople
         {
             log("favour: the player's people went for the drifter");
             Turned(world, books);
-            Release(world, squad);
-            if (_called && !_going) (_going, _goneBy, _looksAt) = (true, now, -1);
-            _loserSent = false;
+            if (_called && !_going) (_going, _looksAt) = (true, -1);
+            _goneBy = now + Recover;
             _favours.Vanished(now);
             return;
         }

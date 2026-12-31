@@ -64,13 +64,15 @@ whichever gang was pleased. One refused, or cut short, doesn't, and another alwa
 | Protection, and the bouncer | Nobody | Stone Rats a little |
 | Protection, and Big Grim's name | Nobody, with the Hounds on your side. Without, it is a refusal | Nobody |
 
+**Going for a visitor** ends the favour, and the gang takes it badly. The bouncer and the guests leave you to it. When it is over whoever can walk goes home, and whoever comes round later follows.
+
 The visitor's own words say who will mind. Each gang has its page, with who they are in a few lines, what they want and what they last thought of you.
 
 **It has to be seen to be believed.** Every favour happens in the bar while somebody of yours is within 50 metres: people walk in, say what they want out loud, wait to be spoken to, do it where you can watch, and
 walk out. Things are things: the parcel is a crate that stands where you said. Others in the room notice. The ledger only keeps the record. This goes for the cards and all that follow.
 
-**With The Wasteland Remembers:** the visitors are the bar's own people in the drifters' faction, so nothing done to them touches its grudges or the game's relations. Its guest list keeps its gossip and orders off
-them. A favour kept is a line in its History. A favour you have said yes to is on its Jobs tab until it is over
+**With The Wasteland Remembers:** the visitors are the bar's own people in the drifters' faction, so nothing done to them touches the game's relations. Its guest list keeps its gossip and orders off
+them, but not its rivals: a visitor who is beaten may come back as one of those. A favour kept is a line in its History. A favour you have said yes to is on its Jobs tab until it is over
 (`Guestbook.Job`, `GangPages.Job`; its `WastelandApi` 11). It empties that list with every loaded game, so the bar asks again until it is taken.
 
 All five have lines in the base game, so all five can talk here. The first three can be pleased. The last two only turn up, and are never pleased for long.

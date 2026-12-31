@@ -37,6 +37,11 @@ sealed partial class BarPeople
     double _goneBy, _outSince = -1;
 
     /// <summary>
+    /// The game hours people who were beaten in the bar get to come round and walk out, before they are gone anyway.
+    /// </summary>
+    const double Recover = 22;
+
+    /// <summary>
     /// Where the seeker looks, or -1, and until when; what a visitor says next and when. Not saved: a seeker who was looking starts over.
     /// </summary>
     int _looksAt = -1, _mutter;
@@ -103,11 +108,16 @@ sealed partial class BarPeople
         _calledSeen = true;
         if (slots.Any(s => CharacterFacts.Conscious(world.Characters.Cold(s)!))) _outSince = -1;
         else if (_outSince < 0) _outSince = now;
-        else if (now - _outSince > Mutters) { Release(world, squad); Gone("was knocked out"); return; }
+        else if (now - _outSince > Mutters && !_going)
+        {
+            log($"favour: visitor {_favours.Visitor} was knocked out");
+            _favours.Lost(now);
+            (_going, _goneBy, _looksAt) = (true, now + Recover, -1);
+        }
 
         if (_going)
         {
-            if (Leave(world, site, squad, slots, _goneBy, RoadEnd(world, site, post) ?? post)) _called = _going = false;
+            if (Leave(world, site, squad, slots, _goneBy, RoadEnd(world, site, post) ?? post, Members(world, squad).Count > slots.Count && bar.PlayerNear(world, Sight))) _called = _going = false;
             return;
         }
 
@@ -117,8 +127,8 @@ sealed partial class BarPeople
             if (_favours.Now == Errand.Hide) Turned(world, books);
             else world.Post($"The {(_favours.Theirs == Gang.StoneRats ? "Stone Rats" : _favours.Theirs)} won't forget that.");
             _favours.Attacked(now);
-            Release(world, squad);
-            (_called, _looksAt) = (false, -1);
+            // Once it is over whoever can walk goes home, or they would stand about in the bar for good.
+            (_going, _goneBy, _looksAt) = (true, now + Recover, -1);
             return;
         }
 

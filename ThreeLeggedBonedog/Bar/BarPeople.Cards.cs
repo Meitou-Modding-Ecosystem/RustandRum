@@ -60,9 +60,7 @@ sealed partial class BarPeople
                 log("favour: the player's people went for the loser");
                 world.Post("The Grayflayers won't forget that.");
                 _favours.AttackedLoser(now);
-                Release(world, squad);
-                _loserSent = false;
-                Break(now);
+                Break(now + Recover);
                 return;
             }
         }
