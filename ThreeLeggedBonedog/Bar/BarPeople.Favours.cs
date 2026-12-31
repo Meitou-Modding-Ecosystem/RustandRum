@@ -42,6 +42,11 @@ sealed partial class BarPeople
     int _looksAt = -1, _mutter;
     double _looksUntil, _mutters;
 
+    /// <summary>
+    /// The job as last listed.
+    /// </summary>
+    Ledger.GangJob? _job;
+
     internal FavourBook Favours => _favours;
 
     /// <summary>
@@ -62,6 +67,9 @@ sealed partial class BarPeople
 
         double now = world.GameHours;
         books.DryUntil = _favours.DryUntil;
+        // On another mod's list of jobs, which starts empty with every loaded game.
+        var job = Ledger.GangPages.Job(_favours);
+        if (job != _job && Guestbook.Job(place.Key + ".favour", $"{place.Begins}, outside Rot", job)) _job = job;
         if (bar.PlayerNear(world, Sight)) Rumour(world, now);
         StepLoserOut(world, site, post);
         StepHidden(world, bar, site, books, post, now);
@@ -369,6 +377,7 @@ sealed partial class BarPeople
     {
         (_loser, _loserSent, _loserSeen, _rounds) = (0, false, false, 0);
         _quips.Clear();
+        _job = null;
         (_favours, _called, _going, _goneBy, _calledSeen, _looksAt, _mutter, _mutters, _outSince) = (r is null ? new() : FavourBook.Read(r), false, false, 0, false, -1, 1, 0, -1);
         if (r is not null) (_called, _going, _goneBy) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadDouble());
         if (r is not null) (_loser, _loserSent, _rounds) = (r.ReadInt32(), r.ReadBoolean(), r.ReadInt32());

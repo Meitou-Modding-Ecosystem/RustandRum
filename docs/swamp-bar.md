@@ -67,9 +67,10 @@ The visitor's own words say who will mind. Each gang has its page, with who they
 walk out. Things are things: the parcel is a crate that stands where you said. Others in the room notice. The ledger only keeps the record. This goes for the cards and all that follow.
 
 **With The Wasteland Remembers:** the visitors are the bar's own people in the drifters' faction, so nothing done to them touches its grudges or the game's relations. Its guest list keeps its gossip and orders off
-them. A favour kept is a line in its History. Its Jobs tab takes no jobs from other mods yet.
+them. A favour kept is a line in its History. A favour you have said yes to is on its Jobs tab until it is over
+(`Guestbook.Job`, `GangPages.Job`; its `WastelandApi` 11). It empties that list with every loaded game, so the bar asks again until it is taken.
 
-All five have lines in the base game, so all five can talk here. The first three can be pleased. The last two only turn up.
+All five have lines in the base game, so all five can talk here. The first three can be pleased. The last two only turn up, and are never pleased for long.
 
 ## The first five favours
 

@@ -8,6 +8,11 @@ namespace ThreeLeggedBonedog.Ledger;
 public sealed record GangPage(string Name, string Standing, string About, string Wants, string Last, bool Trouble);
 
 /// <summary>
+/// A favour the player has agreed to, as another mod's list of jobs shows it.
+/// </summary>
+public sealed record GangJob(string Title, string Giver, string Objective, string Reward);
+
+/// <summary>
 /// What the swamp's ledger says of the gangs. Who they are is the game's own: its people's words on them and the wiki's pages (docs/swamp-bar.md).
 /// </summary>
 static class GangPages
@@ -61,6 +66,26 @@ static class GangPages
         Errand.Held when book.Spot >= 0 => $"A parcel, {Places[book.Spot]}. It gets fetched.",
         Errand.Held => "A Grayflayer will be back for a parcel.",
         _ => "",
+    };
+
+    /// <summary>
+    /// The favour under way as a job, once the player has said yes to it or has it on their hands; null for none.
+    /// </summary>
+    public static GangJob? Job(FavourBook book) => book.Now switch
+    {
+        Errand.Held or Errand.Seek or Errand.Collect or Errand.Empty => new("A parcel for the Grayflayers", "The Grayflayers",
+            book.Spot < 0 ? "They will be back for it, and you haven't got it."
+            : book.Now == Errand.Collect ? "They are here for it. Give it back."
+            : book.Sought ? $"It is {Places[book.Spot]}. Keep it there until they come back for it."
+            : $"It is {Places[book.Spot]}. Keep it there for two days. The Hounds may come asking.", book.Spot < 0 ? "" : $"{FavourBook.ParcelPay:N0} cats"),
+        Errand.Feast => new("Drinks for the Hounds", "The Hounds", "Let them drink. Nobody else pays today either.", "The Hounds' good opinion"),
+        Errand.Game => new("A friendly game of cards", "The Blackshifters", "Let them play, and look the other way.", "A cut of every round"),
+        Errand.Sore => new("A friendly game of cards", "The Blackshifters", "Somebody lost, and wants a word with you.", ""),
+        Errand.Hidden or Errand.Hunt => new("Somebody at your tables", "a drifter", book.Sought && book.Now == Errand.Hidden ? "The Twinblades have been. Let them sit until morning."
+            : "Let them sit with the others until morning. The Twinblades come at night.", "Whatever they have on them"),
+        Errand.Dawn => new("Somebody at your tables", "a drifter", "It is morning, and they want to thank you.", "Whatever they have on them"),
+        Errand.Lean => new("Two Stone Rats", "The Stone Rats", $"Pay them {FavourBook.Dues:N0} cats, find somebody they are afraid of, or wait until they get bored. Nobody pays for a drink next to them.", ""),
+        _ => null,
     };
 
     /// <summary>
