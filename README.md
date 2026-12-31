@@ -35,6 +35,8 @@ Block 5800-5899 (not registered yet).
 | 5805 | Dialogue condition | The bouncer died, and nobody took his place |
 | 5806 | Dialogue condition | The bouncer isn't the first one |
 | 5807 | Dialogue condition | What the gang's visitor is here for (the value: `Errand`) |
+| 5808 | Dialogue condition | Whether the Hounds know the player's name, and like it |
+| 5809 | Dialogue condition | Whether the bouncer is awake and by the bar |
 | 5800 | Dialogue effect | Halen sells the bar |
 | 5801 | Dialogue effect | What the gang's visitor is told (the value: `Reply`) |
 

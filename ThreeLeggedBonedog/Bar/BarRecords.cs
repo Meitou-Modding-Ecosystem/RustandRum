@@ -27,6 +27,9 @@ static class BarRecords
     public const string Grayflayer = "324-ThreeLeggedBonedog.mod", GrayflayerSquad = "325-ThreeLeggedBonedog.mod", Hound = "327-ThreeLeggedBonedog.mod", HoundSquad = "328-ThreeLeggedBonedog.mod",
         ThirstyHound = "344-ThreeLeggedBonedog.mod", HoundTable = "345-ThreeLeggedBonedog.mod", Parcel = "348-ThreeLeggedBonedog.mod";
     public const string Blackshifter = "358-ThreeLeggedBonedog.mod", BlackshifterSquad = "359-ThreeLeggedBonedog.mod", Loser = "346-ThreeLeggedBonedog.mod", LoserSquad = "347-ThreeLeggedBonedog.mod";
+    public const string Runaway = "361-ThreeLeggedBonedog.mod", RunawaySquad = "362-ThreeLeggedBonedog.mod", Twinblade = "364-ThreeLeggedBonedog.mod", TwinbladeTwo = "365-ThreeLeggedBonedog.mod", TwinbladeSquad = "366-ThreeLeggedBonedog.mod";
+    public const string StoneRat = "368-ThreeLeggedBonedog.mod", StoneRatTwo = "369-ThreeLeggedBonedog.mod", StoneRatSquad = "370-ThreeLeggedBonedog.mod";
+    const string RunawayTalk = "363-ThreeLeggedBonedog.mod", TwinbladeTalk = "367-ThreeLeggedBonedog.mod", StoneRatTalk = "371-ThreeLeggedBonedog.mod";
     const string BlackshifterTalk = "360-ThreeLeggedBonedog.mod", LoserTalk = "349-ThreeLeggedBonedog.mod";
     const string GrayflayerTalk = "326-ThreeLeggedBonedog.mod", HoundTalk = "329-ThreeLeggedBonedog.mod";
     public const string Rum = "1015-gamedata.base", Grog = "42311-changes_otto.mod";
@@ -54,7 +57,7 @@ static class BarRecords
     /// <summary>
     /// The dialogue codes (README "Numbers"): what the talk asks about the bar, and selling it.
     /// </summary>
-    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, HouseUp = 5803, Guarded = 5804, Unguarded = 5805, Replaced = 5806, Sold = 5800, Errand = 5807, Told = 5801;
+    public const int ForSale = 5800, Pouring = 5801, Wrestles = 5802, HouseUp = 5803, Guarded = 5804, Unguarded = 5805, Replaced = 5806, Sold = 5800, Errand = 5807, Known = 5808, Minded = 5809, Told = 5801;
 
     const string Metal = "20-ThreeLeggedBonedog.mod", DogSheet = "21-ThreeLeggedBonedog.mod", BookCover = "22-ThreeLeggedBonedog.mod", Steel = "23-ThreeLeggedBonedog.mod", Talk = "200-ThreeLeggedBonedog.mod", KeeperTalk = "190-ThreeLeggedBonedog.mod", WrestlerTalk = "191-ThreeLeggedBonedog.mod";
     const string Models = @".\mods\ThreeLeggedBonedog\items\buildings\rr_", Texture = @".\data\buildings\Metal_Buildings\Metal_Wall-House_";
@@ -136,6 +139,23 @@ static class BarRecords
         Squad(data, LoserSquad, "A Grayflayer who likes cards", Loser, 0);
         GangsSay(data);
         CardsSay(data);
+        Member(Runaway, "Drifter", "2205-gamedata.base", RunawayTalk, ("17-gamedata.quack", 100, 0, 0));
+        Squad(data, RunawaySquad, "A drifter who is being looked for", Runaway, 0);
+        Member(Twinblade, "Twinblade", "48715-Dialogue.mod", TwinbladeTalk, ("18019-gamedata.base", 100, 0, 0));
+        Member(TwinbladeTwo, "Twinblade", "48715-Dialogue.mod", "", ("18019-gamedata.base", 100, 0, 0));
+        Pack(TwinbladeSquad, "Twinblades", Twinblade, TwinbladeTwo, 2);
+        (string, int, int, int)[] rats = [("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0), ("5276-chareditor.mod", 100, 0, 0)];
+        Member(StoneRat, "Stone Rat", "48710-Dialogue.mod", StoneRatTalk, rats);
+        Member(StoneRatTwo, "Stone Rat", "48710-Dialogue.mod", "", rats);
+        Pack(StoneRatSquad, "Stone Rats", StoneRat, StoneRatTwo, 1);
+        TroubleSays(data);
+
+        void Pack(string id, string name, string leads, string follows, int many)
+        {
+            var pack = Squad(data, id, name, leads, 0);
+            Ref(pack, "squad", (follows, many, 0, 0));
+            pack.Bools["dont multiply"] = true;
+        }
     }
 
     #region Buildings
@@ -703,6 +723,57 @@ static class BarRecords
             You("A game's a game.", Reply.Shrug, "So it is. We've a few of our own."),
             You("The hiver goes. Now.", Reply.Expel, "You heard. Out. And mind your nose on the door."));
         Opens(loser, Bar.Errand.Going, "I'm off. I've nothing left to stay with.");
+    }
+
+    /// <summary>
+    /// The drifter who is being looked for, the Twinblades who look, and the Stone Rats: numbers 800 on.
+    /// </summary>
+    static void TroubleSays(ModDataContext data)
+    {
+        var script = new Script(data, 800);
+        string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
+        string You(string text, Reply does, string answer, params (int, int, int)[] when) => script.Line(true, text, when, (Told, (int)does), 100, Them(answer));
+        void Opens(FcsRecord talk, Errand when, string text, params string[] then) => Ref(talk, "lines", (script.Line(false, text, [(Errand, (int)when, 0)], 0, 100, then), 100, 0, 0));
+        FcsRecord Talk(string id, string name)
+        {
+            var talk = data.Add(id, FcsRecordType.Dialogue, name);
+            talk.Bools["monologue"] = true;
+            Always(talk);
+            return talk;
+        }
+
+        var drifter = Talk(RunawayTalk, "Runaway talk");
+        string sit = You("Sit down. Look poor.", Reply.Yes, "I'll sit with the others. Nobody looks twice at a drifter. Most nights that's the trouble with being one.");
+        string no = You("Not here.", Reply.No, "I'll try Rot, then. Nobody looks for anyone in Rot. They just find them.");
+        string why = script.Line(true, "What do they want with you?", [], 0, 100, Them("Ransom, first. It turns out nobody's paying. I'd have thought somebody would. So now it's the kidneys.", sit, no));
+        Opens(drifter, Bar.Errand.Hide, "I need somewhere to sit tonight. The Twinblades want my kidneys, and I'm using both.", sit, no, why);
+        Opens(drifter, Bar.Errand.Hidden, "Don't look at me. Look at your drink.");
+        Opens(drifter, Bar.Errand.Hunt, "I'm not here. Please go and talk to somebody who is.");
+        Opens(drifter, Bar.Errand.Dawn, $"Both still in. I checked. I've got {FavourBook.Thanks} cats, and that's everything but the hat.",
+            You("That'll do.", Reply.Take, "It'll have to. You don't want the hat."),
+            You("Keep it.", Reply.Keep, "Then I'll tell everyone about this place. Quietly."));
+        Opens(drifter, Bar.Errand.Going, "All here. I keep checking.");
+
+        var blade = Talk(TwinbladeTalk, "Twinblade talk");
+        Opens(blade, Bar.Errand.Hunt, $"Evening. We've lost somebody. About so tall, two arms, two kidneys. {FavourBook.Bounty:N0} cats if you've seen them.",
+            You("That one, over there.", Reply.Give, "There you are! We've been so worried."),
+            You("Never seen them.", Reply.Deny, "Nor have we, much. It was dark. You won't mind if we count heads."),
+            You("Nobody gets taken from here.", Reply.Defy, "Taken? Nobody's ever taken. They're invited. Big Fang will want to know how you said that."));
+        Opens(blade, Bar.Errand.Going, "Look after yourself. All of it.");
+
+        var rat = Talk(StoneRatTalk, "Stone Rat talk");
+        string[] ways =
+        [
+            You($"Here's your {FavourBook.Dues:N0}.", Reply.Pay, "Pleasure. You're protected now. From us, mostly.", (Money, FavourBook.Dues, AtLeast)),
+            You("Does Big Grim know you're here?", Reply.Grim, "This is the Hounds'? Nobody said! We were never here. We're not even here now.", (Known, 1, 0)),
+            You("Ask the big one on the door.", Reply.Him, "Plank? That's Plank! Al thought you'd drowned!", (Minded, 1, 0)),
+        ];
+        string refuse = You("No.", Reply.Refuse, "No? Al said they'd say no. He didn't say what's after that. We'll stand here, then.");
+        string bluff = script.Line(true, "Does Big Grim know you're here?", [(Known, 0, 0)], (Told, (int)Reply.Bluff), 100, Them("Does she know you're here? See, we asked. She'd never heard of you. We'll stand here while you think of somebody else."));
+        string what = script.Line(true, "Protection from what?", [], 0, 100, Them("From us. It made more sense when Al said it. There was a drawing.", [.. ways, bluff, refuse]));
+        Opens(rat, Bar.Errand.Dues, $"Protection money. {FavourBook.Dues:N0} cats. It's a dangerous swamp, and we're a lot of it.", [.. ways, bluff, refuse, what]);
+        Opens(rat, Bar.Errand.Lean, $"Still here. Still dangerous. Still {FavourBook.Dues:N0}.", [.. ways, script.Line(true, "Mind the furniture.", [], 0)]);
+        Opens(rat, Bar.Errand.Going, "We're off. You don't know who we are. We're the Stone Rats.");
     }
 
     /// <summary>

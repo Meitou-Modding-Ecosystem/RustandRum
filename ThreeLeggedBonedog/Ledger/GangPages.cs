@@ -26,7 +26,7 @@ static class GangPages
             + "Big Fang leads them. Count your guests at closing time.", "Your guests."),
     ];
 
-    public static IReadOnlyList<GangPage> Of(FavourBook book) => [.. Gangs.Select(g => new GangPage(g.Name, g.Gang > Gang.Grayflayers ? "Nobody's friends" : Word(book.Standing(g.Gang)),
+    public static IReadOnlyList<GangPage> Of(FavourBook book) => [.. Gangs.Select(g => new GangPage(g.Name, g.Gang > Gang.Grayflayers && book.Standing(g.Gang) == 0 ? "Nobody's friends" : Word(book.Standing(g.Gang)),
         g.About, g.Wants, book.Last(g.Gang), g.Gang > Gang.Grayflayers))];
 
     internal static string Word(int standing) => standing switch
@@ -50,6 +50,11 @@ static class GangPages
         Errand.Cards => "A Blackshifter has an offer.",
         Errand.Game => "The Blackshifters have the card table.",
         Errand.Sore => "Somebody lost at cards, and wants a word.",
+        Errand.Hide => "A drifter needs somewhere to sit.",
+        Errand.Hidden or Errand.Dawn => "Somebody at your tables would rather not be found.",
+        Errand.Hunt => "The Twinblades are counting your guests.",
+        Errand.Dues => "Two Stone Rats want protection money.",
+        Errand.Lean => "Two Stone Rats are standing about. Nobody pays.",
         Errand.Seek => "A Hound is asking after a parcel.",
         Errand.Collect or Errand.Empty => "A Grayflayer is back for a parcel.",
         Errand.Feast => "The Hounds are drinking for nothing.",

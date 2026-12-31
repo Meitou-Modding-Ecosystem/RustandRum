@@ -751,7 +751,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         if (format >= 4) _keeper.Fills = r.ReadInt32();
         if (format >= 5) _wrestler.Read(r);
         if (format >= 6) ReadBouncer(r);
-        if (format >= 8) ReadFavours(r);
+        if (format >= 9) ReadFavours(r);
     }
 
     #endregion

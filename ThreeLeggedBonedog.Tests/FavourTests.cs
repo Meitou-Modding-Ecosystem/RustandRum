@@ -112,14 +112,110 @@ public sealed class FavourTests
         Assert.Equal((blackshifters, grayflayers), (book.Standing(Gang.Blackshifters), book.Standing(Gang.Grayflayers)));
         Assert.Equal((Errand.None, 184 + FavourBook.Between), (book.Now, book.Next));
         // Without a dealer at a card table they don't come.
-        Assert.Equal(Errand.Table, AskedThrice().Due(1000));
+        Assert.Equal([Errand.Parcel, Errand.Table, Errand.Hide, Errand.Dues, Errand.Parcel], Asked());
     }
 
-    static FavourBook AskedThrice()
+    static List<Errand> Asked()
     {
         var book = new FavourBook();
-        foreach (double now in (double[])[100, 200, 300]) { book.Due(now - 6); book.Begin(book.Due(now + 6)!.Value, now + 6); book.Over(now + 6); }
-        return book;
+        book.Due(94);
+        List<Errand> asked = [];
+        for (double now = 100; now < 600; now += 100) { asked.Add(book.Due(now)!.Value); book.Begin(asked[^1], now); book.Over(now); }
+        return asked;
+    }
+
+    static FavourBook At(Errand wanted, double now)
+    {
+        var book = new FavourBook();
+        book.Due(now - 1000);
+        for (int i = 0; i < 5; i++)
+        {
+            double then = now - 900 + i * 100;
+            var errand = book.Due(then)!.Value;
+            if (errand == wanted) { book.Begin(errand, now); return book; }
+            book.Begin(errand, then);
+            book.Over(then);
+        }
+
+        throw new InvalidOperationException($"{wanted} never comes round");
+    }
+
+    [Theory]
+    [InlineData(14, 23)] // Asked in the afternoon: they come at eleven.
+    [InlineData(21, 23)]
+    [InlineData(1, 3)] // At night already: two hours on.
+    [InlineData(5, 23)]
+    public void The_Twinblades_come_by_night(double asked, double come)
+    {
+        double now = 2400 + asked;
+        var book = At(Errand.Hide, now);
+        Assert.Equal(0, book.Answer(Reply.Yes, now));
+        double at = come > asked ? 2400 + come : 2424 + come;
+        Assert.Null(book.Due(at - 0.1));
+        Assert.Equal(Errand.Hunt, book.Due(at));
+        // Away that night, the player finds them come the next, and not at noon.
+        Assert.Null(book.Due(2424 + 12));
+        Assert.Equal(Errand.Hunt, book.Due(2424 + 23));
+        Assert.False(book.Rises(2424 + 12));
+
+        book.Begin(Errand.Hunt, at);
+        Assert.Null(book.Answer(Reply.Take, at));
+        book.Counted();
+        Assert.Null(book.Due(at + 1));
+        Assert.False(book.Rises(at + 1));
+        double dawn = Math.Ceiling((at + 2 - 6) / 24) * 24 + 6;
+        Assert.False(book.Rises(dawn - 0.1));
+        Assert.True(book.Rises(dawn));
+        Assert.Equal(FavourBook.Thanks, book.Answer(Reply.Take, dawn));
+        Assert.Equal(Errand.None, book.Now);
+    }
+
+    [Fact]
+    public void The_drifter_is_sold_or_stood_up_for()
+    {
+        double now = 2414;
+        var sold = At(Errand.Hide, now);
+        sold.Answer(Reply.Yes, now);
+        sold.Begin(Errand.Hunt, now + 9);
+        Assert.Equal(FavourBook.Bounty, sold.Answer(Reply.Give, now + 9));
+        Assert.Equal((2, Errand.None), (sold.Standing(Gang.Twinblades), sold.Now));
+
+        var kept = At(Errand.Hide, now);
+        kept.Answer(Reply.Yes, now);
+        kept.Begin(Errand.Hunt, now + 9);
+        kept.Lost(now + 9);
+        Assert.Equal(Errand.Hunt, kept.Due(now + 33));
+        kept.Begin(Errand.Hunt, now + 33);
+        kept.Answer(Reply.Defy, now + 33);
+        Assert.Equal((-2, Errand.Hidden), (kept.Standing(Gang.Twinblades), kept.Now));
+        Assert.Equal(0, kept.Answer(Reply.No, now) ?? 0);
+    }
+
+    [Theory]
+    [InlineData(Reply.Pay, -FavourBook.Dues, 2)]
+    [InlineData(Reply.Grim, 0, 0)]
+    [InlineData(Reply.Him, 0, -1)]
+    public void The_Stone_Rats_are_paid_or_sent_off(object reply, int cats, int standing)
+    {
+        foreach (bool after in (bool[])[false, true])
+        {
+            var book = At(Errand.Dues, 2400);
+            if (after)
+            {
+                Assert.Equal(0, book.Answer(Reply.Refuse, 2400));
+                Assert.Equal((Errand.Lean, 2400 + FavourBook.Leans), (book.Now, book.DryUntil));
+            }
+
+            Assert.Equal(cats, book.Answer((Reply)reply, 2401));
+            Assert.Equal((standing - (after ? 1 : 0), Errand.None), (book.Standing(Gang.StoneRats), book.Now));
+            // Once they are gone people pay again.
+            Assert.True(book.DryUntil <= 2401);
+        }
+
+        var bored = At(Errand.Dues, 2400);
+        bored.Answer(Reply.Bluff, 2400);
+        bored.Bored(2406);
+        Assert.Equal((-2, Errand.None), (bored.Standing(Gang.StoneRats), bored.Now));
     }
 
     [Fact]

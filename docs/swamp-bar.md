@@ -53,6 +53,13 @@ Standing with each gang is a page in the ledger, and it belongs to the bar alone
 | Friendly cards, and "A game's a game" | Blackshifters, 600 cats in the till | Grayflayers, 2 renown |
 | Friendly cards, and his 500 cats back | Blackshifters a little, 600 cats in the till | Nobody |
 | Friendly cards, and the hiver thrown out | Grayflayers, 1 renown, 600 cats in the till | Blackshifters |
+| The drifter, sold | Twinblades, 1,500 cats | 3 renown |
+| The drifter, "Never seen them" | 3 renown and 300 cats, or 4 renown | Nobody |
+| The drifter, stood up for | 4 renown and 300 cats, or 5 renown | Twinblades |
+| Protection, paid | Stone Rats | 1,500 cats |
+| Protection, refused | 1 renown | Stone Rats twice over, and nobody pays for a drink while they stand about |
+| Protection, and the bouncer | Nobody | Stone Rats a little |
+| Protection, and Big Grim's name | Nobody, with the Hounds on your side. Without, it is a refusal | Nobody |
 
 The visitor's own words say who will mind. Each gang has its page, with who they are in a few lines, what they want and what they last thought of you.
 
@@ -73,8 +80,10 @@ One at a time, every two or three days, and only while your squad is near. Sayin
 2. Done: **drinks for the Hounds**. Five of them, as the Bar has few seats. They drink the shelf bare, and nobody pays for 24 hours. The other guests leave.
 3. Done: **friendly cards** (Blackshifters), once there is a card table with its dealer. The dealer is the game's own casino dealer, a Blackshifter. For one night another stands behind whoever plays and
    scratches his nose. A Grayflayer comes in, loses 500 cats over four rounds, and wants them back from you, with the hiver still standing there. One night and not three days, so that all of it can be watched.
-4. **Somebody in the back** (a drifter). Hide them until morning. The Twinblades come at night and offer cats for them.
-5. **Protection** (a Stone Rat). Pay, refuse, or mention the Hounds. In good standing with the Hounds, he remembers he's needed elsewhere.
+4. Done: **somebody at your tables** (a drifter, and the Twinblades). The Twinblades took them for ransom, nobody paid, and now it's the kidneys. They sit among the other drifters, in plain sight, and not in the
+   back: a room this size has no back. Three Twinblades come by night, and only while the player is there. Sell them, count heads with nobody the wiser, or send the Twinblades off. In the morning there are thanks.
+5. Done: **protection** (two Stone Rats). Pay, or say no and have them stand about for six hours with nobody paying. In good standing with the Hounds, Big Grim's name sends them off. Plank walked out on
+   them once, and they are glad to see him.
 
 ## Renown
 
@@ -124,7 +133,7 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
 2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
    laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
 3. Done: Sedge (her own person, her words, the swamp's prices).
-4. Done: the gangs' pages and the first three favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`, `Bar/BarPeople.Cards.cs`), to be played before the other two.
+4. Done: the gangs' pages and all five favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`, `Bar/BarPeople.Cards.cs`, `Bar/BarPeople.Hiding.cs`), to be played before anything more.
 5. Trouble, then the watch post.
 
 Bouts (fist fights with bets, on the platform outside) come after that, and lead on to Squin.

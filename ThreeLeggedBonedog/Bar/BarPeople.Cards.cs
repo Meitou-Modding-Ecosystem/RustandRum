@@ -161,7 +161,7 @@ sealed partial class BarPeople
     /// </summary>
     void StepLoserOut(World world, BuildSite site, Vector3 post)
     {
-        if (!_loserSent || _called && !_going && _favours.Now is Errand.Game or Errand.Sore) return;
+        if (!_loserSent || _favours.Now is Errand.Hidden or Errand.Hunt or Errand.Dawn || _called && !_going && _favours.Now is Errand.Game or Errand.Sore || _quips.Count > 0) return;
 
         if (Find(world, LoserTag) is not { } squad) { _loserSent = false; return; }
 
@@ -176,11 +176,11 @@ sealed partial class BarPeople
     /// <summary>
     /// Has a guest on a seat say something.
     /// </summary>
-    bool Remark(World world, string line)
+    bool Remark(World world, string line, int but = -1)
     {
         foreach (var party in _parties)
             if (Find(world, place.GuestTag + party.Number) is { } squad)
-                foreach (int slot in Loaded(world, squad).Where(s => Lives(world, s) && world.Characters.Cold(s)?.Running?.Row == SeatRow && Quiet(world, s)))
+                foreach (int slot in Loaded(world, squad).Where(s => s != but && Lives(world, s) && world.Characters.Cold(s)?.Running?.Row == SeatRow && Quiet(world, s)))
                 {
                     Says(world, slot, line);
                     return true;

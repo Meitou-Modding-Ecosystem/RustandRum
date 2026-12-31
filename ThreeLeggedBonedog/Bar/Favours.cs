@@ -57,6 +57,20 @@ enum Errand
     Cards = 9,
     Game = 10,
     Sore = 11,
+
+    /// <summary>
+    /// A drifter wants somewhere to sit where the Twinblades won't look, sits there, is looked for, and says thank you in the morning.
+    /// </summary>
+    Hide = 12,
+    Hidden = 13,
+    Hunt = 14,
+    Dawn = 15,
+
+    /// <summary>
+    /// The Stone Rats want protection money, and stand about until they get it.
+    /// </summary>
+    Dues = 16,
+    Lean = 17,
 }
 
 /// <summary>
@@ -83,6 +97,22 @@ enum Reply
     Refund = 9,
     Shrug = 10,
     Expel = 11,
+
+    /// <summary>
+    /// What the Twinblades are told besides <see cref="Deny"/>, and the drifter who would pay.
+    /// </summary>
+    Give = 12,
+    Defy = 13,
+    Keep = 14,
+
+    /// <summary>
+    /// What the Stone Rats are told: cats, no, the Hounds' name in good standing with them and without, and the bouncer's.
+    /// </summary>
+    Pay = 15,
+    Refuse = 16,
+    Grim = 17,
+    Bluff = 18,
+    Him = 19,
 }
 
 /// <summary>
@@ -90,12 +120,17 @@ enum Reply
 /// </summary>
 sealed class FavourBook
 {
-    public const int Most = 5, ParcelPay = 1_000, KeptRenown = 3, FeastRenown = 3, Places = 3, Rounds = 4, Cut = 150, Loss = 500, CrookedRenown = 2;
+    public const int Most = 5, ParcelPay = 1_000, KeptRenown = 3, FeastRenown = 3, Places = 3, Rounds = 4, Cut = 150, Loss = 500, CrookedRenown = 2, Bounty = 1_500, SoldRenown = 3, Thanks = 300, SavedRenown = 3, Dues = 1_500;
 
     /// <summary>
-    /// The game hours: an offer stands, a parcel is kept, the Hounds stay, they drink for nothing, between two favours, until another comes for one lost on the way, and a night's cards.
+    /// The game hours: an offer stands, a parcel is kept, the Hounds stay, they drink for nothing, between two favours, until another comes for one lost on the way, a night's cards, and the Stone Rats stand about.
     /// </summary>
-    public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 40, Again = 6, Plays = 10;
+    public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 40, Again = 6, Plays = 10, Leans = 6;
+
+    /// <summary>
+    /// The favours in the order they come round; the cards only once there is a table for them.
+    /// </summary>
+    static readonly Errand[] Round = [Errand.Parcel, Errand.Table, Errand.Cards, Errand.Hide, Errand.Dues];
 
     readonly int[] _standing = new int[5];
     readonly string[] _last = ["", "", "", "", ""];
@@ -103,7 +138,7 @@ sealed class FavourBook
     public Errand Now { get; private set; }
 
     /// <summary>
-    /// The number of the visitor, for their squad's tag, and how many favours were asked.
+    /// The number of the visitor, for their squad's tag, and which favour of the round is next.
     /// </summary>
     public int Visitor { get; private set; }
     public int Asked { get; private set; }
@@ -146,17 +181,27 @@ sealed class FavourBook
         if (Now == Errand.Held)
             // However long the player was away, the owners look for it before it is fetched.
             return !Sought && Spot >= 0 ? now >= SeekAt ? Errand.Seek : null : now >= CollectAt ? Spot >= 0 ? Errand.Collect : Errand.Empty : null;
+        if (Now == Errand.Hidden) return !Sought && now >= SeekAt && (Night(now) || now < SeekAt + 1) ? Errand.Hunt : null;
         if (Now != Errand.None) return null;
         if (Next < 0) Next = now + 6;
-        return now < Next ? null : (Asked % (cards ? 3 : 2)) switch { 0 => Errand.Parcel, 1 => Errand.Table, _ => Errand.Cards };
+        if (now < Next) return null;
+        var next = Round[Asked % Round.Length];
+        return next == Errand.Cards && !cards ? Round[(Asked + 1) % Round.Length] : next;
     }
+
+    /// <summary>
+    /// The Twinblades come by night, and never when somebody sits down with them on their heels already.
+    /// </summary>
+    static bool Night(double now) => now % 24 is >= 22 or < 4;
+    static double Following(double from, double hour) => from + (hour - from % 24 + 24) % 24;
 
     /// <summary>
     /// The visitor for <paramref name="errand"/> is on the way.
     /// </summary>
     public void Begin(Errand errand, double now)
     {
-        if (errand is Errand.Parcel or Errand.Table or Errand.Cards) Asked++;
+        if (Array.IndexOf(Round, errand) is >= 0 and var turn) Asked = turn + 1;
+        if (errand == Errand.Hunt) (Sought, CollectAt) = (true, Following(now + 2, 6));
         if (errand == Errand.Seek) (Sought, CollectAt) = (true, Math.Max(CollectAt, now + 12));
         (Now, Until) = (errand, now + Waits);
         Visitor++;
@@ -218,6 +263,39 @@ sealed class FavourBook
                 Change(Gang.Grayflayers, 1, "You threw out the man who fleeced one of them.");
                 Rest(now);
                 return 0;
+            case (Errand.Hide, Reply.No):
+                Rest(now);
+                return 0;
+            case (Errand.Hide, Reply.Yes):
+                (Now, Sought, SeekAt) = (Errand.Hidden, false, Night(now + 2) ? now + 2 : Following(now + 2, 23));
+                return 0;
+            case (Errand.Hunt, Reply.Give):
+                Change(Gang.Twinblades, 2, "You sold them somebody at your tables.");
+                Rest(now);
+                return Bounty;
+            case (Errand.Hunt, Reply.Defy):
+                Change(Gang.Twinblades, -2, "You wouldn't let them take anyone from your bar.");
+                Now = Errand.Hidden;
+                return 0;
+            case (Errand.Dawn, Reply.Take or Reply.Keep):
+                Rest(now);
+                return reply == Reply.Take ? Thanks : 0;
+            case (Errand.Dues or Errand.Lean, Reply.Pay):
+                Change(Gang.StoneRats, 2, "You paid. They think you are very clever.");
+                Rest(now);
+                return -Dues;
+            case (Errand.Dues, Reply.Refuse or Reply.Bluff):
+                Change(Gang.StoneRats, -1, reply == Reply.Refuse ? "You said no. They had to have it explained." : "You used Big Grim's name, and she doesn't know yours.");
+                (Now, Until, DryUntil) = (Errand.Lean, now + Leans, now + Leans);
+                return 0;
+            case (Errand.Dues or Errand.Lean, Reply.Grim):
+                _last[(int)Gang.StoneRats] = "They thought you were the Hounds'. They left quickly.";
+                Rest(now);
+                return 0;
+            case (Errand.Dues or Errand.Lean, Reply.Him):
+                Change(Gang.StoneRats, -1, "You have their Plank.");
+                Rest(now);
+                return 0;
             default:
                 return null;
         }
@@ -235,6 +313,40 @@ sealed class FavourBook
         Change(Gang.Grayflayers, -1, "The Hounds found their parcel.");
         Spot = -1;
         return true;
+    }
+
+    /// <summary>
+    /// The Twinblades have looked at everyone who sits there, and found nobody they knew.
+    /// </summary>
+    public void Counted()
+    {
+        _last[(int)Gang.Twinblades] = "They counted your guests, and left with none.";
+        Now = Errand.Hidden;
+    }
+
+    /// <summary>
+    /// It is morning, and the drifter gets up.
+    /// </summary>
+    public bool Rises(double now)
+    {
+        if (Now != Errand.Hidden || !Sought || now < CollectAt) return false;
+
+        (Now, Until) = (Errand.Dawn, now + Waits);
+        return true;
+    }
+
+    /// <summary>
+    /// The drifter is gone before the thanks.
+    /// </summary>
+    public void Vanished(double now) => Rest(now);
+
+    /// <summary>
+    /// The Stone Rats have stood there long enough.
+    /// </summary>
+    public void Bored(double now)
+    {
+        Change(Gang.StoneRats, -1, "They stood in your bar for hours, and got nothing.");
+        Rest(now);
     }
 
     /// <summary>
@@ -266,6 +378,7 @@ sealed class FavourBook
     public void Over(double now)
     {
         if (Now == Errand.Seek) Now = Errand.Held;
+        else if (Now == Errand.Hunt) Now = Errand.Hidden;
         // The parcel is fetched another time.
         else if (Now == Errand.Collect) (Now, CollectAt) = (Errand.Held, now + 12);
         else Rest(now);
@@ -278,7 +391,8 @@ sealed class FavourBook
     {
         if (Now == Errand.Seek) (Now, Sought, SeekAt) = (Errand.Held, false, now + Again);
         else if (Now is Errand.Collect or Errand.Empty) (Now, CollectAt) = (Errand.Held, now + Again);
-        else if (Now is Errand.Parcel or Errand.Table or Errand.Cards) (Now, Asked, Next) = (Errand.None, Asked - 1, now + Again);
+        else if (Now == Errand.Hunt) (Now, Sought, SeekAt) = (Errand.Hidden, false, now + Again);
+        else if (Array.IndexOf(Round, Now) is >= 0 and var turn) (Now, Asked, Next) = (Errand.None, turn, now + Again);
         else Over(now);
     }
 
@@ -287,7 +401,8 @@ sealed class FavourBook
     /// </summary>
     public void Attacked(double now)
     {
-        Change(Theirs, -3, "You drew a blade on them.");
+        if (Now != Errand.Hide) Change(Theirs, -3, "You drew a blade on them.");
+        if (Now == Errand.Hunt) { Now = Errand.Hidden; return; }
         if (Now == Errand.Seek) { Now = Errand.Held; return; }
 
         Spot = -1;
@@ -310,10 +425,17 @@ sealed class FavourBook
     {
         Errand.Seek or Errand.Table or Errand.Feast => Gang.Hounds,
         Errand.Cards or Errand.Game or Errand.Sore => Gang.Blackshifters,
+        Errand.Hide or Errand.Hidden or Errand.Hunt or Errand.Dawn => Gang.Twinblades,
+        Errand.Dues or Errand.Lean => Gang.StoneRats,
         _ => Gang.Grayflayers,
     };
 
-    void Rest(double now) => (Now, Next) = (Errand.None, now + Between);
+    void Rest(double now)
+    {
+        // With them out of the way people pay again.
+        if (Now == Errand.Lean) DryUntil = now;
+        (Now, Next) = (Errand.None, now + Between);
+    }
 
     /// <summary>
     /// Brings whatever is next forward to game hour <paramref name="now"/>: for the F10 menu.
@@ -321,7 +443,8 @@ sealed class FavourBook
     internal void Hurry(double now)
     {
         if (Now == Errand.Held) { if (!Sought && Spot >= 0) SeekAt = now; else CollectAt = now; }
-        else if (Now == Errand.Feast) Until = now;
+        else if (Now == Errand.Hidden) { if (!Sought) SeekAt = now; else CollectAt = now; }
+        else if (Now is Errand.Feast or Errand.Lean) Until = now;
         else Next = now;
     }
 
