@@ -37,15 +37,9 @@ sealed record BarPlace(string Key, string System, string Tags, string Town, stri
     };
 
     /// <summary>
-    /// The bars the game has, the first being the one outside The Hub. The one in the swamp isn't ready: only with THREELEGGEDBONEDOG_ROT=1 in
-    /// the environment, for working on it, or in a build made with -p:Rot=1, for trying it out.
+    /// The bars the game has, the first being the one outside The Hub.
     /// </summary>
-    public static readonly IReadOnlyList<BarPlace> All =
-#if ROT
-        [Hub, Rot];
-#else
-        Environment.GetEnvironmentVariable("THREELEGGEDBONEDOG_ROT") == "1" ? [Hub, Rot] : [Hub];
-#endif
+    public static readonly IReadOnlyList<BarPlace> All = [Hub, Rot];
 
     public required BarShape Shape { get; init; }
 

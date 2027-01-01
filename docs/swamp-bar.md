@@ -194,10 +194,10 @@ The Hub's bar is not needed first. Each bar has its own ledger, till and staff.
 
 1. Done: the mod can run two bars (`Bar/BarPlace.cs`). Nothing to see yet, as only the one outside The Hub is listed. Saves from 0.4.0 load
    unchanged.
-2. Under way: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
-   laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck. Until the rest is ready the bar only exists with `THREELEGGEDBONEDOG_ROT=1` in the environment.
+2. Done: the Swamp Bar and Inn stand at Rot (`Bar/BarShape.cs`), and the ledger has a look of its own there. Their furniture is
+   laid out: tables on the terrace instead of a canopy, and what the House has on its roof on the deck.
 3. Done: Sedge (her own person, her words, the swamp's prices).
-4. Done: the gangs' pages and all five favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`, `Bar/BarPeople.Cards.cs`, `Bar/BarPeople.Hiding.cs`), to be played before anything more.
+4. Done: the gangs' pages and all five favours (`Bar/Favours.cs`, `Bar/BarPeople.Favours.cs`, `Bar/BarPeople.Cards.cs`, `Bar/BarPeople.Hiding.cs`).
 5. Done: the watch post and its lookout (`Bar/BarPeople.Lookout.cs`). Trouble comes by without being sent: packs of spiders, Red Sabres and Swamp Ninjas pass every day.
 
 Bouts (fist fights with bets, on the platform outside) come after that, and lead on to Squin.

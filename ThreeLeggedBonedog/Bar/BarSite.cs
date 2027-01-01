@@ -326,13 +326,14 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     {
         if (data.Sites.FirstOrDefault(s => s.Record.Id == place.Town)?.Position is not { } hub) return false;
 
-        bool Ours(BuildSite b) => b.TownBuilt && b.InNoTown && b.Owner == world.Player.Faction && b.Id != Id && !_pieces.ContainsValue(b.Id);
-        var old = world.Buildings.All.Where(b => Ours(b) && (b.Record == place.Shape.First || b.Record == place.Shape.Second) && Flat(b.Position, hub) < 9000).ToList();
+        bool Ours(BuildSite b) => Stray(world, b);
+        var old = Strays(world, hub);
         if (old.Count == 0) return false;
 
         foreach (var b in world.Buildings.All.Where(b => Ours(b) && old.Any(o => Flat(o.Position, b.Position) < Yard)).ToList())
         {
             b.TownBuilt = false;
+            if (old.Contains(b)) b.Name = "Old bar";
             // No building comes down with its furniture in it, and the bar has dozens of pieces.
             if (!old.Contains(b) && b.Record is not (BarRecords.Chest or BarRecords.Safe or BarRecords.Cabinet or BarRecords.WeaponBoard)) enqueue(new DebugRemovePlayerBuilding(b.Id) { Tick = 0 });
         }
@@ -340,6 +341,66 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         world.Buildings.Changed();
         log($"{old.Count} left from before an import, now the player's to dismantle");
         return true;
+    }
+
+    bool Stray(World world, BuildSite b) => b.TownBuilt && b.InNoTown && b.Owner == world.Player.Faction && b.Id != Id && !_pieces.ContainsValue(b.Id);
+
+    List<BuildSite> Strays(World world, Vector3 hub) =>
+        [.. world.Buildings.All.Where(b => Stray(world, b) && (b.Record == place.Shape.First || b.Record == place.Shape.Second) && Flat(b.Position, hub) < 9000)];
+
+    /// <summary>
+    /// Takes back a bar of the player's that is in nobody's books, in place of a wreck nobody has bought: whatever became of the books, what was built
+    /// says how far it had come. The best one, when there are more. Null when there is none.
+    /// </summary>
+    public (BarStage Stage, IReadOnlyList<string> Done)? TakeBack(World world)
+    {
+        if (data.Sites.FirstOrDefault(s => s.Record.Id == place.Town)?.Position is not { } hub) return null;
+        if (Strays(world, hub).OrderByDescending(b => b.Record == place.Shape.Second).ThenByDescending(b => b.Complete).FirstOrDefault() is not { } bar) return null;
+
+        foreach (string key in _pieces.Keys.ToList()) TakeOut(key);
+        if (Find(world) is { } wreck) enqueue(new DebugRemovePlayerBuilding(wreck.Id) { Tick = 0 });
+        var ahead = Vector3.Transform(Vector3.UnitZ, bar.Rotation);
+        (Id, _at, _yaw) = (bar.Id, bar.Position, MathF.Atan2(ahead.X, ahead.Z));
+
+        bool house = bar.Record == place.Shape.Second;
+        if (!house && !bar.Complete) return (BarStage.Wreck, []);
+
+        var near = world.Buildings.All.Where(b => b.Id != Id && Stray(world, b) && Flat(b.Position, _at) < Yard).ToList();
+        var bare = place.Shape.Of(house, new HashSet<string>()).Select(p => (p.Key, p.Record)).ToHashSet();
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        // What stands on the bunkhouse's floor or the tower is found once those are, and so on.
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var upgrade in Upgrades.All.Where(u => !done.Contains(u.Id)))
+            {
+                var with = new HashSet<string>(done) { upgrade.Id };
+                for (string after = upgrade.After; after.Length > 0; after = Upgrades.Find(after)?.After ?? "") with.Add(after);
+                var own = place.Shape.Of(house, with).Where(p => !bare.Contains((p.Key, p.Record)) && !place.Shape.Of(house, with.Where(id => id != upgrade.Id).ToHashSet()).Any(o => o.Key == p.Key && o.Record == p.Record));
+                if (!own.Any(p => Match(p) is not null)) continue;
+
+                foreach (string id in with) done.Add(id);
+                Claim();
+                more = true;
+            }
+        }
+
+        // Its one sign is that the junk is gone.
+        if (!done.Contains(Upgrades.Junk) && near.Count > 0 && place.Shape.Of(house, done) is var rest
+            && rest.Where(p => !place.Shape.Of(house, new HashSet<string>(done) { Upgrades.Junk }).Any(o => o.Key == p.Key)).ToList() is { Count: > 0 } junk && junk.All(p => !_pieces.ContainsKey(p.Key) && Match(p) is null)) done.Add(Upgrades.Junk);
+        Claim();
+        foreach (var b in near.Where(b => Stray(world, b))) b.TownBuilt = false;
+        world.Buildings.Changed();
+        log($"{place.Called} is taken back at {_at:0}: {(house ? BarStage.House : BarStage.Dive)}, {_pieces.Count} pieces, {string.Join(", ", done)}");
+        return (house ? BarStage.House : BarStage.Dive, [.. done]);
+
+        void Claim()
+        {
+            foreach (var piece in place.Shape.Of(house, done)) if (!_pieces.ContainsKey(piece.Key) && Match(piece) is { } there) _pieces[piece.Key] = there.Id;
+        }
+
+        BuildSite? Match(Piece piece) => PlanOf(world, bar, piece) is { } plan
+            ? near.Where(b => b.Record == piece.Record && !_pieces.ContainsValue(b.Id) && Vector3.Distance(b.Position, plan.Position) < 6).MinBy(b => Vector3.Distance(b.Position, plan.Position)) : null;
     }
 
     static void Build(World world, BuildSite site, float share)

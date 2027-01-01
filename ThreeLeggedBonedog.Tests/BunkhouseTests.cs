@@ -72,8 +72,6 @@ public sealed class BunkhouseTests
     {
         var view = LedgerView.Of(new BarState(), 0, 0);
         Assert.DoesNotContain(view.Layers(""), l => l.Contains("bunk"));
-        if (!Bunkhouse.Ready) { Assert.Empty(view.On(Upgrades.BunkPage)); return; }
-
         Assert.Equal(["bar-bunk-next"], view.Layers(Upgrades.Bunk));
         Assert.False(view.CanTurnTo(Upgrades.BunkPage));
         var whole = view with { Rows = [.. view.Rows.Select(r => r.Upgrade.Page == Upgrades.BunkPage ? r with { Answer = BarAnswer.AlreadyDone } : r)] };

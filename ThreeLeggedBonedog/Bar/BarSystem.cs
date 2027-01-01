@@ -160,6 +160,18 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         // They have something of their own to say, and no rumours to pass on.
         if (_place.Shape.Hides(false).Count > 0) Guestbook.Announce(_place.FavourTag, talks: false);
         if (world.Start is { Kind: WorldStartKind.Import, SaveFolder: { } folder }) Recover(world, folder);
+        if (fromSave && _bar.Stage == BarStage.ForSale && _site?.TakeBack(world) is var (stage, upgrades))
+        {
+            _bar.TakeBack(stage, upgrades, world.GameHours);
+            if (_place.Asks && _people is { } known)
+            {
+                known.Favours.Give(stage == BarStage.House ? BarState.HouseFavours : BarState.PagesFavours);
+                _bar.Favours = known.Favours.Done;
+            }
+
+            world.Post(stage == BarStage.Wreck ? $"{_place.Begins} is still yours." : $"{_place.Begins} is yours again, as you left it. Its ledger was lost, so the till and its renown start over.");
+        }
+
         if (fromSave && _site?.FreeLeftovers(world) == true)
             world.Post($"An old bar still stands near {_place.TownName}. Nobody runs it, so you can dismantle it: first any chests and cabinets inside, then the building.");
         Follow(world);

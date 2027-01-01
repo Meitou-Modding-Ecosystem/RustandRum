@@ -1,6 +1,6 @@
 # The bunkhouse: beds for the guests
 
-Built, but not for sale yet: only with `THREELEGGEDBONEDOG_BUNK=1` in the environment, or in a build made with `-p:Bunk=1`. The idea is malebolgiabalaam's, who had Jame's
+For sale since 0.5.0. The idea is malebolgiabalaam's, who had Jame's
 Fiefdom in mind.
 
 **In one line:** a second building beside the bar, where the evening's drinkers pay a little to sleep it off.

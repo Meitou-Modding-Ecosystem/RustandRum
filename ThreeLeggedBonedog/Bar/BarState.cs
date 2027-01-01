@@ -211,7 +211,6 @@ public sealed class BarState
         Upgrades.Watch => Favours is not null && !Unwatched,
         Upgrades.Lookout => Unwatched,
         Upgrades.WatchCrossbow => Favours is not null,
-        Upgrades.Bunk or Upgrades.BunkBeds or Upgrades.BunkStove or Upgrades.BunkSeats or Upgrades.BunkFurnishings => Bunkhouse.Ready || _done.Contains(upgrade),
         _ => true,
     };
 
@@ -348,6 +347,17 @@ public sealed class BarState
     /// Adds renown nobody earned: for the F10 menu.
     /// </summary>
     internal void Give(int renown) => Renown += renown;
+
+    /// <summary>
+    /// Opens the books of a bar that stands already, as far along as it is: for one whose own are lost. The renown is what it can't have had less of.
+    /// </summary>
+    internal void TakeBack(BarStage stage, IEnumerable<string> done, double now)
+    {
+        Stage = stage;
+        foreach (string id in done) _done.Add(id);
+        if (stage is BarStage.Dive or BarStage.House) (OpenedAt, NextDay) = (now, now + 24);
+        Renown = Math.Max(stage == BarStage.House ? HouseRenown : 0, _done.Sum(id => Upgrades.Find(id)?.Renown ?? 0));
+    }
 
     /// <summary>
     /// Renown for a favour kept.

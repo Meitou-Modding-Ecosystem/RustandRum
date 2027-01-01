@@ -38,16 +38,6 @@ sealed record Bunkhouse(Piece House, float Floor, Vector2 Door, Vector2 Step, Ve
     public const float Alarm = 300;
 
     /// <summary>
-    /// Whether the ledger sells it. It isn't ready: only with THREELEGGEDBONEDOG_BUNK=1 in the environment, or in a build made with -p:Bunk=1.
-    /// </summary>
-    public static readonly bool Ready =
-#if BUNK
-        true;
-#else
-        Environment.GetEnvironmentVariable("THREELEGGEDBONEDOG_BUNK") == "1";
-#endif
-
-    /// <summary>
     /// The next hour of the clock <paramref name="hour"/> after <paramref name="now"/>.
     /// </summary>
     public static double Next(double now, double hour) => Math.Floor((now - hour) / 24) * 24 + 24 + hour;
