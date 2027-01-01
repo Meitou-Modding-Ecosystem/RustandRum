@@ -1,66 +1,69 @@
 [h1]The Three-Legged Bonedog[/h1]
-[i]There's a wrecked bar outside The Hub, and an old man who'd like to be rid of it. There's another one in the Swamp, and that one comes with gangs.[/i]
+[i]There are two wrecked bars out there, and two owners who'd like to be rid of them.[/i]
 
-You've got cats piling up and nothing left to spend them on. So buy a bar.
+You've got cats piling up and nothing left to spend them on. So buy a bar. Or both.
 
-Halen will sell you the place for 2,500 cats. It has no customers, a floor full of junk and a sketch of a bonedog who is short one leg. What it turns into is up to you, and it won't be cheap.
+[h2]The bars[/h2]
+[list]
+[*][b]The Three-Legged Bonedog, outside The Hub (2,500 cats).[/b] Halen will sell you an empty shack with a floor full of junk and a sketch of a bonedog who is short one leg. This is the easier one to start with.
+[*][b]The Drowned Rat, outside Rot in the Swamp (4,000 cats).[/b] Sedge is tired of five gangs wanting a slice of her bar. Buy it and they're your problem. It costs more to build up, and it has its own look, staff, stock and ledger.
+[/list]
+You can own both. Each one has its own till, upgrades and people.
 
 [h2]How it works[/h2]
 [list]
-[*][b]Find it:[/b] the bar is on your map from the start, just outside The Hub. Talk to Halen to buy it.
-[*][b]Fix it up:[/b] repairs turn the wreck into the Dive, and the doors open.
+[*][b]Find one:[/b] go to The Hub or Rot and give it a minute. The bar goes up just outside town and shows on your map when you zoom all the way in. Talk to the owner to buy it.
+[*][b]Fix it up:[/b] repairs turn the wreck into a working bar, and the doors open.
 [*][b]Read the ledger:[/b] the book on the counter is where everything happens. Click it and one of your squad walks over to read it. Pick an upgrade, pay for it and watch it go in.
-[*][b]Build the House:[/b] once the bar has a name for itself, 75,000 cats gets you a bigger place with an upstairs and a roof.
+[*][b]Make a name for it:[/b] upgrades and open days earn renown. In the Swamp you also need favors done for the gangs.
+[*][b]Go bigger:[/b] with enough renown you can build a larger place with an upstairs. It's 75,000 cats at The Hub and 90,000 in the Swamp.
+[*][b]Add a bunkhouse:[/b] once the larger place stands, customers can stay the night next door and leave in the morning.
 [/list]
-
 There's nothing to place by hand. Every upgrade has its own spot, so the bar always looks right.
 
 [h2]What your cats buy[/h2]
 [list]
 [*]Lamps, tables, a lit sign, barrels, a stove, ceiling fans and a top shelf.
 [*]A scrap counter or a polished one, benches or booths. Change your mind later if you like, for a price.
-[*]Lamp posts and a canopy with seats outside.
-[*]A proper painting of the dog. She's earned it.
-[*]Weapon boards, seats upstairs, and mounted crossbows and chairs on the roof.
+[*]Lamp posts, and more seats outside.
+[*]A proper painting for the wall. She's earned it.
+[*]A card table, weapon boards, seats upstairs, mounted crossbows and chairs with a view.
 [*]A room of your own, with beds, cabinets and a safe.
-[*]A bunkhouse next door. Customers stay the night, sleep in the beds and leave in the morning.
+[*]A bunkhouse with six beds at The Hub or eight in the Swamp, a stove and somewhere to take your boots off.
+[*]In the Swamp, a watch post with a mounted crossbow and a lookout named Squint. You can buy Squint a better crossbow later.
 [/list]
 
-[h2]The Drowned Rat[/h2]
-The second bar is outside Rot, in the Swamp. Sedge will sell it to you for 4,000 cats, and it has its own look, staff and ledger.
-[list]
-[*][b]Five gangs want favors.[/b] They send people to your bar, and you decide who gets help, who gets cheated and who gets handed over. Favors earn you the right to build more.
-[*][b]A watch post[/b] with a mounted crossbow, and a lookout named Squint to fire it.
-[*][b]Beds get used for more than sleeping.[/b] Three of the favors happen in the bunkhouse.
-[/list]
+[h2]The gangs of the Swamp[/h2]
+Hounds, Blackshifters, Twinblades, Stone Rats and Grayflayers all send people to the Drowned Rat, and they all want something. You decide who gets help, who gets cheated and who gets handed over. They remember it, and the ledger keeps track of where you stand. You can say no to any of them. There are eight favors in all, and three of them happen in the bunkhouse.
 
 [h2]Who turns up[/h2]
 [list]
-[*][b]Halen[/b] stays on behind the counter. He sells rum, grog and dried meat, restocked daily. The House doubles his stock and adds sake and ration packs.
+[*][b]Halen and Sedge[/b] stay on behind their counters. Halen sells rum, grog and dried meat. Sedge sells what the Swamp drinks, which is mostly sake, with some fish and a little hashish. Both restock daily and carry more once you've gone bigger.
 [*][b]Customers[/b] walk in off the road, sit down for a few hours and leave. The till is yours to empty.
 [*][b]A card dealer[/b] comes with the card table, for a hand of Cat Crawlers.
-[*][b]A bouncer[/b] can be hired at each bar. Big Gristle minds the door at The Hub, and Plank minds it in the Swamp.
-[*][b]Mercenaries[/b] stop by every few days to drink under the canopy once you have the House. Their captain is for hire on the usual terms.
+[*][b]Bouncers[/b] are for hire, one for each bar. Big Gristle minds the door at The Hub, and Plank minds it in the Swamp.
+[*][b]Mercenaries[/b] stop by every few days to drink once you've gone bigger and put seats outside. Their captain is for hire on the usual terms.
 [/list]
 
 Look after your barkeep. If they die the till takes half, until you hire another one from the ledger.
 
 [h2]Is it worth the money?[/h2]
-No. This is a [b]late game cats sink[/b], and it's meant to be. Buying everything costs over 200,000 cats, and the bar makes a few hundred a day at best. You do it because it's yours.
+No. This is a [b]late game cats sink[/b], and it's meant to be. Buying everything costs around 260,000 cats at The Hub and 300,000 in the Swamp, and each bar makes a few hundred a day. You do it because it's yours.
 
 [h2]Highly recommended[/h2]
-The bar works on its own. It's a lot better with these two.
+The bars work on their own. They're a lot better with these two.
 
 [h3][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845474355]PZA's Minigames[/url] (HIGHLY RECOMMENDED)[/h3]
-Without it, the dealer at your card table plays Cat Crawlers as a text game. With it, you sit down to PZA's real card table, in your own bar.
+Without it, the dealer at your card table plays Cat Crawlers as a text game. With it, you sit down to PZA's real card table, in your own bar. It also brings an arm wrestling table.
 
 [h3][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3839368189]The Wasteland Remembers[/url] (HIGHLY RECOMMENDED)[/h3]
-Your customers bring gossip with them. They talk about places, people and what's really been happening in your world, and what you overhear goes in your Atlas. It makes the bar feel like a place people actually go.
+Your customers bring gossip with them. They talk about places, people and what's really been happening in your world, and what you overhear goes in your Atlas. It makes a bar feel like a place people actually go.
 
 [h2]Requirements and install[/h2]
 [list]
 [*][b]Meitou Client 0.45.0 or newer[/b] (0.62.0 tested). It doesn't work on the original game without Meitou.
 [*]Subscribe, then tick [b]ThreeLeggedBonedog[/b] in the Meitou launcher.
+[*]Importing a save keeps your bars and their upgrades.
 [*]You can add it to a save you're already playing, and take it out again later.
 [*][b]Single player only for now.[/b] Multiplayer hasn't been tested.
 [*]English only for now.
