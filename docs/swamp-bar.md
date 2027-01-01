@@ -131,8 +131,12 @@ Built: the game's own swamp lookout tower, scaled down (`BarRecords.WatchPost`),
   over, and four lines when spoken to.
 - **A crossbow, not a harpoon:** a harpoon needs a generator, and the bar has none. It is the one the Inn's deck page sells.
 - **Up the tower, not beside the path:** on the ground the first pack that was shot at knocked Squint out within seconds. Up there the lookout doesn't come down to a
-  fight (`BarPeople.Allows`), and those who climb come one at a time. No animal climbs after Squint, and Squint runs after nobody: on the bench spiders
-  went up the tower, and a raider chased back down it led Squint into the next pack, five dead lookouts in twelve days.
+  fight (`BarPeople.Allows`), and Squint runs after nobody. Nobody but the player climbs after Squint either: on the bench
+  spiders went up the tower, a raider chased back down it led Squint into the next pack, and five raiders had Squint down in 20 seconds. Raiders with
+  crossbows may shoot up there.
+- **What Squint shoots at:** whoever the bouncer would step in against (`BarPeople.Trouble`), besides what a gunner of the game's shoots at by themselves:
+  their own faction's enemies. They are told of it, since a lookout only looks where the barrel points. The crossbow works from 1.4 m over where it is
+  seen: a turret a mod hands out doesn't know what it stands on, and lower down the tower's own floor holds back most shots at the path.
 - **Lost:** a dead lookout is gone. The page then offers another for 1,000 cats, with no renown for it.
 - **It thins a pack out and doesn't stop it.** Plank is still what stands between a pack and the door.
 

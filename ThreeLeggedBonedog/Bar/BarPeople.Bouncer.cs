@@ -148,7 +148,7 @@ sealed partial class BarPeople
     {
         var table = world.Characters;
         Picks(world, site);
-        Man(world);
+        Man(world, site);
         if (world.Tick % LookEvery != 0 || !_bouncer.Sent || Find(world, _bouncer.Tag) is not { } squad) return;
 
         var slots = Members(world, squad);
@@ -234,7 +234,7 @@ sealed partial class BarPeople
     /// </summary>
     void Picks(World world, BuildSite site)
     {
-        if (!_bouncer.Sent) return;
+        if (!_bouncer.Sent && _gunner < 0) return;
 
         var table = world.Characters;
         for (int i = 0; i < table.HighWater; i++)

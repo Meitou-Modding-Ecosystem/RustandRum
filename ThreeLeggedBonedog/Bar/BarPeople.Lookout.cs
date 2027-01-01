@@ -2,11 +2,13 @@ using System.Numerics;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Carriers;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Construction;
+using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Movement;
 
 namespace ThreeLeggedBonedog.Bar;
@@ -33,6 +35,7 @@ sealed partial class BarPeople
     bool _shooting;
     // How far from the crossbow the lookout still is at it.
     const float UpThere = 20;
+    const float OverTheEdge = 14;
     // How far below it the lookout can still turn back on the way down.
     const float StillUp = 60;
     int _bolts;
@@ -68,14 +71,17 @@ sealed partial class BarPeople
 
         // By the building's own id, so that the crossbow that is seen turns with the aim.
         if (_crossbow?.Key != id) _crossbow = new(id, there.Record);
-        _crossbow.Position = there.Position;
+        // Somewhat over where it is seen: a turret a mod hands out does not know the building it stands on, and each shot down at the path would be held
+        // for the tower's own floor.
+        _crossbow.Position = there.Position + Vector3.UnitY * OverTheEdge;
         _crossbow.Yaw = MathF.Atan2(Vector3.Transform(Vector3.UnitZ, there.Rotation).X, Vector3.Transform(Vector3.UnitZ, there.Rotation).Z);
     }
 
     /// <summary>
-    /// Every tick: the lookout mans the crossbow while standing at it, and not with somebody at arm's length.
+    /// Every tick: the lookout mans the crossbow while standing at it, and not with somebody at arm's length. A gunner of the game's shoots only at
+    /// their own faction's enemies and whoever attacks one of it: this one is told of those the bouncer would step in against too.
     /// </summary>
-    void Man(World world)
+    void Man(World world, BuildSite site)
     {
         if (_gunner < 0 || place.Lookout is not { } lookout) return;
         if (!Lives(world, _gunner) || world.Characters.Cold(_gunner) is not { } cold) return;
@@ -83,10 +89,19 @@ sealed partial class BarPeople
         bool there = _crossbow is not null && AtLarge(cold) && _stand is { } at && Vector3.Distance(world.Characters.Next[_gunner].Position, at) < UpThere;
         cold.CarriedTurret = there && !cold.InCombat ? _crossbow : null;
 
-        // Whoever climbed up is fought up there, and not run after: down on the path is where lookouts die.
+        // Whoever got up there is fought up there, and not run after: down on the path is where lookouts die.
         if (cold is { InCombat: true, Running.Task: CharacterTask.Attack } && _stand is { } top && world.Characters.Next[_gunner].Position is var own
             && Vector3.Distance(own, top) >= UpThere && own.Y >= top.Y - StillUp) TaskStart.End(world, _gunner, TaskEnd.Stopped);
         if (world.Tick % LookEvery != 0) return;
+
+        if (there && Trouble(world, site, _gunner) is { } foe)
+        {
+            var them = world.Characters.IdOf(foe.Foe);
+            if (world.SystemOf<DialogueSystem>()?.Memory is { } memory && !memory.HasShort(world, cold.SquadId, them, MemoryTag.TempEnemy))
+                memory.Flag(world, cold.SquadId, them, MemoryTag.TempEnemy);
+            // Somebody shouts: a lookout looks where the barrel points, and would miss a fight behind their back.
+            world.SystemOf<AggroSystem>()?.Notice(world, world.Characters.IdOf(_gunner), them);
+        }
 
         // A shot is seen by the bolt it takes: reloading is far slower than this looks.
         int bolts = _crossbow is { } bow && world.SystemOf<CombatSystem>()?.TurretPanelOf(world, bow.Key) is { } gun ? gun.Loaded : 0;
@@ -112,14 +127,14 @@ sealed partial class BarPeople
     /// <summary>
     /// The barkeep fights nobody but whoever goes for the barkeep, and a lookout up on the watch post does not come down to anybody who has not climbed
     /// it. The crossbow only ever asks as it chooses, never to start a fight. Nobody but the player goes for a barkeep who is not behind the counter yet:
-    /// out there by the works a single spider is the end of one, and of the bar's opening day. No animal climbs the watch post after the lookout:
-    /// raiders do. Asked on any thread.
+    /// out there by the works a single spider is the end of one, and of the bar's opening day. Nobody climbs the watch post after the lookout
+    /// but the player: five raiders had one down in 20 seconds. Those who shoot may shoot up there. Asked on any thread.
     /// </summary>
     public bool Allows(World world, in EngageAsk ask)
     {
         if (_outside >= 0 && ask.Target.Slot == _outside && world.Characters.Cold(ask.Attacker.Slot)?.IsPlayer == false) return false;
 
-        if (_gunner >= 0 && ask.Target.Slot == _gunner && _stand is { } top && world.Characters.Cold(ask.Attacker.Slot)?.Animal is not null)
+        if (_gunner >= 0 && ask.Target.Slot == _gunner && _stand is { } top && world.Characters.Cold(ask.Attacker.Slot) is { IsPlayer: false } climber && climber.Fighter?.Crossbow is null)
         {
             var up = world.Characters.Next[_gunner].Position;
             if (Vector3.Distance(up, top) <= UpThere && MathF.Abs(world.Characters.Next[ask.Attacker.Slot].Position.Y - up.Y) >= UpThere) return false;
