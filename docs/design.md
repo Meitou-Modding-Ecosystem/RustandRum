@@ -98,6 +98,8 @@ Hunters). Each needs a clear spot, a check of the place's lore, and a look that 
 
 The next one is planned for the swamp, outside Rot: see [swamp-bar.md](swamp-bar.md).
 
+After that, beds for the guests at both bars: see [bunkhouse.md](bunkhouse.md).
+
 ## To test first
 
 Checked by tests in small made-up worlds: customers sitting, leaving and coming back for days and across a save, the swap from Dive to House, moved or
