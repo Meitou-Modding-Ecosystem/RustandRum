@@ -215,7 +215,9 @@ public sealed class BedFavourTests
         book = Asleep();
         book.Begin(Errand.Who, 2449);
         book.Lost(2449);
-        Assert.Equal(Errand.Who, book.Due(2455, beds: true));
+        // Not by day, when the beds are empty.
+        Assert.Null(book.Due(2455, beds: true));
+        Assert.Equal(Errand.Who, book.Due(2472.5, beds: true));
         book.Begin(Errand.Who, 2455);
         book.Attacked(2455);
         Assert.Equal((Errand.Dozing, -3), (book.Now, book.Standing(Gang.Hounds)));

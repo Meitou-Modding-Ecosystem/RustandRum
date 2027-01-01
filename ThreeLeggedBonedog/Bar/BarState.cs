@@ -394,6 +394,11 @@ public sealed class BarState
     public double DryUntil { get; set; } = double.MinValue;
 
     /// <summary>
+    /// And since when.
+    /// </summary>
+    public double DryFrom { get; set; } = double.MinValue;
+
+    /// <summary>
     /// What <paramref name="upgrade"/> costs here.
     /// </summary>
     public int PriceOf(Upgrade upgrade) => Favours is not null && upgrade.SwampPrice > 0 ? upgrade.SwampPrice : upgrade.Price;
@@ -619,7 +624,7 @@ public sealed class BarState
     {
         NextDay += 24;
         // Hours of the day on which nobody paid bring nothing.
-        double end = NextDay - 24, dry = Math.Clamp(Math.Min(DryUntil, end) - Math.Max(DryUntil - FavourBook.Free, end - 24), 0, 24);
+        double end = NextDay - 24, dry = Math.Clamp(Math.Min(DryUntil, end) - Math.Max(DryFrom, end - 24), 0, 24);
         int rest = (int)(Math.Max(0, Takings - Today) * (24 - dry) / 24);
         Today = 0;
         if (!Open) return;

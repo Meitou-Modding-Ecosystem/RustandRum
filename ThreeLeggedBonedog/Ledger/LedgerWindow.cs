@@ -375,7 +375,9 @@ public sealed class LedgerWindow(string art) : IUiExtension
             top += high;
         }
 
-        Foot(sheet, view, view.Under, null, "", 0);
+        // The button for the work under way takes the line's right half.
+        if (view.Work.Length > 0) Text(sheet, view.Under, Face.Italic, 19, Right, 548, Faint);
+        Foot(sheet, view, view.Work.Length > 0 ? "" : view.Under, null, "", 0);
     }
 
     /// <summary>

@@ -1,5 +1,5 @@
 [h1]The Three-Legged Bonedog[/h1]
-[i]There's a wrecked bar outside The Hub, and an old man who'd like to be rid of it.[/i]
+[i]There's a wrecked bar outside The Hub, and an old man who'd like to be rid of it. There's another one in the Swamp, and that one comes with gangs.[/i]
 
 You've got cats piling up and nothing left to spend them on. So buy a bar.
 
@@ -23,6 +23,15 @@ There's nothing to place by hand. Every upgrade has its own spot, so the bar alw
 [*]A proper painting of the dog. She's earned it.
 [*]Weapon boards, seats upstairs, and mounted crossbows and chairs on the roof.
 [*]A room of your own, with beds, cabinets and a safe.
+[*]A bunkhouse next door. Customers stay the night, sleep in the beds and leave in the morning.
+[/list]
+
+[h2]The Drowned Rat[/h2]
+The second bar is outside Rot, in the Swamp. Sedge will sell it to you for 4,000 cats, and it has its own look, staff and ledger.
+[list]
+[*][b]Five gangs want favors.[/b] They send people to your bar, and you decide who gets help, who gets cheated and who gets handed over. Favors earn you the right to build more.
+[*][b]A watch post[/b] with a mounted crossbow, and a lookout named Squint to fire it.
+[*][b]Beds get used for more than sleeping.[/b] Three of the favors happen in the bunkhouse.
 [/list]
 
 [h2]Who turns up[/h2]
@@ -30,6 +39,7 @@ There's nothing to place by hand. Every upgrade has its own spot, so the bar alw
 [*][b]Halen[/b] stays on behind the counter. He sells rum, grog and dried meat, restocked daily. The House doubles his stock and adds sake and ration packs.
 [*][b]Customers[/b] walk in off the road, sit down for a few hours and leave. The till is yours to empty.
 [*][b]A card dealer[/b] comes with the card table, for a hand of Cat Crawlers.
+[*][b]A bouncer[/b] can be hired at each bar. Big Gristle minds the door at The Hub, and Plank minds it in the Swamp.
 [*][b]Mercenaries[/b] stop by every few days to drink under the canopy once you have the House. Their captain is for hire on the usual terms.
 [/list]
 
@@ -49,7 +59,7 @@ Your customers bring gossip with them. They talk about places, people and what's
 
 [h2]Requirements and install[/h2]
 [list]
-[*][b]Meitou Client 0.45.0 or newer[/b] (0.53.0 tested). It doesn't work on the original game without Meitou.
+[*][b]Meitou Client 0.45.0 or newer[/b] (0.62.0 tested). It doesn't work on the original game without Meitou.
 [*]Subscribe, then tick [b]ThreeLeggedBonedog[/b] in the Meitou launcher.
 [*]You can add it to a save you're already playing, and take it out again later.
 [*][b]Single player only for now.[/b] Multiplayer hasn't been tested.
@@ -57,7 +67,7 @@ Your customers bring gossip with them. They talk about places, people and what's
 [/list]
 
 [h2]What's next[/h2]
-Bars in other towns, people to hire at the bar and an arm wrestler. Tell me which town you'd want one in.
+More bars in other towns. Tell me which town you'd want one in.
 
 [h2]Help[/h2]
 [list]
@@ -70,12 +80,13 @@ Made largely with Claude Code.
 
 [h2]Credits and thanks[/h2]
 [list]
-[*][b]Jame / teppuM[/b] for Building Variety. The Dive, the House and the canopy are built from its models, which were put in the public domain.
+[*][b]Jame / teppuM[/b] for Building Variety. The bars, the canopy and the bunkhouse are built from its models, which were put in the public domain.
 [*][b]PZA[/b] for the Minigames.
+[*][b]malebolgiabalaam[/b] for the bouncer and bunkhouse ideas, and [b]Alcomancer[/b] for what became Big Gristle's name.
 [*][b]VlcekM[/b] and the MeitouClient contributors, the Meitou Modding Ecosystem group and the Meitou Discord.
 [*]Lo-Fi Games, for Kenshi.
 [/list]
 No code from other mods is included.
 
 [h2]Source code[/h2]
-[url=https://github.com/Meitou-Modding-Ecosystem/RustandRum]The Three-Legged Bonedog on GitHub[/url]
+[url=https://github.com/Meitou-Modding-Ecosystem/ThreeLeggedBonedog]The Three-Legged Bonedog on GitHub[/url]

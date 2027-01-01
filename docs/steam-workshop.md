@@ -7,10 +7,10 @@ signed in to the Steam account that will own the item.
 The commands use these values. Set them once per PowerShell window:
 
 ```powershell
-$Repo = "Meitou-Modding-Ecosystem/RustandRum"
+$Repo = "Meitou-Modding-Ecosystem/ThreeLeggedBonedog"
 $Slug = "three-legged-bonedog"
 $Mod = "ThreeLeggedBonedog"
-$Version = "0.2.0"
+$Version = "0.5.0"
 $Work = "$HOME\Downloads\$Mod-Workshop"
 $Watcher = "$env:LOCALAPPDATA\WorkshopWatcher\WorkshopWatcher.ps1"
 $SteamUser = "your Steam account name"

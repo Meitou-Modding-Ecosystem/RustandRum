@@ -46,7 +46,9 @@ enum BarOrder
 /// </summary>
 /// <param name="Counter">The counter's id, or "" while there is none.</param>
 /// <param name="Ledger">The ledger's id on it, likewise.</param>
-sealed record BarSign(string Site, Vector3 At, bool NoteUp, string Counter = "", string Ledger = "")
+/// <param name="Bunk">The bunkhouse's, likewise.</param>
+/// <param name="Tower">The watch post's, likewise.</param>
+sealed record BarSign(string Site, Vector3 At, bool NoteUp, string Counter = "", string Ledger = "", string Bunk = "", string Tower = "")
 {
     /// <summary>
     /// Whether <paramref name="site"/> is what the ledger is read at: the bar itself, its counter or the book.
@@ -163,13 +165,13 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (fromSave && _bar.Stage == BarStage.ForSale && _site?.TakeBack(world) is var (stage, upgrades))
         {
             _bar.TakeBack(stage, upgrades, world.GameHours);
-            if (_place.Asks && _people is { } known)
+            if (_place.Asks && _people is { } known && stage != BarStage.Wreck)
             {
                 known.Favours.Give(stage == BarStage.House ? BarState.HouseFavours : BarState.PagesFavours);
                 _bar.Favours = known.Favours.Done;
             }
 
-            world.Post(stage == BarStage.Wreck ? $"{_place.Begins} is still yours." : $"{_place.Begins} is yours again, as you left it. Its ledger was lost, so the till and its renown start over.");
+            world.Post(stage == BarStage.Wreck ? $"{_place.Begins} is still yours." : $"{_place.Begins} is yours again, as you left it. Its ledger was lost, so the till, its renown and the bouncer start over.");
         }
 
         if (fromSave && _site?.FreeLeftovers(world) == true)
@@ -340,7 +342,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (_site?.Step(world, _bar) is { } site)
         {
             if (people) _people!.Step(world, _site, site, _bar);
-            var sign = new BarSign(site.Id, site.Position, _people!.NoteUp, _site.Pieces.GetValueOrDefault("counter", ""), _site.Pieces.GetValueOrDefault("ledger", ""));
+            var sign = new BarSign(site.Id, site.Position, _people!.NoteUp, _site.Pieces.GetValueOrDefault("counter", ""), _site.Pieces.GetValueOrDefault("ledger", ""), _site.Pieces.GetValueOrDefault(Bunkhouse.Key, ""),
+                _place.Shape.Watch is { } post ? _site.Pieces.GetValueOrDefault(post.Tower.Key, "") : "");
             if (sign != _sign) _sign = sign;
         }
         else _sign = null;
@@ -369,7 +372,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         var view = LedgerView.Of(_bar, world.Player.Money, world.GameHours, Wrestles);
         view = view with { HoursLeft = Math.Ceiling(view.HoursLeft), BouncerName = _place.Bouncer.Name };
         if (_people is { } people && _place.Asks)
-            view = view with { Gangs = Ledger.GangPages.Of(people.Favours), Under = Ledger.GangPages.Under(people.Favours), Free = world.GameHours < _bar.DryUntil };
+            view = view with { Gangs = Ledger.GangPages.Of(people.Favours), Under = Ledger.GangPages.Under(people.Favours), Free = world.GameHours < _bar.DryUntil && people.Favours.Now != Errand.Lean };
         if (_book.View?.Same(view) == true) return;
 
         _book.View = view;
@@ -401,7 +404,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (format is < 1 or > PlaceFormat) throw new InvalidDataException($"The bar was saved by another version of the mod (place format {format}).");
         _site.Read(r);
         _people!.Read(r, format);
-        _bar.DryUntil = _people.Favours.DryUntil;
+        (_bar.DryFrom, _bar.DryUntil) = (_people.Favours.DryFrom, _people.Favours.DryUntil);
         if (_place.Asks) _bar.Favours = _people.Favours.Done;
     }
 }

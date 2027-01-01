@@ -248,6 +248,11 @@ sealed class FavourBook
     /// </summary>
     public double DryUntil { get; private set; } = double.MinValue;
 
+    /// <summary>
+    /// And since when.
+    /// </summary>
+    public double DryFrom { get; private set; } = double.MinValue;
+
     public int Standing(Gang gang) => _standing[(int)gang];
     public string Last(Gang gang) => _last[(int)gang];
 
@@ -266,7 +271,9 @@ sealed class FavourBook
     {
         if (Now == Errand.Stuffed) return Mentioned && now >= CollectAt ? Errand.Fetch : null;
         if (Now == Errand.Away) return now >= CollectAt ? Errand.Debt : null;
-        if (Now == Errand.Dozing) return Sought && !Mentioned && now >= SeekAt ? Errand.Who : null;
+        if (Now == Errand.Dozing)
+            // By day the beds are empty and there is no lying to him. After three nights nobody waited up for, any hour will do.
+            return Sought && !Mentioned && now >= SeekAt && (now % 24 < 5 || now > SeekAt + 72) ? Errand.Who : null;
         if (Now == Errand.Held)
             // However long the player was away, the owners look for it before it is fetched.
             return !Sought && Spot >= 0 ? now >= SeekAt ? Errand.Seek : null : now >= CollectAt ? Spot >= 0 ? Errand.Collect : Errand.Empty : null;
@@ -329,7 +336,7 @@ sealed class FavourBook
                 Rest(now);
                 return 0;
             case (Errand.Table, Reply.Yes):
-                (Now, Until, DryUntil) = (Errand.Feast, now + Stays, now + Free);
+                (Now, Until, DryFrom, DryUntil) = (Errand.Feast, now + Stays, now, now + Free);
                 _last[(int)Gang.Hounds] = "They are drinking your bar dry.";
                 return 0;
             case (Errand.Cards, Reply.No):
@@ -378,7 +385,7 @@ sealed class FavourBook
                 return -Dues;
             case (Errand.Dues, Reply.Refuse or Reply.Bluff):
                 Change(Gang.StoneRats, -1, reply == Reply.Refuse ? "You said no. They had to have it explained." : "You used Big Grim's name, and she doesn't know yours.");
-                (Now, Until, DryUntil) = (Errand.Lean, now + Leans, now + Leans);
+                (Now, Until, DryFrom, DryUntil) = (Errand.Lean, now + Leans, now, now + Leans);
                 return 0;
             case (Errand.Dues or Errand.Lean, Reply.Grim):
                 _last[(int)Gang.StoneRats] = "They thought you were the Hounds'. They left quickly.";
@@ -504,7 +511,7 @@ sealed class FavourBook
     {
         if (others >= Lumps) { Undisturbed(now); return false; }
 
-        Change(Gang.Hounds, -1, "You said there were only guests in there.");
+        Change(Gang.Hounds, -1, "Their Stone Rat was in your bed, and you never told them.");
         Change(Gang.StoneRats, -1, "The Hounds found him in your bed.");
         Rest(now);
         return true;
@@ -539,7 +546,7 @@ sealed class FavourBook
         Now = Errand.Held;
         if (place != Spot) { _last[(int)Gang.Hounds] = "They looked for a parcel here, and found none."; return false; }
 
-        Change(Gang.Hounds, -2, "You lied to them about a parcel.");
+        Change(Gang.Hounds, -2, "They found a parcel here, and you never told them.");
         Change(Gang.Grayflayers, -1, "The Hounds found their parcel.");
         Spot = -1;
         return true;
@@ -699,7 +706,7 @@ sealed class FavourBook
         if (Now == Errand.Held) { if (!Sought && Spot >= 0) SeekAt = now; else CollectAt = now; }
         else if (Now == Errand.Hidden) { if (!Sought) SeekAt = now; else CollectAt = now; }
         else if (Now == Errand.Stuffed) { if (Sought) CollectAt = now; else SeekAt = now; }
-        else if (Now == Errand.Dozing) { if (Mentioned) CollectAt = now; else SeekAt = now; }
+        else if (Now == Errand.Dozing) { if (Mentioned) CollectAt = now; else SeekAt = now - 73; }
         else if (Now is Errand.Abed or Errand.Away) CollectAt = now;
         else if (Now is Errand.Feast or Errand.Lean) Until = now;
         else Next = now;
@@ -736,6 +743,7 @@ sealed class FavourBook
             Spot = r.ReadInt32(), Sought = r.ReadBoolean(), Mentioned = r.ReadBoolean(), DryUntil = r.ReadDouble(), Done = r.ReadInt32(), _finished = finished ? r.ReadInt32() : 0,
         };
         for (int i = 0; i < book._standing.Length; i++) (book._standing[i], book._last[i]) = (r.ReadInt32(), r.ReadString());
+        book.DryFrom = book.Now == Errand.Lean ? book.Until - Leans : book.DryUntil - Free;
         return book;
     }
 }

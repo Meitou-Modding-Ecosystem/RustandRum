@@ -96,9 +96,9 @@ The first version has one bar, outside The Hub. For players who settle elsewhere
 a name and a story of their own. Ideas, none decided: outside Squin (Shek Kingdom), Stack (Holy Nation), Catun (United Cities) and Flats Lagoon (Tech
 Hunters). Each needs a clear spot, a check of the place's lore, and a look that suits it.
 
-The next one is planned for the swamp, outside Rot: see [swamp-bar.md](swamp-bar.md).
+The second stands in the swamp, outside Rot: see [swamp-bar.md](swamp-bar.md).
 
-Beds for the guests at both bars are built but not for sale yet: see [bunkhouse.md](bunkhouse.md).
+Beds for the guests at both bars: see [bunkhouse.md](bunkhouse.md).
 
 ## To test first
 

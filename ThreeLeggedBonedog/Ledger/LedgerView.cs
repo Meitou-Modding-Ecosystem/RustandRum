@@ -123,6 +123,8 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
         yield return !house ? "bar-shack" : Stage == BarStage.House ? "house" : "house-next";
         if (Pouring) yield return "bar-keeper";
         else if (Hire == BarAnswer.Busy) yield return "bar-keeper-next";
+        // With its lookout dead the post is no longer for sale, and still there.
+        if (Has(Upgrades.Watch) && Rows.All(r => r.Upgrade.Id != Upgrades.Watch)) yield return In(Upgrades.Watch);
         foreach (string id in Rows.Where(r => r.Upgrade.Page != Upgrades.BunkPage).Select(r => r.Upgrade.Id))
         {
             // The junk is there until it is cleared; everything else once it is bought. Benches or booths stand where the table did.

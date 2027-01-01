@@ -4,9 +4,9 @@
     "lines": [
       "A second bar. The Drowned Rat stands in the Swamp outside Rot, and Sedge will sell it to you for 4,000 cats. It is on your map from the start.",
       "Out there the gangs want favors. Each of the five sends people to your bar, and you decide who gets help, who gets cheated and who gets handed over. Favors earn you the right to build more.",
-      "The swamp bar has its own bouncer, Plank, and a watch post with a mounted crossbow and a lookout named Squint. You can buy Squint a better crossbow.",
+      "You can hire Plank to mind the door, and build a watch post with a mounted crossbow and a lookout named Squint. Later on you can buy Squint a better crossbow.",
       "Both bars can have a bunkhouse. Customers stay the night, sleep in the beds and leave in the morning. If trouble comes they get up. Three of the gangs' favors happen in there.",
-      "Importing a save keeps your bar. If the mod finds a bar of yours with its ledger missing, it takes that bar back with everything you bought, and you don't start over.",
+      "Importing a save keeps your bar. If the mod finds a bar of yours with its ledger missing, it takes that bar back with the upgrades you bought. The till, renown, bouncer and your standing with the gangs start over.",
       "Thanks to malebolgiabalaam for the bunkhouse idea and for reporting the import problem, and to Jame for the building models."
     ]
   },

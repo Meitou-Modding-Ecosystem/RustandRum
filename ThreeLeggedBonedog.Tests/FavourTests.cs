@@ -438,11 +438,27 @@ public sealed class FavourTests
         // Opened at 24 for 100 a day: without the Hounds there would be 300 by the hour 96.
         var bar = BarStateTests.Dive();
         bar.Advance(48);
-        bar.DryUntil = begins + FavourBook.Free;
+        (bar.DryFrom, bar.DryUntil) = (begins, begins + FavourBook.Free);
         bar.Advance(72);
         Assert.Equal(firstDay, bar.Till);
         bar.Advance(96);
         Assert.Equal(300 - all, bar.Till);
+    }
+
+    /// <summary>
+    /// The Stone Rats lean for six hours at most, and cost that much of the day, however late in it they came.
+    /// </summary>
+    [Theory]
+    [InlineData(48, 54, 175)]
+    [InlineData(66, 72, 175)]
+    [InlineData(66, 69, 188)]
+    public void Leaning_costs_the_hours_they_lean(double from, double until, int till)
+    {
+        var bar = BarStateTests.Dive();
+        bar.Advance(48);
+        (bar.DryFrom, bar.DryUntil) = (from, until);
+        bar.Advance(72);
+        Assert.InRange(bar.Till, till - 1, till);
     }
 
     [Fact]

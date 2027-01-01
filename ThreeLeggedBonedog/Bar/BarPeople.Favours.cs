@@ -74,7 +74,7 @@ sealed partial class BarPeople
         if (place.Shape.Hides(second).Count == 0) return;
 
         double now = world.GameHours;
-        (books.DryUntil, books.Favours) = (_favours.DryUntil, _favours.Done);
+        (books.DryFrom, books.DryUntil, books.Favours) = (_favours.DryFrom, _favours.DryUntil, _favours.Done);
         // On another mod's list of jobs, which starts empty with every loaded game.
         var job = Ledger.GangPages.Job(_favours);
         if (job != _job && Guestbook.Job(place.Key + ".favour", $"{place.Begins}, outside Rot", job)) _job = job;
@@ -106,7 +106,25 @@ sealed partial class BarPeople
         var slots = Members(world, squad).Where(s => Lives(world, s)).ToList();
         if (squad.SquadId < 0 || slots.Count == 0)
         {
-            if (_calledSeen) { Release(world, squad); Gone("is dead or gone"); }
+            if (!_calledSeen) return;
+            if (squad.SquadId < 0)
+            {
+                // The player has walked away from them. Those with leave to stay do, whoever watches.
+                bool stays = !_going && _favours.Now is Errand.Feast or Errand.Lean or Errand.Game;
+                if (stays && now < _favours.Until || !population.DespawnPlatoon(world, squad.Id)) return;
+
+                if (!stays) { Gone("was left alone"); return; }
+
+                log($"favour: {_favours.Now} ended with nobody there to see it");
+                if (_favours.Now == Errand.Feast) { Empty(world, int.MaxValue); _favours.Drunk(now); books.Earn(FavourBook.FeastRenown); Guestbook.Note($"The Hounds drank {place.Called} dry, on the house."); }
+                else if (_favours.Now == Errand.Lean) { _favours.Bored(now); books.Earn(1); }
+                else _favours.Quiet(now);
+                (_called, _going, _looksAt, _outSince) = (false, false, -1, -1);
+                return;
+            }
+
+            Release(world, squad);
+            Gone("is dead");
             return;
         }
 
@@ -167,7 +185,7 @@ sealed partial class BarPeople
 
             bool found = _favours.Searched(_looksAt);
             log($"favour: the seeker looked {Ledger.GangPages.Places[_looksAt]}, and {(found ? "found it" : "found nothing")}");
-            Says(world, lead, found ? "Well, well. Nailed shut and all. You lied to me, eh." : "Nothing. My mistake, eh. Good bar, this.");
+            Says(world, lead, found ? "Well, well. Nailed shut and all. You might have said, eh." : "Nothing. My mistake, eh. Good bar, this.");
             if (found) world.Post("The Hounds found the parcel. Neither gang is pleased.");
             Go();
             return;
@@ -334,7 +352,7 @@ sealed partial class BarPeople
         {
             books.Earn(FavourBook.KeptRenown);
             world.Post($"{pays:N0} cats from the Grayflayers.");
-            Guestbook.Note($"Let somebody sleep on a Grayflayer crate at {place.Called}, and said it was the pillow.");
+            Guestbook.Note($"Let somebody sleep on a Grayflayer crate at {place.Called}, and never said.");
         }
 
         if (asked == Errand.Sore) Settled(world, books, reply);

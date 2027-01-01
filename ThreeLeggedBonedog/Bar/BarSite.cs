@@ -363,9 +363,13 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         (Id, _at, _yaw) = (bar.Id, bar.Position, MathF.Atan2(ahead.X, ahead.Z));
 
         bool house = bar.Record == place.Shape.Second;
-        if (!house && !bar.Complete) return (BarStage.Wreck, []);
+        // A Dive that was being done up is paid for.
+        if (!house && !bar.Complete && bar.Progress <= bar.Target * (WreckShare + 0.01f)) return (BarStage.Wreck, []);
 
-        var near = world.Buildings.All.Where(b => b.Id != Id && Stray(world, b) && Flat(b.Position, _at) < Yard).ToList();
+        // Another old bar and what is nearer to it stay out of it.
+        var others = Strays(world, hub);
+        var near = world.Buildings.All.Where(b => b.Id != Id && Stray(world, b) && !others.Contains(b) && Flat(b.Position, _at) is var far && far < Yard
+            && others.All(o => Flat(b.Position, o.Position) > far)).ToList();
         var bare = place.Shape.Of(house, new HashSet<string>()).Select(p => (p.Key, p.Record)).ToHashSet();
         var done = new HashSet<string>(StringComparer.Ordinal);
         // What stands on the bunkhouse's floor or the tower is found once those are, and so on.
@@ -385,6 +389,9 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
             }
         }
 
+        // Neither leaves a sign in the House.
+        if (house) done.UnionWith([Upgrades.Junk, Upgrades.Table]);
+
         // Its one sign is that the junk is gone.
         if (!done.Contains(Upgrades.Junk) && near.Count > 0 && place.Shape.Of(house, done) is var rest
             && rest.Where(p => !place.Shape.Of(house, new HashSet<string>(done) { Upgrades.Junk }).Any(o => o.Key == p.Key)).ToList() is { Count: > 0 } junk && junk.All(p => !_pieces.ContainsKey(p.Key) && Match(p) is null)) done.Add(Upgrades.Junk);
@@ -399,7 +406,10 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
             foreach (var piece in place.Shape.Of(house, done)) if (!_pieces.ContainsKey(piece.Key) && Match(piece) is { } there) _pieces[piece.Key] = there.Id;
         }
 
-        BuildSite? Match(Piece piece) => PlanOf(world, bar, piece) is { } plan
+        // What stands on the ground goes by where it is, as the ground there may not be loaded: its height isn't known then.
+        BuildSite? Match(Piece piece) => piece.On is Rests.Ground or Rests.Highest or Rests.Canopy or Rests.Legs
+            ? Out(bar, new(piece.X, 0, piece.Z)) is var spot ? near.Where(b => b.Record == piece.Record && !_pieces.ContainsValue(b.Id) && Flat(b.Position, spot) < 6).MinBy(b => Flat(b.Position, spot)) : null
+            : PlanOf(world, bar, piece) is { } plan
             ? near.Where(b => b.Record == piece.Record && !_pieces.ContainsValue(b.Id) && Vector3.Distance(b.Position, plan.Position) < 6).MinBy(b => Vector3.Distance(b.Position, plan.Position)) : null;
     }
 
@@ -526,7 +536,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     /// </summary>
     public bool InTheWayOfBunk(World world, BuildSite site)
     {
-        const float room = 25;
+        const float room = 60;
         var bunk = place.Shape.Bunk;
         var at = Out(site, new(bunk.House.X, 0, bunk.House.Z));
         var back = Quaternion.Inverse(site.Rotation * Turn(bunk.House.Yaw * MathF.PI / 180));

@@ -81,7 +81,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         foreach (var system in Bars)
         {
             if (system.Sign is not { } bar) continue;
-            if (ask.Parent == bar.Site) return "The bar is furnished from its ledger";
+            if (ask.Parent is { Length: > 0 } on && (on == bar.Site || on == bar.Bunk || on == bar.Tower)) return "The bar is furnished from its ledger";
 
             var away = ask.Position - bar.At;
             if (ask.Parent is null && away.X * away.X + away.Z * away.Z < Yard * Yard) return "Too close to the bar";

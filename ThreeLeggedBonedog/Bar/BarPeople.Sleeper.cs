@@ -69,6 +69,17 @@ sealed partial class BarPeople
         }
 
         if (!bar.Ready || bar.Bunk(world) is not { } bunk) { Wake(world, who); GoTo(world, who, post, 40); return; }
+        // By daylight there is no creeping out: they were gone before the player came back.
+        if (near && _favours.Now == Errand.Abed && now >= _favours.CollectAt && now % 24 is >= 6 and < 20)
+        {
+            log("favour: the drifter left in the night without paying");
+            world.Post("Whoever had bed one left in the night. So did the price of it.");
+            Wake(world, who);
+            _goneBy = now;
+            _favours.Slipped(now);
+            return;
+        }
+
         // Nobody gets up before the player can see what comes of it.
         if (near && _favours.Wakes(now))
         {
@@ -152,11 +163,12 @@ sealed partial class BarPeople
         }
         else who = -1;
 
-        int others = BedsOf(world, bar).Count(b => b.Occupants.Count > 0);
+        // Nobody in the bed he looks in: nothing to find.
+        int others = who < 0 ? FavourBook.Lumps : BedsOf(world, bar).Count(b => b.Occupants.Count > 0);
         bool found = _favours.Looked(others, now);
         log($"favour: the Hound looked at the beds, {others} others in them, and {(found ? "found him" : "found nobody")}");
         _quipAt = now;
-        if (found)
+        if (found && who >= 0)
         {
             Wake(world, who);
             Quip(lead, "There he is. Still smiling.");

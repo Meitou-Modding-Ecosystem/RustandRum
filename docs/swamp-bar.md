@@ -68,7 +68,7 @@ whichever gang was pleased. One refused, or cut short, doesn't, and another alwa
 | The sleeper's trail, told | Blackshifters, 400 cats | 2 renown |
 | The sleeper, never seen | 2 renown | Blackshifters a little |
 | The sleeper's debt, paid | Blackshifters a little, 3 renown | 800 cats |
-| The Stone Rat, kept | Stone Rats, 900 cats, 2 renown (a little more of both, and no cats, for letting him keep them) | 1,000 cats for the bale, or other guests in the beds |
+| The Stone Rat, kept | Stone Rats, 900 cats, 2 renown (a little more of both, and no cats, for letting him keep them); the Hounds like it too if the bale is paid for, and that is 1 renown more | 1,000 cats for the bale, or other guests in the beds |
 | The Stone Rat, pointed out | Hounds, 500 cats | Stone Rats, 2 renown |
 | The Stone Rat, found | nothing | Hounds and Stone Rats a little, 1 renown |
 | Protection, paid | Stone Rats | 1,500 cats |
@@ -91,7 +91,7 @@ All five have lines in the base game, so all five can talk here. The first three
 
 ## The first five favours
 
-One at a time, every two or three days, and only while your squad is near. Saying no is always allowed and costs a little standing at most.
+One at a time, a day apart at the least, and only while your squad is near. Saying no is always allowed and costs a little standing at most.
 
 1. Done: **the parcel** (Grayflayers). It fell off somebody. Hide it for two days: behind the counter, in the far corner or by the door. A guest mentions a Hound going round asking, and then the Hound comes in.
    Hand it over, or say you've never seen it, and he looks in one of the three places. Two days on the Grayflayer is back for it. (Not Red Sabres, as this first said: in the game they attack on sight and ask nothing.)
@@ -108,7 +108,7 @@ missed comes round again after the others, so nobody can be stuck short of the I
 
 ## Three more, with the bunkhouse
 
-Built, and asked only once the bunkhouse stands, which isn't for sale yet ([bunkhouse.md](bunkhouse.md)). `Bar/BarPeople.Sleeper.cs`.
+Built, and asked only once the bunkhouse stands ([bunkhouse.md](bunkhouse.md)). `Bar/BarPeople.Sleeper.cs`.
 
 6. **Under the mattress** (Grayflayers). A crate goes under bed one for a night. A drifter comes that evening, is given that very bed, and wants a word in the morning. Tell them it's the pillow, buy them breakfast,
    or let them have it. Later the Grayflayer is back for it.

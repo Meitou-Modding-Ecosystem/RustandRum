@@ -144,7 +144,7 @@ static class BarRecords
 
         FcsRecord Member(string id, string name, string like, string talk, params (string, int, int, int)[] races)
         {
-            var r = Barkeep(data, id, name, talk, 35, races);
+            var r = Barkeep(data, id, name, talk, id is Loser or Dozer or StoneRat or StoneRatTwo ? 0 : 35, races);
             // As good as the gangs' own: the swamp is no walk.
             r.References.Remove("stats");
             Ref(r, "stats", ("468-gamedata.base", 0, 100, 0));
