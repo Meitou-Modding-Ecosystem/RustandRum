@@ -38,7 +38,7 @@ The left page draws the building with what is next in red, as it does for the ba
 
 - 15 cats a bed each night, into the till. Full, that is 90 a day at The Hub and 120 in the swamp, next to the House's 400 before upgrades.
 - It has its own daily limit, apart from the drinks. The setting that multiplies takings counts here too.
-- At those prices it takes most of a year to earn back. It is there to be looked at, like the rest.
+- At those prices the whole lot takes well over a year of full nights to earn back (42,000 cats at The Hub, 51,000 in the swamp). It is there to be looked at, like the rest.
 
 ## A guest's night
 
