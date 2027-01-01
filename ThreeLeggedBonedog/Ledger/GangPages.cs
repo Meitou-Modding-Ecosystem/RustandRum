@@ -60,6 +60,10 @@ static class GangPages
         Errand.Hunt => "The Twinblades are counting your guests.",
         Errand.Dues => "Two Stone Rats want protection money.",
         Errand.Lean => "Two Stone Rats are standing about. Nobody pays.",
+        Errand.Bale => "Two Stone Rats are asking about a bed.",
+        Errand.Dozing => "One of them is asleep in bed one.",
+        Errand.Who => "A Hound is missing a bale.",
+        Errand.Up => "One of them slept here, and is up.",
         Errand.Mattress => "A Grayflayer is asking about the beds.",
         Errand.Stuffed or Errand.Found => "There's a crate under bed one. It gets fetched.",
         Errand.Fetch => "A Grayflayer is back for a crate.",
@@ -97,6 +101,11 @@ static class GangPages
             : book.Now == Errand.Found ? "Somebody found the crate in their bed, and wants a word."
             : book.Mentioned ? "It is under bed one. Keep it there until they come back for it."
             : "It is under bed one. Keep it there overnight, whoever sleeps on it.", $"{FavourBook.CratePay:N0} cats"),
+        Errand.Dozing or Errand.Who or Errand.Up => new("Somebody's sleeping it off", "The Stone Rats",
+            book.Now == Errand.Who ? "A Hound is asking who is in bed one."
+            : book.Now == Errand.Up ? "He is up. Have a word before he goes."
+            : book.Mentioned ? "He gets up in the morning."
+            : "He has bed one for two nights. Fill the others, in case somebody looks.", $"{FavourBook.LieDown:N0} cats"),
         Errand.Abed or Errand.Slips => new("Gone by morning", "a drifter", book.Now == Errand.Slips ? "They are leaving, by the bunkhouse steps. Have a word before the boots are on."
             : "Bed one pays in the morning. See that it is still there.", "The price of a bed"),
         Errand.Away or Errand.Debt => new("Gone by morning", "a drifter", book.Now == Errand.Debt ? "A Blackshifter wants to know which way they went." : "Bed one left early. Somebody will be asking.", ""),

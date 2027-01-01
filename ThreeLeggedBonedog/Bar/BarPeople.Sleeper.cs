@@ -14,7 +14,8 @@ using System.Numerics;
 namespace ThreeLeggedBonedog.Bar;
 
 /// <summary>
-/// The one guest of the bunkhouse a favour is about: who sleeps on the Grayflayers' crate, or leaves before it is light without paying.
+/// The one guest of the bunkhouse a favour is about: who sleeps on the Grayflayers' crate, leaves before it is light without paying, or has smoked what
+/// was the Hounds'.
 /// </summary>
 sealed partial class BarPeople
 {
@@ -28,12 +29,12 @@ sealed partial class BarPeople
         bool near = bar.PlayerNear(world, Sight);
         if (!_loserSent)
         {
-            if (_favours.Now != Errand.Stuffed) { _favours.Missing(now, false); return; }
+            if (_favours.Now != Errand.Stuffed && (_favours.Now != Errand.Dozing || _favours.Sought)) { Alone(now); _favours.Missing(now, false); return; }
             if (now < _favours.SeekAt || !near || !bar.Ready || bar.Bunk(world) is null || RoadEnd(world, site, post) is not { } road) return;
 
             (_loser, _loserSeen) = (_favours.Visitor, false);
-            _loserSent = Send(world, bar, BarRecords.SleeperSquad, LoserTag, road, 0, 80, 0);
-            if (_loserSent) log("favour: somebody is on the way to sleep on the crate");
+            _loserSent = Send(world, bar, _favours.Now == Errand.Dozing ? BarRecords.DozerSquad : BarRecords.SleeperSquad, LoserTag, road, 0, 80, 0);
+            if (_loserSent) log($"favour: {(_favours.Now == Errand.Dozing ? "the Stone Rat is on the way to bed" : "somebody is on the way to sleep on the crate")}");
             return;
         }
 
@@ -42,8 +43,12 @@ sealed partial class BarPeople
         if (squad is null || squad.SquadId >= 0 && slots.Count == 0)
         {
             log("favour: whoever had the bed is gone");
+            // Who was only on the way is followed by another, and nobody need know.
+            if (_favours.Now is Errand.Who or Errand.Up || _favours.Now == Errand.Dozing && _favours.Sought) world.Post("The Stone Rat in bed one is gone. His friends will want to know where.");
+            else if (_favours.Now == Errand.Abed) world.Post("Whoever had bed one is gone. They hadn't paid.");
             if (squad is not null) Release(world, squad);
             _loserSent = false;
+            Alone(now);
             _favours.Missing(now, false);
             return;
         }
@@ -58,6 +63,7 @@ sealed partial class BarPeople
             Wake(world, who);
             Turned(world, books);
             _goneBy = now + Recover;
+            Alone(now);
             _favours.Missing(now, true);
             return;
         }
@@ -68,20 +74,22 @@ sealed partial class BarPeople
         {
             Wake(world, who);
             (_mutter, _mutters) = (0, 0);
-            world.Post(_favours.Now == Errand.Found ? "Somebody slept badly, and wants a word about it." : "Somebody is creeping out of the bunkhouse with their boots in their hand.");
+            world.Post(_favours.Now == Errand.Up ? "The Stone Rat is up, and can't think why he was in bed." : _favours.Now == Errand.Found ? "Somebody slept badly, and wants a word about it." : "Somebody is creeping out of the bunkhouse with their boots in their hand.");
             log($"favour: whoever had the bed is up ({_favours.Now})");
         }
 
-        if (_favours.Now is not (Errand.Found or Errand.Slips) && Alarm(world, bunk, site, books, slots, now)) return;
+        if (_favours.Now is not (Errand.Found or Errand.Slips or Errand.Up) && Alarm(world, bunk, site, books, slots, now)) return;
 
         switch (_favours.Now)
         {
-            case Errand.Found:
-                if (now >= _favours.Until) { Woken(world, books, Reply.Pillow, now); return; }
+            case Errand.Found or Errand.Up:
+                bool rat = _favours.Now == Errand.Up;
+                if (now >= _favours.Until) { Woken(world, books, rat ? Reply.Take : Reply.Pillow, now); return; }
                 if (Floor(world, site, place.Shape.Visitor(books.Stage == BarStage.House)) is not { } stand) return;
 
                 Stand(world, site, who, stand, 12, 90);
-                Mutter(stand, 40, "My back.", "Who do I see about a bed?", "I've slept on rocks. This had corners.");
+                if (rat) Mutter(stand, 40, "Is it still last night?", "I could eat a bale.", "Who do I say thank you to?");
+                else Mutter(stand, 40, "My back.", "Who do I see about a bed?", "I've slept on rocks. This had corners.");
                 return;
             case Errand.Slips:
                 // At the foot of the steps, until the boots are on.
@@ -122,6 +130,50 @@ sealed partial class BarPeople
     }
 
     /// <summary>
+    /// A visitor who came about whoever is gone has nothing left to ask.
+    /// </summary>
+    void Alone(double now)
+    {
+        if (_favours.Now == Errand.Who && _called && !_going) (_going, _goneBy, _looksAt) = (true, now, -1);
+    }
+
+    /// <summary>
+    /// The Hound walks along the beds himself. With enough others in them he can't tell which one he wants.
+    /// </summary>
+    void Peek(World world, BarSite bar, BarState books, int lead, double now)
+    {
+        if (_looksAt < 0) (_looksAt, _looksUntil) = (Heads, now + Looks);
+        var squad = Find(world, LoserTag);
+        if (bar.Bunk(world) is { } bunk && squad is not null && Members(world, squad).Where(s => Lives(world, s)).ToList() is [var who, ..])
+        {
+            var at = world.Characters.Next[who].Position;
+            GoTo(world, lead, at, 30);
+            if (Flat(world.Characters.Next[lead].Position, at) > 38 && now < _looksUntil || !Free(world, lead)) return;
+        }
+        else who = -1;
+
+        int others = BedsOf(world, bar).Count(b => b.Occupants.Count > 0);
+        bool found = _favours.Looked(others, now);
+        log($"favour: the Hound looked at the beds, {others} others in them, and {(found ? "found him" : "found nobody")}");
+        _quipAt = now;
+        if (found)
+        {
+            Wake(world, who);
+            Quip(lead, "There he is. Still smiling.");
+            Quip(who, "I was minding it.");
+            books.Lose(1);
+            world.Post("The Hounds have their Stone Rat. An empty bunkhouse is no place to hide one.");
+        }
+        else
+        {
+            Quip(lead, "Lump. Lump. Lump. They all look stupid asleep, eh.");
+            world.Post("The Hound can't tell one sleeper from another, and goes.");
+        }
+
+        (_going, _goneBy, _looksAt) = (true, now, -1);
+    }
+
+    /// <summary>
     /// What whoever had the bed was told in the morning, or in the middle of the night.
     /// </summary>
     void Woken(World world, BarState books, Reply reply, double now)
@@ -140,6 +192,11 @@ sealed partial class BarPeople
                 Guestbook.Note($"Gave a Grayflayer crate to a guest of {place.Called} with a bad back.");
                 break;
             case Reply.Charge: world.Post($"{pays:N0} cats, out of a boot."); break;
+            case Reply.Take or Reply.Keep:
+                books.Earn(FavourBook.ToldRenown + (reply == Reply.Keep ? 1 : 0));
+                if (pays > 0) world.Post($"{pays:N0} cats from the Stone Rats, counted twice.");
+                Guestbook.Note($"Put a Stone Rat to bed for two nights at {place.Called}, and never said.");
+                break;
             case Reply.LetGo: books.Earn(1); break;
         }
     }

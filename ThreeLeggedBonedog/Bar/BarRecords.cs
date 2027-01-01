@@ -36,6 +36,8 @@ static class BarRecords
     public const string StoneRat = "368-ThreeLeggedBonedog.mod", StoneRatTwo = "369-ThreeLeggedBonedog.mod", StoneRatSquad = "370-ThreeLeggedBonedog.mod";
     public const string Sleeper = "389-ThreeLeggedBonedog.mod", SleeperSquad = "390-ThreeLeggedBonedog.mod";
     const string SleeperTalk = "391-ThreeLeggedBonedog.mod";
+    public const string Dozer = "392-ThreeLeggedBonedog.mod", DozerSquad = "393-ThreeLeggedBonedog.mod";
+    const string DozerTalk = "394-ThreeLeggedBonedog.mod";
     const string RunawayTalk = "363-ThreeLeggedBonedog.mod", TwinbladeTalk = "367-ThreeLeggedBonedog.mod", StoneRatTalk = "371-ThreeLeggedBonedog.mod";
     const string BlackshifterTalk = "360-ThreeLeggedBonedog.mod", LoserTalk = "349-ThreeLeggedBonedog.mod";
     const string GrayflayerTalk = "326-ThreeLeggedBonedog.mod", HoundTalk = "329-ThreeLeggedBonedog.mod";
@@ -166,7 +168,7 @@ static class BarRecords
         Squad(data, BlackshifterSquad, "A Blackshifter", Blackshifter, 0);
         Member(Loser, "Grayflayer", "48709-Dialogue.mod", LoserTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0), ("5276-chareditor.mod", 100, 0, 0));
         Squad(data, LoserSquad, "A Grayflayer who likes cards", Loser, 0);
-        var gray = GangsSay(data);
+        var (gray, hound) = GangsSay(data);
         var shifter = CardsSay(data);
         Member(Runaway, "Drifter", "2205-gamedata.base", RunawayTalk, ("17-gamedata.quack", 100, 0, 0));
         Squad(data, RunawaySquad, "A drifter who is being looked for", Runaway, 0);
@@ -177,11 +179,13 @@ static class BarRecords
         Member(StoneRat, "Stone Rat", "48710-Dialogue.mod", StoneRatTalk, rats);
         Member(StoneRatTwo, "Stone Rat", "48710-Dialogue.mod", "", rats);
         Pack(StoneRatSquad, "Stone Rats", StoneRat, StoneRatTwo, 1);
-        TroubleSays(data);
+        var rat = TroubleSays(data);
         // Anybody: the two favours with a guest of the bunkhouse in them.
         Member(Sleeper, "Drifter", "2205-gamedata.base", SleeperTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0));
         Squad(data, SleeperSquad, "A drifter who wants a bed", Sleeper, 0);
-        BedsSay(data, gray, shifter);
+        Member(Dozer, "Stone Rat", "48710-Dialogue.mod", DozerTalk, rats);
+        Squad(data, DozerSquad, "A Stone Rat who is asleep", Dozer, 0);
+        BedsSay(data, gray, shifter, rat, hound);
 
         void Pack(string id, string name, string leads, string follows, int many)
         {
@@ -794,7 +798,7 @@ static class BarRecords
     /// <summary>
     /// The drifter who is being looked for, the Twinblades who look, and the Stone Rats: numbers 800 on.
     /// </summary>
-    static void TroubleSays(ModDataContext data)
+    static FcsRecord TroubleSays(ModDataContext data)
     {
         var script = new Script(data, 800);
         string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
@@ -840,12 +844,13 @@ static class BarRecords
         Opens(rat, Bar.Errand.Dues, $"Protection money. {FavourBook.Dues:N0} cats. It's a dangerous swamp, and we're a lot of it.", [.. ways, bluff, refuse, what]);
         Opens(rat, Bar.Errand.Lean, $"Still here. Still dangerous. Still {FavourBook.Dues:N0}.", [.. ways, script.Line(true, "Mind the furniture.", [], 0)]);
         Opens(rat, Bar.Errand.Going, "We're off. You don't know who we are. We're the Stone Rats.");
+        return rat;
     }
 
     /// <summary>
     /// What the gangs' visitors say to whoever speaks to them: numbers 600 on. The Hounds have their manner of speech from the game.
     /// </summary>
-    static FcsRecord GangsSay(ModDataContext data)
+    static (FcsRecord Gray, FcsRecord Hound) GangsSay(ModDataContext data)
     {
         var script = new Script(data, 600);
         string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
@@ -881,14 +886,15 @@ static class BarRecords
         Opens(hound, Bar.Errand.Table, "Five of us, all the way from Shark, and not a drop. Rot's just there, and Rot is ours. A friend of the Hounds would say it's on the house, yah?", free, pay, gain);
         Opens(hound, Bar.Errand.Feast, "Good bar, this. Shame about your till, eh.");
         Opens(hound, Bar.Errand.Going, "Later, eh.");
-        return gray;
+        return (gray, hound);
     }
 
 /// <summary>
-    /// The two favours with the bunkhouse in them: the Grayflayer with a crate, who sleeps on it or leaves without paying, and the Blackshifter who is owed:
-    /// numbers 1000 on. That the Blackshifters lend at twenty percent and break legs over it is the game's own.
+    /// The three favours with the bunkhouse in them: the Grayflayer with a crate, who sleeps on it or leaves without paying, the Blackshifter who is owed,
+    /// and the Stone Rat who smoked the Hounds' bale: numbers 1000 on. That the Blackshifters lend at twenty percent and break legs over it is the game's own, and so is what the Hounds think
+    /// of the Stone Rats, and that Big Grim would rather laugh at one.
     /// </summary>
-    static void BedsSay(ModDataContext data, FcsRecord gray, FcsRecord shifter)
+    static void BedsSay(ModDataContext data, FcsRecord gray, FcsRecord shifter, FcsRecord rat, FcsRecord hound)
     {
         var script = new Script(data, 1000);
         string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
@@ -926,6 +932,26 @@ static class BarRecords
             You("Up the road. Boots on the wrong feet.", Reply.Tell, "Then we'll know the footprints. Something for your trouble."),
             You("Never seen them.", Reply.Never, "Somebody in your bed, and you never saw them. Very private, your beds. I'll tell Big Darkbrow."),
             You($"I'll pay it. ({FavourBook.Debt} cats)", Reply.Cover, "You'll pay it. For a stranger. Do you play cards at all?", (Money, FavourBook.Debt, AtLeast)));
+
+        string lie = You("Bed one. Two nights.", Reply.Yes, "He's on his way. He's doing it slowly. If anybody looks in, he's a lump. Get some other lumps in with him.");
+        string home = You("Take him home.", Reply.No, "Al's at home. Al's the one we're not telling.");
+        string done = Ask("What's he done?", "The Hounds gave him a bale to mind. Hash. He minded it. Then he minded it a bit more. Now there isn't one.", lie, home);
+        Opens(rat, Bar.Errand.Bale, $"One of ours needs a lie-down. Two nights, {FavourBook.LieDown} cats. If anybody asks, you haven't got him. You haven't got beds.", lie, home, done);
+        Opens(hound, Bar.Errand.Who, $"Somebody's had a bale of ours. Stone Rat. Went up this road and never came down it, yah? There's {FavourBook.Pointed} cats in it.",
+            You("He's in bed one.", Reply.Point, "Don't you fret. Grim only wants a look at him. She's not had a good laugh in weeks."),
+            You("There's only guests in there.", Reply.Deny, "Then you won't mind me looking, eh. Nobody snores like a Stone Rat."),
+            You($"I'll pay for the bale. ({FavourBook.Bale:N0} cats)", Reply.Square, "He smokes it and you pay for it? And it's him we call stupid, eh.", (Money, FavourBook.Bale, AtLeast)));
+
+        var dozer = data.Add(DozerTalk, FcsRecordType.Dialogue, "Dozer talk");
+        dozer.Bools["monologue"] = true;
+        Always(dozer);
+        Opens(dozer, Bar.Errand.Dozing, "I'm minding it. I am.");
+        Opens(dozer, Bar.Errand.Who, "Tell them I'm a lump.");
+        string nice = You("That'll do nicely.", Reply.Take, "Is it a lot? It felt like a lot, carrying it.");
+        string buy = You("Keep it. Buy them a bale.", Reply.Keep, "What bale? Oh. Oh no.");
+        string real = Ask("That wasn't a dream.", "Was it a big bale?", nice, buy);
+        Opens(dozer, Bar.Errand.Up, $"I dreamt I did something stupid. There was a bale in it. Anyway, I've {FavourBook.LieDown} cats here, and it says they're yours.", nice, buy, real);
+        Opens(dozer, Bar.Errand.Going, "Al's going to be so cross.");
     }
 
         static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);

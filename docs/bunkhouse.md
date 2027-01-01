@@ -57,12 +57,11 @@ The left page draws the building with what is next in red, as it does for the ba
 
 ## Favours (the swamp only)
 
-They come after the first five, one at a time as before. What they are, who asks and the lore behind them is in [swamp-bar.md](swamp-bar.md#two-more-with-the-bunkhouse).
+They come after the first five, one at a time as before. What they are, who asks and the lore behind them is in [swamp-bar.md](swamp-bar.md#three-more-with-the-bunkhouse).
 
 1. **Under the mattress.** Built.
 2. **Gone by morning.** Built.
-3. **Somebody's sleeping it off.** Not built. A gang wants one of its own kept in a bed for two nights, and no questions. On the second night another gang comes asking who is in bed four. It needs the most lines
-   and the most lore.
+3. **Somebody's sleeping it off.** Built.
 
 ## The order of work
 
@@ -70,7 +69,7 @@ They come after the first five, one at a time as before. What they are, who asks
 2. Guests going to bed, sleeping, waking and leaving. Saved and loaded while they sleep.
 3. Waking and running when there is trouble.
 4. The ledger's page, its drawings and the other upgrades.
-5. Favours 1 and 2, after their lore check. Favour 3 after them.
+5. The three favours, after their lore check.
 6. Long runs at both bars with and without trouble, then a play test.
 
 The Hub gets steps 1 to 4 and 6. Nothing in its bar changes for those who don't buy it.

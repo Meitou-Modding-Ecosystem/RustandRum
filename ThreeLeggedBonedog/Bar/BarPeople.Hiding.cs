@@ -196,6 +196,15 @@ sealed partial class BarPeople
                 books.Earn(FavourBook.ToldRenown + 1);
                 Guestbook.Note($"Paid a stranger's debt to the Blackshifters at {place.Called}.");
                 break;
+            case (Errand.Who, Reply.Point):
+                books.Lose(FavourBook.ToldRenown);
+                world.Post($"{FavourBook.Pointed:N0} cats from the Hounds. Word gets round that your beds aren't private.");
+                Guestbook.Note($"Told a Hound which bed the Stone Rat was in at {place.Called}.");
+                break;
+            case (Errand.Who, Reply.Square):
+                books.Earn(1);
+                Guestbook.Note($"Paid the Hounds for a bale somebody else smoked at {place.Called}.");
+                break;
             case (Errand.Hunt, Reply.Give):
                 books.Lose(FavourBook.SoldRenown);
                 if (_hider >= 0)

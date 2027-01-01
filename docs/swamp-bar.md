@@ -68,6 +68,9 @@ whichever gang was pleased. One refused, or cut short, doesn't, and another alwa
 | The sleeper's trail, told | Blackshifters, 400 cats | 2 renown |
 | The sleeper, never seen | 2 renown | Blackshifters a little |
 | The sleeper's debt, paid | Blackshifters a little, 3 renown | 800 cats |
+| The Stone Rat, kept | Stone Rats, 900 cats, 2 renown (a little more of both, and no cats, for letting him keep them) | 1,000 cats for the bale, or other guests in the beds |
+| The Stone Rat, pointed out | Hounds, 500 cats | Stone Rats, 2 renown |
+| The Stone Rat, found | nothing | Hounds and Stone Rats a little, 1 renown |
 | Protection, paid | Stone Rats | 1,500 cats |
 | Protection, refused | 1 renown | Stone Rats twice over, and nobody pays for a drink while they stand about |
 | Protection, and the bouncer | Nobody | Stone Rats a little |
@@ -103,7 +106,7 @@ One at a time, every two or three days, and only while your squad is near. Sayin
 The next favour comes 24 hours after the last one is over, however it ended. One seen through never comes back. One turned down, failed or
 missed comes round again after the others, so nobody can be stuck short of the Inn. With all of them done no more visitors come.
 
-## Two more, with the bunkhouse
+## Three more, with the bunkhouse
 
 Built, and asked only once the bunkhouse stands, which isn't for sale yet ([bunkhouse.md](bunkhouse.md)). `Bar/BarPeople.Sleeper.cs`.
 
@@ -111,9 +114,13 @@ Built, and asked only once the bunkhouse stands, which isn't for sale yet ([bunk
    or let them have it. Later the Grayflayer is back for it.
 7. **Gone by morning** (a drifter, and the Blackshifters). Asked between six and eleven in the evening: a bed, to be paid for in the morning. At four they creep out and put their boots on at the foot of the steps.
    Catch them there for what is in a boot, or wave them off, or sleep through it. Hours later a Blackshifter asks which way they went: say so, say nothing, or pay the 800 cats.
+8. **Somebody's sleeping it off** (Stone Rats, and the Hounds). The Stone Rats want one of theirs kept in bed one for two nights: the Hounds gave him a bale of hash to mind, and he smoked it. On the second night
+   a Hound asks. Say which bed, pay for the bale, or say there are only guests in there. Then he looks for himself, and with two or more others asleep he can't tell them apart. In the morning the Stone Rat is up,
+   with 900 cats and no idea why.
 
 Lore, checked 2027-01-01 against the gangs' pages on the wiki and the game's own lines: the Grayflayers' smugglers move things quietly and steal "only from the bad". The Blackshifters run the casinos, lend at
-twenty percent for seven days and threaten legs, and the game has drifters with casino debts who need to skip town. Both gangs and the drifters speak in the base game.
+twenty percent for seven days and threaten legs, and the game has drifters with casino debts who need to skip town. The Stone Rats answer to the
+Hounds and dread annoying them, the Hounds say they get dumber by the day, and Big Grim laughs at Big Al when he is brought to her. All four gangs and the drifters speak in the base game.
 
 ## Renown
 

@@ -38,7 +38,7 @@ public sealed class BedFavourTests
         book.Begin(Errand.Mattress, noon);
         book.Answer(Reply.No, noon);
         Assert.Equal(-1, book.Standing(Gang.Grayflayers));
-        Assert.Equal(Errand.Parcel, book.Due(noon + 24, beds: true));
+        Assert.Equal(Errand.Bale, book.Due(noon + 24, beds: true));
         Assert.Equal(Errand.Credit, book.Due(noon + 24 + 7, beds: true));
     }
 
@@ -143,6 +143,89 @@ public sealed class BedFavourTests
         Assert.Equal(Errand.Away, book.Now);
     }
 
+    static FavourBook Asleep()
+    {
+        var book = Begun(Errand.Bale);
+        Assert.Equal(0, book.Answer(Reply.Yes, Evening));
+        Assert.True(book.Sleeps && book.KeepsBed(Evening));
+        book.TurnsIn(Evening + 1);
+        book.TurnsIn(Evening + 20);   // and stays there
+        return Again(book);
+    }
+
+    [Theory]
+    [InlineData(28, FavourBook.Pointed, 2, -2)]
+    [InlineData(29, -FavourBook.Bale, 2, 0)]
+    public void A_Hound_asks_on_the_second_night(int told, int cats, int hounds, int rats)
+    {
+        var book = Asleep();
+        Assert.Equal(2448.5, book.SeekAt);   // half past twelve, a night on
+        Assert.False(book.Wakes(2440));
+        Assert.Null(book.Due(2448, beds: true));
+        Assert.Equal(Errand.Who, book.Due(2448.5, beds: true));
+        book.Begin(Errand.Who, 2448.5);
+        Assert.False(book.Wakes(2460));
+        Assert.Equal(Gang.Hounds, book.Theirs);
+        Assert.Equal(cats, book.Answer((Reply)told, 2449));
+        Assert.Equal((hounds, rats), (book.Standing(Gang.Hounds), book.Standing(Gang.StoneRats)));
+        Assert.Equal(told == 28, book.Finished(Errand.Bale));
+        Assert.Equal(told == 28 ? Errand.None : Errand.Dozing, book.Now);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(FavourBook.Lumps)]
+    [InlineData(7)]
+    public void The_Hound_can_only_tell_him_from_a_few(int others)
+    {
+        foreach (var said in (Reply[])[Reply.Take, Reply.Keep])
+        {
+            var book = Asleep();
+            book.Begin(Errand.Who, 2448.5);
+            bool found = book.Looked(others, 2449);
+            Assert.Equal(others < FavourBook.Lumps, found);
+            if (found)
+            {
+                Assert.Equal((Errand.None, -1, -1, 0), (book.Now, book.Standing(Gang.Hounds), book.Standing(Gang.StoneRats), book.Done));
+                continue;
+            }
+
+            book = Again(book);
+            Assert.Null(book.Due(2450, beds: true));
+            Assert.False(book.Wakes(2454));
+            Assert.True(book.Wakes(2455));
+            Assert.Equal(Errand.Up, book.Now);
+            Assert.Equal(said == Reply.Take ? FavourBook.LieDown : 0, book.Answer(said, 2455));
+            Assert.Equal((Errand.None, said == Reply.Take ? 2 : 3, 1), (book.Now, book.Standing(Gang.StoneRats), book.Done));
+        }
+    }
+
+    [Fact]
+    public void Nothing_that_happens_to_the_Stone_Rat_or_the_Hound_gets_stuck()
+    {
+        var book = Begun(Errand.Bale);
+        book.Answer(Reply.Yes, Evening);
+        book.Missing(Evening + 1, false);   // lost on the road: another
+        Assert.Equal((Errand.Dozing, Evening + 7), (book.Now, book.SeekAt));
+        book = Asleep();
+        book.Missing(2430, true);
+        Assert.Equal((Errand.None, -3), (book.Now, book.Standing(Gang.StoneRats)));
+
+        book = Asleep();
+        book.Begin(Errand.Who, 2449);
+        book.Lost(2449);
+        Assert.Equal(Errand.Who, book.Due(2455, beds: true));
+        book.Begin(Errand.Who, 2455);
+        book.Attacked(2455);
+        Assert.Equal((Errand.Dozing, -3), (book.Now, book.Standing(Gang.Hounds)));
+        Assert.True(book.Wakes(2480));
+        book = Asleep();
+        book.Begin(Errand.Who, 2449);
+        book.Missing(2449, false);
+        Assert.Equal((Errand.None, -1), (book.Now, book.Standing(Gang.StoneRats)));
+    }
+
     [Fact]
     public void The_ledger_has_a_line_for_every_step()
     {
@@ -150,7 +233,7 @@ public sealed class BedFavourTests
         {
             var book = Begun(errand);
             Assert.NotEqual("", GangPages.Under(book));
-            Assert.Equal(errand is Errand.Mattress or Errand.Credit, GangPages.Job(book) is null);
+            Assert.Equal(errand is Errand.Mattress or Errand.Credit or Errand.Bale, GangPages.Job(book) is null);
         }
     }
 }
