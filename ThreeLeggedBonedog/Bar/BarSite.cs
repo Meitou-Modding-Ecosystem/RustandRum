@@ -423,6 +423,10 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
             return place.Shape.Watch is { } watch && _pieces.GetValueOrDefault(watch.Tower.Key) is { } id && world.Buildings.Find(id) is { } tower
                 ? new(piece.Record, Out(tower, new(piece.X, piece.Lift, piece.Z)), tower.Rotation * Turn(piece.Yaw * MathF.PI / 180), 0, tower.Id, Outside: true) : null;
 
+        if (piece.On is Rests.Bunk or Rests.BunkWall)
+            return Bunk(world) is { } bunk
+                ? new(piece.Record, Out(bunk, new(piece.X, place.Shape.Bunk.Floor + piece.Lift, piece.Z)), bunk.Rotation * Turn(piece.Yaw * MathF.PI / 180), 0, bunk.Id, Outside: piece.On == Rests.BunkWall) : null;
+
         var at = Out(site, new(piece.X, 0, piece.Z));
         if (world.Walkability.AwaitsMesh(at.X, at.Z)) return null;
 
@@ -437,8 +441,36 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
                     at.Y = MathF.Max(at.Y, world.Walkability.TerrainHeight(under.X, under.Z));
                 }
 
+        if (piece.On == Rests.Legs)
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++)
+                {
+                    var under = at + Vector3.Transform(new(x * place.Shape.Bunk.Reach.X / 2, 0, z * place.Shape.Bunk.Reach.Y / 2), turn);
+                    if (world.Walkability.AwaitsMesh(under.X, under.Z)) return null;
+
+                    at.Y = MathF.Max(at.Y, world.Walkability.TerrainHeight(under.X, under.Z));
+                }
+
         at.Y += piece.Lift;
         return new(piece.Record, at, turn);
+    }
+
+    /// <summary>
+    /// The bunkhouse, once it stands finished.
+    /// </summary>
+    public BuildSite? Bunk(World world) => _pieces.GetValueOrDefault(Bunkhouse.Key) is { } id && world.Buildings.Find(id) is { Complete: true } there ? there : null;
+
+    /// <summary>
+    /// Whether something the player has built stands where the bunkhouse would go, or right at its edge.
+    /// </summary>
+    public bool InTheWayOfBunk(World world, BuildSite site)
+    {
+        const float room = 25;
+        var bunk = place.Shape.Bunk;
+        var at = Out(site, new(bunk.House.X, 0, bunk.House.Z));
+        var back = Quaternion.Inverse(site.Rotation * Turn(bunk.House.Yaw * MathF.PI / 180));
+        return world.Buildings.All.Any(b => b.Parent is null && b.Owner == world.Player.Faction && b.Id != site.Id && !_pieces.ContainsValue(b.Id)
+            && Vector3.Transform(b.Position - at, back) is var p && MathF.Abs(p.X) < bunk.Reach.X + room && MathF.Abs(p.Z) < bunk.Reach.Y + room);
     }
 
     void TakeOut(string key)

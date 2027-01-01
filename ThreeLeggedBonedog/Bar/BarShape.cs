@@ -39,6 +39,11 @@ abstract class BarShape
     public virtual (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => null;
 
     /// <summary>
+    /// The building beside it with beds for the guests.
+    /// </summary>
+    public abstract Bunkhouse Bunk { get; }
+
+    /// <summary>
     /// Behind the bar, where the barkeep waits out a fight while it is shut.
     /// </summary>
     public virtual Vector3 Cover => new(0, 0, -150);
@@ -124,6 +129,7 @@ sealed class HubShape : BarShape
     public override Vector3 Barkeep(bool second) => BarLayout.Barkeep(second);
     public override float BarkeepYaw(bool second) => BarLayout.BarkeepYaw(second);
     public override Vector3 Reader(bool second) => BarLayout.Reader(second);
+    public override Bunkhouse Bunk => Bunkhouse.Hub;
     public override IReadOnlyList<Piece> Of(bool second, IReadOnlySet<string> done) => BarLayout.Of(second, done);
     public override bool Stays(string key) => base.Stays(key) || key.StartsWith("canopy", StringComparison.Ordinal);
     public override Footing Footing => new(new(-150, -100), new(330, 200), 120, 80, 47, 3, new(BarLayout.Post.X, 122), 33, 4, new(82, 70));
@@ -152,6 +158,7 @@ sealed class SwampShape : BarShape
     static readonly (Piece Tower, Piece Crossbow, Vector3 Behind) Lookout = (new("post-watch", BarRecords.WatchPost, -95, 150, On: Rests.Ground),
         new("post-watch-crossbow", BarRecords.MountedCrossbow, -27, 50, Lift: 80.5f, On: Rests.Tower), new(-27, 80.5f, 38));
     public override (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => Lookout;
+    public override Bunkhouse Bunk => Bunkhouse.Swamp;
     public override IReadOnlyList<Vector3> Standing => Room;
     public override Vector3 Barkeep(bool second) => new(second ? 79 : 65, Floors[0], 0);
     public override Vector3 Visitor(bool second) => new(second ? 26 : 20, Floors[0], 2);
@@ -173,6 +180,7 @@ sealed class SwampShape : BarShape
         if (second) Inn(pieces, done);
         else Hall(pieces, done);
         Terrace(pieces, second, done);
+        Bunkhouse.AtSwamp(pieces, done);
         return [.. pieces.Select(p => Rats.TryGetValue(p.Record, out string? rat) ? p with { Record = rat } : p)];
     }
 

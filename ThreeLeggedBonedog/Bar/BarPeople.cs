@@ -86,9 +86,9 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
     }
 
     /// <summary>
-    /// A party of guests: its number, how many, and the game hour it leaves at.
+    /// A party of guests: its number, how many, the game hour it leaves at, and the hour it gets up at while it has beds for the night, else -1.
     /// </summary>
-    sealed record Guests(int Number, int Count, double Until);
+    sealed record Guests(int Number, int Count, double Until, double Abed = -1);
 
     /// <summary>
     /// The game hours between two drinks of one guest, give or take a third.
@@ -356,6 +356,11 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
 
             Hold(world, squad);
             var slots = Loaded(world, squad).Where(s => Lives(world, s)).ToList();
+            if (party.Abed < 0 && bar.Ready && now < party.Until) party = TurnIn(world, bar, books, party, slots);
+            if (party.Abed >= 0) party = Sleep(world, bar, site, books, party, slots);
+            _parties[i] = party;
+            if (party.Abed >= 0) continue;
+
             // The Hounds take every seat.
             bool leaves = now >= party.Until || !books.Open || _favours.Now == Errand.Feast;
             if (!leaves) { if (bar.Ready) Seat(world, bar, books, slots); }
@@ -367,7 +372,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         // Behind a locked door the bar is shut: they would only stand about in the wild.
         if (!bar.Ready || !bar.PlayerNear(world, Watched) || world.Fixtures.AllDoorsLocked(site.Id)) return;
 
-        int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count);
+        int room = Draws(books.Stage == BarStage.House, books.Done) - _parties.Sum(p => p.Count) + Lodgers;
         // The canopy is the mercenaries' while they are here.
         if (_crew is not null && books.Done.Contains(Upgrades.Canopy)) room--;
 
@@ -399,6 +404,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
 
         foreach (int slot in slots)
         {
+            Wake(world, slot);
             if (!Free(world, slot)) continue;
             if (world.Characters.Cold(slot)?.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
             GoTo(world, slot, to);
@@ -733,6 +739,7 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
             w.Write(party.Number);
             w.Write(party.Count);
             w.Write(party.Until);
+            w.Write(party.Abed);
         }
 
         w.Write(_crewDue);
@@ -754,7 +761,8 @@ sealed partial class BarPeople(BarPlace place, PopulationData data, PopulationSy
         (_next, _count) = (r.ReadDouble(), r.ReadInt32());
         _parties.Clear();
         _drinks.Clear();
-        for (int n = r.ReadInt32(); n > 0; n--) _parties.Add(new(r.ReadInt32(), r.ReadInt32(), r.ReadDouble()));
+        for (int n = r.ReadInt32(); n > 0; n--) _parties.Add(new(r.ReadInt32(), r.ReadInt32(), r.ReadDouble(), format >= 13 ? r.ReadDouble() : -1));
+        _up = double.MinValue;
         (_crewDue, _crews, _crew) = (-1, 0, null);
         _dealer.Set(0, false, 0, -1);
         _wrestler.Set(0, false, 0, -1);

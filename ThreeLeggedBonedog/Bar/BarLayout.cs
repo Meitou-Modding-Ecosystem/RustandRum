@@ -46,6 +46,21 @@ enum Rests
     /// The canopy's own height, for what hangs from its roof.
     /// </summary>
     Canopy,
+
+    /// <summary>
+    /// The highest ground under the bunkhouse, whose legs reach down where it falls away.
+    /// </summary>
+    Legs,
+
+    /// <summary>
+    /// The bunkhouse's floor, measured from the bunkhouse.
+    /// </summary>
+    Bunk,
+
+    /// <summary>
+    /// The outside of the bunkhouse's wall, measured from its floor.
+    /// </summary>
+    BunkWall,
 }
 
 /// <summary>
@@ -132,6 +147,7 @@ static class BarLayout
         if (house) House(pieces, done);
         else Dive(pieces, done);
         Outside(pieces, done);
+        Bunkhouse.AtHub(pieces, done);
         return pieces;
     }
 

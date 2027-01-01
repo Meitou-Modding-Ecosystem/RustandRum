@@ -9,6 +9,7 @@
     <AssemblyName>ThreeLeggedBonedog</AssemblyName>
     <RootNamespace>ThreeLeggedBonedog</RootNamespace>
     <DefineConstants Condition="'$(Rot)' == '1'">$(DefineConstants);ROT</DefineConstants>
+    <DefineConstants Condition="'$(Bunk)' == '1'">$(DefineConstants);BUNK</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

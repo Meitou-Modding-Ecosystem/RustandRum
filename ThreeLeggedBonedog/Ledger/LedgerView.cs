@@ -40,7 +40,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
 
     static readonly IReadOnlyList<Upgrade> Unwrestled = [.. Upgrades.Listed.Where(u => u.Id != Upgrades.Wrestling)];
 
-    static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Where(u => bar.Sells(u.Id)).Select(u => new LedgerRow(u, bar.CanStart(u.Id, cats)))];
+    static IReadOnlyList<LedgerRow> Of(BarState bar, IReadOnlyList<Upgrade> upgrades, long cats) => [.. upgrades.Where(u => bar.Sells(u.Id)).Select(u => new LedgerRow(bar.PriceOf(u) == u.Price ? u : u with { Price = bar.PriceOf(u) }, bar.CanStart(u.Id, cats)))];
 
     /// <summary>
     /// Whether it says the same as <paramref name="other"/>.
@@ -63,7 +63,12 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     public string Takes(bool house) => $"Needs {(house ? BarState.HouseRenown : BarState.PagesRenown)} renown"
         + (Favours is null ? "" : house ? $" and {Counted(BarState.HouseFavours)} for the gangs" : $" and {Counted(BarState.PagesFavours)} for the gangs");
 
-    static string Counted(int favours) => favours switch { 1 => "one favour", 2 => "two favours", 3 => "three favours", _ => $"{favours} favours" };
+    /// <summary>
+    /// What the bunkhouse's page takes while it is shut.
+    /// </summary>
+    public string BunkTakes => Stage != BarStage.House ? "Needs the House" : $"Needs {Counted(Bunkhouse.Favours)} for the gangs";
+
+    static string Counted(int favours) => favours switch { 1 => "one favour", 2 => "two favours", 3 => "three favours", 4 => "four favours", _ => $"{favours} favours" };
 
     /// <summary>
     /// Whether <paramref name="page"/> can be turned to.
@@ -74,6 +79,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
         LedgerWindow.GangsPage => Gangs.Count > 0,
         Upgrades.HousePage => Stage == BarStage.House || Raising || HouseOpen,
         Upgrades.RoomPage or Upgrades.RoofPage => Stage == BarStage.House,
+        Upgrades.BunkPage => Stage == BarStage.House && !(Favours < Bunkhouse.Favours),
         _ => PagesOpen,
     };
 
@@ -102,6 +108,14 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
     /// </summary>
     public IEnumerable<string> Layers(string next)
     {
+        if (Upgrades.Find(next)?.Page == Upgrades.BunkPage)
+        {
+            foreach (string id in On(Upgrades.BunkPage).Select(r => r.Upgrade.Id))
+                if (Has(id)) yield return $"bar-{id}";
+                else if (id == next) yield return $"bar-{id}-next";
+            yield break;
+        }
+
         string slot = Upgrades.Find(next)?.Slot ?? "";
         // The two floors lie over the shack's ground floor: only what hangs from its ceiling or front is drawn anew.
         bool house = Stage == BarStage.House || next == BarState.RaiseHouse;
@@ -109,7 +123,7 @@ public sealed record LedgerView(BarStage Stage, long Cats, int Till, int Renown,
         yield return !house ? "bar-shack" : Stage == BarStage.House ? "house" : "house-next";
         if (Pouring) yield return "bar-keeper";
         else if (Hire == BarAnswer.Busy) yield return "bar-keeper-next";
-        foreach (string id in Rows.Select(r => r.Upgrade.Id))
+        foreach (string id in Rows.Where(r => r.Upgrade.Page != Upgrades.BunkPage).Select(r => r.Upgrade.Id))
         {
             // The junk is there until it is cleared; everything else once it is bought. Benches or booths stand where the table did.
             if (id == next) yield return $"{In(id)}-next";

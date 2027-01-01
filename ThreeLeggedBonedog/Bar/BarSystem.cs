@@ -78,7 +78,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// <summary>
     /// 2 added the barkeeps after Halen, 3 the mercenaries and the dealer, 4 the restock last seen, 5 the arm wrestler, 6 the bouncer, 7 the favours, 10 the favours of all five gangs (8 and 9 were never out), 12 the lookout.
     /// </summary>
-    const int PlaceFormat = 12;
+    const int PlaceFormat = 13;
 
     readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
@@ -220,6 +220,13 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
                 if (answer == BarAnswer.Done) world.Post($"The repairs are under way. {_place.Begins} opens this time tomorrow.");
                 break;
             case BarOrder.Buy:
+                if (command.Upgrade == Upgrades.Bunk && _site?.Find(world) is { } beside && _site.InTheWayOfBunk(world, beside))
+                {
+                    answer = BarAnswer.InTheWay;
+                    world.Post("Something you built stands where the bunkhouse goes. Take it down first.");
+                    break;
+                }
+
                 answer = _bar.Start(command.Upgrade, ref cats, now);
                 break;
             case BarOrder.House:

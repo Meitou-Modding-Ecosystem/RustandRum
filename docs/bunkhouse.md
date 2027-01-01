@@ -1,6 +1,7 @@
 # The bunkhouse: beds for the guests
 
-A plan. Nothing of it is built, and every price and number is a proposal. The idea is malebolgiabalaam's, who had Jame's Fiefdom in mind.
+Built, but not for sale yet: only with `THREELEGGEDBONEDOG_BUNK=1` in the environment, or in a build made with `-p:Bunk=1`. The favours are still to come. The idea is malebolgiabalaam's, who had Jame's
+Fiefdom in mind.
 
 **In one line:** a second building beside the bar, where the evening's drinkers pay a little to sleep it off.
 
@@ -17,7 +18,7 @@ The ledger calls it the Bunkhouse at both bars, as the swamp's House is already 
 | Ground | Falls about 1.5 m, which the legs should take up | Falls 0.3 m at most |
 | Beds | 4, then 6 | 4, then 8 |
 
-The walls, the beds and the rug are measured. The stove, the bench and the table are drawn at a guessed size.
+The plan was drawn before it was built: some of the furniture stands a little differently, and there is no table.
 
 ## The ledger's page
 
@@ -26,18 +27,18 @@ It opens once the House stands. In the swamp it also takes **four favours** kept
 
 | Upgrade | What you see | What it does | Hub | Swamp | Needs |
 | --- | --- | --- | --- | --- | --- |
-| The bunkhouse | The building goes up, with four beds and a sleep sign at the door | Guests stay the night | 20,000 | 25,000 | The House |
+| The bunkhouse | The building goes up, with four beds, lamps and a sleep sign by the door | Guests stay the night | 20,000 | 25,000 | The House |
 | More beds | Two more at The Hub, four more in the swamp | More guests stay | 8,000 | 12,000 | The bunkhouse |
 | A stove | A stove by the beds | Guests who slept here have a drink in the bar before they go | 5,000 | 5,000 | The bunkhouse |
-| Somewhere to sit | A bench, and a table where there is room | Guests sit there before bed | 3,000 | 3,000 | The bunkhouse |
-| Furnishings | A rug, a lamp and a shelf | Looks only | 6,000 | 6,000 | The bunkhouse |
+| Somewhere to sit | One bench at The Hub, three in the swamp | Guests sit there before bed | 3,000 | 3,000 | The bunkhouse |
+| Furnishings | A rug and a shelf | Looks only | 6,000 | 6,000 | The bunkhouse |
 
 The left page draws the building with what is next in red, as it does for the bar. That is one new drawing for each bar, with a layer for each upgrade.
 
 ## What it earns
 
 - 15 cats a bed each night, into the till. Full, that is 90 a day at The Hub and 120 in the swamp, next to the House's 400 before upgrades.
-- It has its own daily limit, apart from the drinks. The setting that multiplies takings counts here too.
+- Only the beds limit it. The setting that multiplies takings counts here too.
 - At those prices the whole lot takes well over a year of full nights to earn back (42,000 cats at The Hub, 51,000 in the swamp). It is there to be looked at, like the rest.
 
 ## A guest's night
@@ -75,11 +76,13 @@ Two are enough for the first version: 1 and 3. The second needs the most lines a
 
 The Hub gets steps 1 to 4 and 6. Nothing in its bar changes for those who don't buy it.
 
-## To check before building
+## What was checked
 
-- Whether guests may use a bed of yours. The engine keeps beds to their owner unless the building is open to the public, so each bed has to say so, or the mod answers for them.
-- Whether guests can walk between the beds: the gaps are 0.9 m.
-- Whether attackers go for somebody asleep, and whether guests on their feet get to the bar in time.
-- Whether the building can be entered from the ground at both places, as the swamp's floor is raised.
-- How saves of 0.5.0 load: the new pieces and sleeping guests need a new save format, and the old one must still be read.
-- Whether anything the player has built already stands in the way. The bunkhouse should say so in the ledger and take no cats.
+In a running game driven by a script, with cats given and the clock moved on, in Meitou 0.53:
+
+- Guests pay, go to bed and lie in every bed at both bars. They walk between the beds and up the steps without trouble.
+- A game saved with everybody asleep loads with everybody asleep.
+- Eight blood spiders put down by the swamp's door: all eight guests got up, reached the bar unhurt and went back to bed once it was over.
+- They get up around six. With a stove they have a drink before they go.
+
+If something the player has built stands where it would go, the ledger says so and takes no cats.

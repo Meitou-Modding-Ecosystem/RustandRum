@@ -10,7 +10,7 @@ namespace ThreeLeggedBonedog.Bar;
 /// </summary>
 static class BarRecords
 {
-    public const string Dive = "1-ThreeLeggedBonedog.mod", House = "2-ThreeLeggedBonedog.mod", CanopyRoof = "3-ThreeLeggedBonedog.mod";
+    public const string Dive = "1-ThreeLeggedBonedog.mod", House = "2-ThreeLeggedBonedog.mod", CanopyRoof = "3-ThreeLeggedBonedog.mod", Bunkhouse = "4-ThreeLeggedBonedog.mod", SleepSign = "5-ThreeLeggedBonedog.mod";
     public const string Halen = "10-ThreeLeggedBonedog.mod", HalenSquad = "11-ThreeLeggedBonedog.mod", StandAbout = "12-ThreeLeggedBonedog.mod";
     public const string Mercenaries = "5462-gamedata.base", MercenaryGuild = "1214-gamedata.base", GoHome = "2668-gamedata.base", HangOut = "14499-gamedata.base", Dealer = "49317-Dialogue.mod", DealerSquad = "19-ThreeLeggedBonedog.mod", Wrestler = "24-ThreeLeggedBonedog.mod", WrestlerSquad = "25-ThreeLeggedBonedog.mod", Guest = "13-ThreeLeggedBonedog.mod", GuestSquad = "14-ThreeLeggedBonedog.mod";
     public const string Keeper = "15-ThreeLeggedBonedog.mod", KeeperSquad = "16-ThreeLeggedBonedog.mod", Bottles = "17-ThreeLeggedBonedog.mod", Sitting = "18-ThreeLeggedBonedog.mod", MountedCrossbow = "150-ThreeLeggedBonedog.mod";
@@ -24,7 +24,7 @@ static class BarRecords
     public const string Plank = "320-ThreeLeggedBonedog.mod", PlankSquad = "321-ThreeLeggedBonedog.mod";
     public const string Squint = "372-ThreeLeggedBonedog.mod", SquintSquad = "373-ThreeLeggedBonedog.mod";
     const string SquintTalk = "374-ThreeLeggedBonedog.mod", SquintStats = "375-ThreeLeggedBonedog.mod";
-    public const string WatchPost = "309-ThreeLeggedBonedog.mod", BetterCrossbow = "378-ThreeLeggedBonedog.mod";
+    public const string WatchPost = "309-ThreeLeggedBonedog.mod", BetterCrossbow = "378-ThreeLeggedBonedog.mod", SwampBunkhouse = "379-ThreeLeggedBonedog.mod";
     // What the swamp's bar keeps behind the counter, and whoever pours it after Sedge.
     public const string SwampShelf = "376-ThreeLeggedBonedog.mod", SwampKeeperSquad = "377-ThreeLeggedBonedog.mod";
     const string PlankTalk = "322-ThreeLeggedBonedog.mod", PlankStats = "323-ThreeLeggedBonedog.mod";
@@ -195,6 +195,10 @@ static class BarRecords
         Ref(dive, "interior mask", (Part(data, 34, "dive_mask", mask: true), 0, 0, 0));
         Ref(dive, "doors", (Door(data, 35, 36, "dive_door"), 0, 0, 0));
 
+        // The same shack again, for beds.
+        var bunk = Building(data, Bunkhouse, "The Bunkhouse", 10, 92, 3, 45);
+        foreach (var (list, parts) in dive.References) bunk.References[list] = [.. parts];
+
         var house = Building(data, House, "The Three-Legged Bonedog", 15, 150, 3, 45);
         Ref(house, "parts", (Part(data, 40, "house_base", below: -35), 0, 100, 0), (Part(data, 41, "house_mid", floor: 1, above: true), 0, 100, 0),
             (Part(data, 42, "house_roof", floor: 2, above: true), 0, 100, 0));
@@ -236,6 +240,13 @@ static class BarRecords
             (Part(data, 339, "swamp_inn_stairs", stairs: true, of: Boards), 0, 0, 0), (Part(data, 340, "swamp_inn_int_upper", floor: 1, solid: false, of: Boards), 0, 0, 0));
         Ref(inn, "interior mask", (Part(data, 341, "swamp_inn_mask", above: true, mask: true), 0, 0, 0));
         Ref(inn, "doors", (Door(data, 342, 343, "swamp_inn_door", SwampDoors), 0, 0, 0));
+
+        var bunk = Building(data, SwampBunkhouse, "The Bunkhouse", 15, 190, 3, 55);
+        Ref(bunk, "parts", (Part(data, 380, "bunkhouse_platform", below: -50, of: Boards), 0, 100, 0), (Part(data, 381, "bunkhouse_band", above: true, solid: false, of: Plaster), 0, 100, 0),
+            (Part(data, 382, "bunkhouse_walls", floor: 1, above: true, of: Boards), 0, 100, 0), (Part(data, 383, "bunkhouse_roof", floor: 1, above: true, solid: false, of: Boards), 0, 100, 0));
+        Ref(bunk, "interior", (Part(data, 384, "bunkhouse_interior", solid: false, of: Plaster), 0, 0, 0), (Part(data, 385, "bunkhouse_interior_timber", solid: false, of: Boards), 0, 0, 0));
+        Ref(bunk, "interior mask", (Part(data, 386, "bunkhouse_mask", above: true, mask: true), 0, 0, 0));
+        Ref(bunk, "doors", (Door(data, 387, 388, "bunkhouse_door", SwampDoors), 0, 0, 0));
     }
 
     /// <summary>
@@ -361,6 +372,7 @@ static class BarRecords
         Copy(data, "45551-changes_otto.mod", Fan, "Ceiling fan");
         Copy(data, "5348-lights_otto.mod", LampPost, "Lamp post");
         Copy(data, "46996-Newwworld.mod", Sign, "Bar sign");
+        Copy(data, "3441-otto.mod", SleepSign, "Bunkhouse sign");
         Copy(data, "1944-gamedata.base", Stove, "Stove");
         Copy(data, "5356-furniture_otto.mod", WeaponBoard, "Weapon board", holds: true);
         Copy(data, "5360-furniture_otto.mod", TopShelf, "Top shelf");

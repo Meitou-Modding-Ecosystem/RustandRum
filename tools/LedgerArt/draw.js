@@ -197,9 +197,28 @@ const swampInn = `<path d="M22 100V312H480V100" fill="none"/>${dome(100, 128, [.
   ${inside()}<path d="M99 312V162M111 312V162M99 298h12M99 280h12M99 262h12M99 244h12M99 226h12M99 208h12M99 190h12" stroke-width="1.4"/>${legs}`;
 const water = '<path d="M-6 314Q14 309 34 314T74 314T114 314T154 314T194 314T234 314T274 314T314 314T354 314T394 314T434 314T474 314T508 312M20 323Q40 319 60 323T100 323M210 322Q230 318 250 322T290 322M400 323Q420 319 440 323T480 323" stroke-width="1.6" fill="none"/>';
 // What each bar's drawings are made of. The swamp's stands on its deck, so it is a little smaller and higher.
+// The bunkhouse next door, in the same measure: a door at the left, then the stove, a bench with somebody's boots by it, and the beds in a row.
+// More of them go over the first, on posts.
+const over = x => bed(x, 258) + `<path d="M${x} 258V276M${x + 64} 258V288"/>`;
+const bunkRoom = `<path d="M32 312V214h38V312M62 264h4"/><path d="M36 228h30M36 244h30M36 284h30" stroke-width="1"/>`;
+const bunks = (walls, hang, more) => ({
+  bunk: walls + bunkRoom + [148, 228, 308, 388].map(x => bed(x, 312)).join('') + lamp(220, hang, 4), 'bunk-beds': more.map(over).join(''),
+  'bunk-stove': '<path d="M76 288h22v18H76zM73 285h28v3H73zM79 306v6M95 306v6M81 293h12v8H81z"/><path d="M84 285V176h7v109"/>',
+  'bunk-seats': '<path d="M106 298h34v4h-34zM110 302v10M136 302v10"/><path d="M114 312v-7h4v4h5v3zM125 312v-7h4v4h5v3z" stroke-width="1.5"/>',
+  'bunk-furnishings': `<path d="M392 ${hang + 32}h76"/>${bottle(404, hang + 32, 20)}<path d="M418 ${hang + 32}v-14h6v14M426 ${hang + 32}v-17h6v17M434 ${hang + 32}l5 -15l6 2l-5 13M398 ${hang + 32}v5M462 ${hang + 32}v5"/><path d="M146 314h146v5H146zM168 314v5M218 314v5M270 314v5" stroke-width="1.5"/>`,
+});
+const shackWalls = shack().replace(/<path d="M400 224[\s\S]*$/, '');
+const longHouse = `<path d="M22 196V312H480V196" fill="none"/><path d="M-4 196L42 118H460L506 196z"/><path d="M8 176H494M20 157H482M31 138H471" stroke-width="1.2"/><path d="${[60, 110, 160, 210, 260, 310, 360, 410].map((x, i) => `M${x} 118v20M${x + 18} 138v19M${x - 6} 157v19M${x + 14} 176v20`).join('')}" stroke-width="1"/><path d="M-4 196H506v7H-4z"/><path d="M30 214v34M472 214v70" stroke-width="1.2"/>${legs}`;
+const bunkIcons = {
+  bunk: '<path d="M4 30L14 12H46L56 30zM10 30V52H50V30"/><path d="M10 21H50" stroke-width="1.2"/><g transform="translate(16 51) scale(.44)">' + bed(0, 0) + '</g>',
+  'bunk-beds': `<g transform="translate(3 30) scale(.6)">${bed(0, 0)}</g><g transform="translate(17 54) scale(.6)">${bed(0, 0)}</g>`, 'bunk-stove': leatherIcons.stove,
+  'bunk-seats': '<path d="M4 26h52v6H4zM10 32v22M50 32v22"/><path d="M18 54V42h6v7h8v5zM34 54V42h6v7h8v5z" stroke-width="1.6"/>',
+  'bunk-furnishings': `<path d="M8 28h44M14 28v6M46 28v6"/>${bottle(18, 28, 20)}<path d="M28 28V14h6v14M35 28V11h6v17"/><path d="M6 44h48v9H6zM14 44v9M30 44v9M46 44v9" stroke-width="1.6"/>`,
+};
+
 const looks = {
-  hub: { first: shack(), second: house, sale: () => sale, ground: '<path d="M-6 312H508"/>', small: body => `<g transform="translate(8 50) scale(.84)">${body}</g>`, layers, emblem: (paper, ink) => hound(0, 0, 1)(paper, ink), sitter: (paper, ink) => hound(52, 27, .62, 2)(paper, ink) },
-  rat: { first: swampBar, second: swampInn, sale: () => `<g transform="translate(52 28) scale(.6)">${swampInn}</g>`, ground: water, small: body => `<g transform="translate(17 35) scale(.76)">${body}</g>`,
+  hub: { bunk: bunks(shackWalls, 180, [148, 228]),  first: shack(), second: house, sale: () => sale, ground: '<path d="M-6 312H508"/>', small: body => `<g transform="translate(8 50) scale(.84)">${body}</g>`, layers, emblem: (paper, ink) => hound(0, 0, 1)(paper, ink), sitter: (paper, ink) => hound(52, 27, .62, 2)(paper, ink) },
+  rat: { bunk: bunks(longHouse, 200, [148, 228, 308, 388]), first: swampBar, second: swampInn, sale: () => `<g transform="translate(52 28) scale(.6)">${swampInn}</g>`, ground: water, small: body => `<g transform="translate(17 35) scale(.76)">${body}</g>`,
     layers: { ...layers, lamps: lamp(190, 42, 78) + lamp(310, 42, 88), ...Object.fromEntries(['portrait', 'portrait-plain', 'portrait-framed'].map(id => [id, layers[id].replace(dog.small('currentColor', 5), rat.draw({ ink: 'currentColor', width: 5 }))])),
       'outside-lamps': post(500, 312, 130) + `<g transform="translate(1152 0) scale(-1 1)">${post(587, 312, 130)}</g>`, watch, 'watch-lookout': watch }, emblem: (paper, ink) => rat.draw({ ink, coat: paper, width: 2.6 }),
     upstairs: {
@@ -225,7 +244,7 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
   const only = process.argv[3] || '';
   for (const [name, { paper, html }] of Object.entries(books)) {
     if (!name.startsWith(only)) continue;
-    const { first, second, sale, ground, small, layers, emblem, sitter, upstairs, icons: own } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
+    const { first, second, sale, ground, small, layers, emblem, sitter, upstairs, bunk, icons: own } = looks[name.split('/')[1] ? name.split('/')[0] : 'hub'];
     fs.mkdirSync(`${out}/${name}`, { recursive: true });
     await shot(`${name}/book.jpg`, html, 1200, 762, 1.7, { type: 'jpeg', quality: 88, omitBackground: false });
     const scene = (body, colour, dash) => draw(paper, body, '-6 0 514 330', 514, 330, colour, dash);
@@ -245,7 +264,12 @@ const draw = (paper, body, box, w, h, colour, dash) => `<svg color="${colour}" w
     for (const [id, body] of Object.entries(houseLayers)) await both(`house-${id}`, body);
     if (leather) {
       for (const [id, body] of Object.entries({ ...newLayers, ...upstairs })) await both(`bar-${id}`, body);
-      for (const [id, body] of Object.entries(leatherIcons)) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
+      for (const [id, body] of Object.entries(bunk)) {
+        const under = id === 'bunk' ? ground : '';
+        await shot(`${name}/bar-${id}.png`, scene(small(body) + under, ink), 514, 330, 2);
+        await shot(`${name}/bar-${id}-next.png`, scene(small(body), red, true), 514, 330, 2);
+      }
+      for (const [id, body] of Object.entries({ ...leatherIcons, ...bunkIcons })) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);
     }
     await shot(`${name}/bonedog.png`, draw(paper, emblem(paper, ink), '0 0 200 150', 208, 156, ink), 208, 156, 1);
     for (const [id, body] of Object.entries({ ...icons, ...own })) await shot(`${name}/icon-${id}.png`, draw(paper, body, '0 0 60 60', 60, 60, ink), 60, 60, 3);

@@ -60,6 +60,11 @@ public enum BarAnswer
     NeedsFavours,
 
     TooDear,
+
+    /// <summary>
+    /// Something of the player's stands where it would go.
+    /// </summary>
+    InTheWay,
 }
 
 /// <summary>
@@ -206,6 +211,7 @@ public sealed class BarState
         Upgrades.Watch => Favours is not null && !Unwatched,
         Upgrades.Lookout => Unwatched,
         Upgrades.WatchCrossbow => Favours is not null,
+        Upgrades.Bunk or Upgrades.BunkBeds or Upgrades.BunkStove or Upgrades.BunkSeats or Upgrades.BunkFurnishings => Bunkhouse.Ready || _done.Contains(upgrade),
         _ => true,
     };
 
@@ -378,6 +384,11 @@ public sealed class BarState
     public double DryUntil { get; set; } = double.MinValue;
 
     /// <summary>
+    /// What <paramref name="upgrade"/> costs here.
+    /// </summary>
+    public int PriceOf(Upgrade upgrade) => Favours is not null && upgrade.SwampPrice > 0 ? upgrade.SwampPrice : upgrade.Price;
+
+    /// <summary>
     /// Whether <paramref name="id"/> could be started now with <paramref name="cats"/>, and why not.
     /// </summary>
     public BarAnswer CanStart(string id, long cats)
@@ -389,9 +400,10 @@ public sealed class BarState
         if (Working) return BarAnswer.Busy;
         if (upgrade.Slot.Length > 0 && Renown < PagesRenown) return BarAnswer.NeedsRenown;
         if (upgrade.Slot.Length > 0 && Favours < PagesFavours) return BarAnswer.NeedsFavours;
+        if (upgrade.Page == Upgrades.BunkPage && Favours < Bunkhouse.Favours) return BarAnswer.NeedsFavours;
         if (upgrade.After.Length > 0 && !_done.Contains(upgrade.After)) return BarAnswer.NeedsAnother;
 
-        return cats < upgrade.Price ? BarAnswer.TooDear : BarAnswer.Done;
+        return cats < PriceOf(upgrade) ? BarAnswer.TooDear : BarAnswer.Done;
     }
 
     /// <summary>
@@ -402,7 +414,7 @@ public sealed class BarState
         if (CanStart(id, cats) is var answer && answer != BarAnswer.Done) return answer;
 
         var upgrade = Upgrades.Find(id)!;
-        Pay(ref cats, upgrade.Price);
+        Pay(ref cats, PriceOf(upgrade));
         Begin(id, now, upgrade.Hours);
         return BarAnswer.Done;
     }
@@ -470,7 +482,7 @@ public sealed class BarState
         "" => 0,
         RaiseDive => Prices.Dive,
         RaiseHouse => Prices.House,
-        _ => Upgrades.Find(Work)?.Price ?? 0,
+        _ => Upgrades.Find(Work) is { } work ? PriceOf(work) : 0,
     };
 
     /// <summary>

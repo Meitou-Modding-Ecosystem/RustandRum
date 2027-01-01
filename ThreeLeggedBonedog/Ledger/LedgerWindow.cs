@@ -39,6 +39,8 @@ public sealed class LedgerWindow(string art) : IUiExtension
     static readonly (string Page, string Name)[] Tabs =
         [(Upgrades.FirstPage, "The Dive"), (Upgrades.Counter, "Counter"), (Upgrades.Seating, "Seating"), (Upgrades.Outside, "Outside"), (Upgrades.Portrait, "Portrait"), (Upgrades.HousePage, "House"), (Upgrades.RoomPage, "Your room"), (Upgrades.RoofPage, "Roof")];
 
+    static readonly (string Page, string Name) BunkTab = (Upgrades.BunkPage, "Bunkhouse");
+
     /// <summary>
     /// The page on the swamp's gangs, after the others.
     /// </summary>
@@ -207,7 +209,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         if (!view.CanTurnTo(_page)) _page = Upgrades.FirstPage;   // a loaded game's books may be older
         bool choice = Upgrades.Slots.Contains(_page), sale = _page == Upgrades.HousePage && view.Stage != BarStage.House;
         var picked = !choice ? sale ? null : view.Picked(_pick, _page) : view.Choices.FirstOrDefault(r => r.Upgrade.Id == _pick && r.Answer != BarAnswer.AlreadyDone);
-        LeftPage(sheet, view, view.Work.Length > 0 ? view.Work : sale ? BarState.RaiseHouse : picked?.Upgrade.Id ?? "");
+        LeftPage(sheet, view, view.Work.Length > 0 ? view.Work : sale ? BarState.RaiseHouse : picked?.Upgrade.Id ?? (_page == Upgrades.BunkPage ? Upgrades.BunkPage : ""));
         if (_page == GangsPage) GangsSheet(sheet, view);
         else if (choice) ChoicePage(sheet, view, picked);
         else if (sale) SalePage(sheet, view);
@@ -219,17 +221,19 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void DrawTabs(Sheet sheet, LedgerView view)
     {
-        (string Page, string Name)[] tabs = view.Gangs.Count > 0 ? [.. Tabs, (GangsPage, "The gangs")] : Tabs;
+        (string Page, string Name)[] tabs = [.. Tabs, .. view.On(Upgrades.BunkPage).Any() ? [BunkTab] : ((string, string)[])[], .. view.Gangs.Count > 0 ? [(GangsPage, "The gangs")] : ((string, string)[])[]];
+        // Ten of them only fit a little closer together.
+        float step = tabs.Length > 9 ? 66 : 70;
         for (int i = 0; i < tabs.Length; i++)
         {
             var (page, name) = tabs[i];
-            float top = 48 + i * 70;
+            float top = 48 + i * step;
             bool on = page == _page, open = view.CanTurnTo(page);
             sheet.Add(new UiNode("tab-" + page, open ? UiNodeKind.Button : UiNodeKind.Panel)
             {
                 Placement = sheet.At(1176, top, on ? 130 : 122, 58), Style = _styles[on ? "tab-on-" + BookStyle : (open ? "tab-open" : "tab-shut") + _look.Style],
                 Action = open ? _press : "", Argument = open ? "page:" + page : "",
-                Tooltip = _look.Say(open ? "" : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : view.Takes(page == Upgrades.HousePage)),
+                Tooltip = _look.Say(open ? "" : page == Upgrades.BunkPage ? view.BunkTakes : page is Upgrades.RoomPage or Upgrades.RoofPage ? "Needs the House" : view.Takes(page == Upgrades.HousePage)),
             });
             Text(sheet, name, Face.Roman, 18, 1208, top + 35, on || open ? Ink : Colour(0x1f150d));
         }
@@ -260,7 +264,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
         foreach (string layer in view.Layers(next)) Picture(sheet, layer, layer + ".png", Left - 6, 236, 514, 330);
 
         if (next == BarState.RaiseHouse) Text(sheet, "In red: the House", Face.Italic, 19, Left, 588, Red);
-        else if (Upgrades.Find(next) is { } drawn)
+        else if (Upgrades.Find(next) is { } drawn && !(drawn.Page == Upgrades.BunkPage && view.Has(next)))
             Text(sheet, next switch
             {
                 Upgrades.Junk => "In red: the junk, on its way out",
@@ -285,6 +289,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
             Upgrades.HousePage => ("The House", "Two floors to fill. The bar stays open meanwhile."),
             Upgrades.RoomPage => ("Your room", "Upstairs, at the quiet end. Guests keep out."),
             Upgrades.RoofPage => ("The roof", "Up the second flight of stairs. Mind the edge."),
+            Upgrades.BunkPage => ("The bunkhouse", "Next door. They pay by the night, and mostly they wake."),
             _ => ("First things", "Paid from the purse. The bar stays open meanwhile."),
         };
         Text(sheet, title, Face.Roman, 30, Right, 72, Ink);

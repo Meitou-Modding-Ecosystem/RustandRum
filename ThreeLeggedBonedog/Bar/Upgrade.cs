@@ -22,6 +22,11 @@ public sealed record Upgrade(string Id, string Name, string Line, int Price, str
     public bool NeedsHouse => Page != Upgrades.FirstPage;
 
     /// <summary>
+    /// Its price where gangs ask favours, when it is another there; else 0.
+    /// </summary>
+    public int SwampPrice { get; init; }
+
+    /// <summary>
     /// Whether it takes the place of the other one in its slot. Outside there is room for both.
     /// </summary>
     public bool Swaps => Slot is not ("" or Upgrades.Outside);
@@ -32,7 +37,7 @@ public sealed record Upgrade(string Id, string Name, string Line, int Price, str
 /// </summary>
 public static class Upgrades
 {
-    public const string FirstPage = "first", HousePage = "house", RoomPage = "room", RoofPage = "roof";
+    public const string FirstPage = "first", HousePage = "house", RoomPage = "room", RoofPage = "roof", BunkPage = "bunk";
 
     public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels", Cards = "cards", Watch = "watch", Lookout = "watch-lookout", WatchCrossbow = "watch-crossbow";
 
@@ -46,6 +51,8 @@ public static class Upgrades
     public const string Room = "room", Beds = "room-beds", Safe = "room-safe", Storage = "room-storage", Furnishings = "room-furnishings";
 
     public const string Crossbow = "roof-crossbow", SecondCrossbow = "roof-crossbow-2", Chairs = "roof-chairs";
+
+    public const string Bunk = "bunk", BunkBeds = "bunk-beds", BunkStove = "bunk-stove", BunkSeats = "bunk-seats", BunkFurnishings = "bunk-furnishings";
 
     /// <summary>
     /// The first page of the ledger, open from the day the Dive is.
@@ -65,7 +72,7 @@ public static class Upgrades
     /// <summary>
     /// Everything the ledger sells.
     /// </summary>
-    public static IEnumerable<Upgrade> All => [.. First, .. Choices, .. House, .. OwnRoom, .. Roof];
+    public static IEnumerable<Upgrade> All => [.. First, .. Choices, .. House, .. OwnRoom, .. Roof, .. Bunks];
 
     /// <summary>
     /// The slots, in the order of their pages.
@@ -124,9 +131,21 @@ public static class Upgrades
     ];
 
     /// <summary>
+    /// The bunkhouse beside the bar. By the time it can be built no more renown is needed, so it adds none.
+    /// </summary>
+    public static IReadOnlyList<Upgrade> Bunks { get; } =
+    [
+        new(Bunk, "A bunkhouse", "Four beds next door, for those who can't find the road", 20000, Hours: 24, Renown: 0, Page: BunkPage) { SwampPrice = 25000 },
+        new(BunkBeds, "More beds", "They will sleep anywhere. This way they pay for it", 8000, After: Bunk, Renown: 0, Page: BunkPage) { SwampPrice = 12000 },
+        new(BunkStove, "A stove by the beds", "Something hot, and they stay for one more in the morning", 5000, After: Bunk, Renown: 0, Page: BunkPage),
+        new(BunkSeats, "Somewhere to sit", "To take their boots off. Somebody has to ask them to", 3000, After: Bunk, Renown: 0, Page: BunkPage),
+        new(BunkFurnishings, "A rug and a shelf", "It looks less like a cell", 6000, After: Bunk, Renown: 0, Page: BunkPage),
+    ];
+
+    /// <summary>
     /// Everything that is listed and no choice, page by page.
     /// </summary>
-    public static IReadOnlyList<Upgrade> Listed { get; } = [.. First, .. House, .. OwnRoom, .. Roof];
+    public static IReadOnlyList<Upgrade> Listed { get; } = [.. First, .. House, .. OwnRoom, .. Roof, .. Bunks];
 
     /// <summary>
     /// The choices for <paramref name="slot"/>.
