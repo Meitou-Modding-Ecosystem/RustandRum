@@ -26,7 +26,7 @@ sealed partial class BarPeople
     /// <summary>
     /// The game hour everybody stays up until after an alarm. Not saved.
     /// </summary>
-    double _up = double.MinValue;
+    double _up = double.MinValue, _upSince = -1;
 
     /// <summary>
     /// The guests in the bunkhouse or on their way to it.
@@ -36,8 +36,9 @@ sealed partial class BarPeople
     /// <summary>
     /// The beds to let: those that stand finished.
     /// </summary>
-    static List<Fixture> BedsOf(World world, BarSite bar) => bar.Bunk(world) is null ? []
-        : [.. bar.Pieces.Where(p => p.Key.StartsWith(Bunkhouse.Bed, StringComparison.Ordinal)).OrderBy(p => p.Key, StringComparer.Ordinal)
+    /// <param name="all">The first one too while it is kept for somebody (<see cref="FavourBook.KeepsBed"/>).</param>
+    List<Fixture> BedsOf(World world, BarSite bar, bool all = false) => bar.Bunk(world) is null ? []
+        : [.. bar.Pieces.Where(p => p.Key.StartsWith(Bunkhouse.Bed, StringComparison.Ordinal)).OrderBy(p => p.Key, StringComparer.Ordinal).Where(p => all || !_favours.KeepsBed(world.GameHours) || p.Key != Bunkhouse.Bed + "1")
             .Where(p => world.Buildings.Find(p.Value) is { Complete: true }).Select(p => world.Fixtures.OfBuilding(p.Value).FirstOrDefault(f => f.Kind == FixtureKind.Bed)).OfType<Fixture>()];
 
     /// <summary>
@@ -76,18 +77,7 @@ sealed partial class BarPeople
             return party with { Abed = -1, Until = books.Done.Contains(Upgrades.BunkStove) ? now + Breakfast : now };
         }
 
-        if (now >= _up && slots.Count > 0 && Prowler(world, bunk) is { } foe)
-        {
-            Once($"{world.Characters.Cold(foe)!.Name} is near the bunkhouse: everybody up");
-            _up = now + 0.5;
-        }
-
-        if (now < _up)
-        {
-            if (Floor(world, site, place.Shape.Reader(books.Stage == BarStage.House) with { Y = place.Shape.FloorAt[0] }) is { } inside)
-                foreach (int slot in slots) { Wake(world, slot); GoTo(world, slot, inside, 80); }
-            return party;
-        }
+        if (slots.Count > 0 && Alarm(world, bunk, site, books, slots, now)) return party;
 
         bool boots = books.Done.Contains(Upgrades.BunkSeats) && now % 24 is >= Bunkhouse.Dusk and < Bunkhouse.Dusk + Boots;
         List<Fixture>? beds = null;
@@ -102,11 +92,40 @@ sealed partial class BarPeople
             var me = world.Characters.IdOf(slot);
             if (beds.FirstOrDefault(b => b.Occupants.Count == 0 && lying?.Reserved(b, me) != true) is not { } bed) { Once("a guest finds no bed"); continue; }
 
-            if (cold.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
-            TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Sleep, TaskType.UseBed, TaskSource.Goal) { Site = bed.Id });
+            LieDown(world, slot, bed);
         }
 
         return party;
+    }
+
+    static void LieDown(World world, int slot, Fixture bed)
+    {
+        if (world.Characters.Cold(slot)!.Running?.Row == SeatRow) TaskStart.End(world, slot, TaskEnd.Stopped);
+        TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Sleep, TaskType.UseBed, TaskSource.Goal) { Site = bed.Id });
+    }
+
+    /// <summary>
+    /// Gets those who sleep there up and off to the bar while there is trouble. Whether there is.
+    /// </summary>
+    bool Alarm(World world, BuildSite bunk, BuildSite site, BarState books, List<int> slots, double now)
+    {
+        if (now >= _up)
+        {
+            if (Prowler(world, bunk) is not { } foe) _upSince = -1;
+            // Somebody who only stands about, an hour on, is no reason to lose a night's sleep.
+            else if (_upSince < 0 || now < _upSince + 1 || world.Characters.Cold(foe)!.InCombat)
+            {
+                Once($"{world.Characters.Cold(foe)!.Name} is near the bunkhouse: everybody up");
+                if (_upSince < 0) _upSince = now;
+                _up = now + 0.5;
+            }
+        }
+
+        if (now >= _up) return false;
+
+        if (Floor(world, site, place.Shape.Reader(books.Stage == BarStage.House) with { Y = place.Shape.FloorAt[0] }) is { } inside)
+            foreach (int slot in slots) { Wake(world, slot); GoTo(world, slot, inside, 80); }
+        return true;
     }
 
     /// <summary>

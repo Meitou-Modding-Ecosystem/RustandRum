@@ -34,6 +34,8 @@ static class BarRecords
     public const string Blackshifter = "358-ThreeLeggedBonedog.mod", BlackshifterSquad = "359-ThreeLeggedBonedog.mod", Loser = "346-ThreeLeggedBonedog.mod", LoserSquad = "347-ThreeLeggedBonedog.mod";
     public const string Runaway = "361-ThreeLeggedBonedog.mod", RunawaySquad = "362-ThreeLeggedBonedog.mod", Twinblade = "364-ThreeLeggedBonedog.mod", TwinbladeTwo = "365-ThreeLeggedBonedog.mod", TwinbladeSquad = "366-ThreeLeggedBonedog.mod";
     public const string StoneRat = "368-ThreeLeggedBonedog.mod", StoneRatTwo = "369-ThreeLeggedBonedog.mod", StoneRatSquad = "370-ThreeLeggedBonedog.mod";
+    public const string Sleeper = "389-ThreeLeggedBonedog.mod", SleeperSquad = "390-ThreeLeggedBonedog.mod";
+    const string SleeperTalk = "391-ThreeLeggedBonedog.mod";
     const string RunawayTalk = "363-ThreeLeggedBonedog.mod", TwinbladeTalk = "367-ThreeLeggedBonedog.mod", StoneRatTalk = "371-ThreeLeggedBonedog.mod";
     const string BlackshifterTalk = "360-ThreeLeggedBonedog.mod", LoserTalk = "349-ThreeLeggedBonedog.mod";
     const string GrayflayerTalk = "326-ThreeLeggedBonedog.mod", HoundTalk = "329-ThreeLeggedBonedog.mod";
@@ -164,8 +166,8 @@ static class BarRecords
         Squad(data, BlackshifterSquad, "A Blackshifter", Blackshifter, 0);
         Member(Loser, "Grayflayer", "48709-Dialogue.mod", LoserTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0), ("5276-chareditor.mod", 100, 0, 0));
         Squad(data, LoserSquad, "A Grayflayer who likes cards", Loser, 0);
-        GangsSay(data);
-        CardsSay(data);
+        var gray = GangsSay(data);
+        var shifter = CardsSay(data);
         Member(Runaway, "Drifter", "2205-gamedata.base", RunawayTalk, ("17-gamedata.quack", 100, 0, 0));
         Squad(data, RunawaySquad, "A drifter who is being looked for", Runaway, 0);
         Member(Twinblade, "Twinblade", "48715-Dialogue.mod", TwinbladeTalk, ("18019-gamedata.base", 100, 0, 0));
@@ -176,6 +178,10 @@ static class BarRecords
         Member(StoneRatTwo, "Stone Rat", "48710-Dialogue.mod", "", rats);
         Pack(StoneRatSquad, "Stone Rats", StoneRat, StoneRatTwo, 1);
         TroubleSays(data);
+        // Anybody: the two favours with a guest of the bunkhouse in them.
+        Member(Sleeper, "Drifter", "2205-gamedata.base", SleeperTalk, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 100, 0, 0));
+        Squad(data, SleeperSquad, "A drifter who wants a bed", Sleeper, 0);
+        BedsSay(data, gray, shifter);
 
         void Pack(string id, string name, string leads, string follows, int many)
         {
@@ -755,7 +761,7 @@ static class BarRecords
     /// <summary>
     /// The Blackshifter who wants the card table, and the Grayflayer who loses at it: numbers 700 on.
     /// </summary>
-    static void CardsSay(ModDataContext data)
+    static FcsRecord CardsSay(ModDataContext data)
     {
         var script = new Script(data, 700);
         string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
@@ -782,6 +788,7 @@ static class BarRecords
             You("A game's a game.", Reply.Shrug, "So it is. We've a few of our own."),
             You("The hiver goes. Now.", Reply.Expel, "You heard. Out. And mind your nose on the door."));
         Opens(loser, Bar.Errand.Going, "I'm off. I've nothing left to stay with.");
+        return shifter;
     }
 
     /// <summary>
@@ -838,7 +845,7 @@ static class BarRecords
     /// <summary>
     /// What the gangs' visitors say to whoever speaks to them: numbers 600 on. The Hounds have their manner of speech from the game.
     /// </summary>
-    static void GangsSay(ModDataContext data)
+    static FcsRecord GangsSay(ModDataContext data)
     {
         var script = new Script(data, 600);
         string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
@@ -874,9 +881,54 @@ static class BarRecords
         Opens(hound, Bar.Errand.Table, "Five of us, all the way from Shark, and not a drop. Rot's just there, and Rot is ours. A friend of the Hounds would say it's on the house, yah?", free, pay, gain);
         Opens(hound, Bar.Errand.Feast, "Good bar, this. Shame about your till, eh.");
         Opens(hound, Bar.Errand.Going, "Later, eh.");
+        return gray;
     }
 
-    static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);
+/// <summary>
+    /// The two favours with the bunkhouse in them: the Grayflayer with a crate, who sleeps on it or leaves without paying, and the Blackshifter who is owed:
+    /// numbers 1000 on. That the Blackshifters lend at twenty percent and break legs over it is the game's own.
+    /// </summary>
+    static void BedsSay(ModDataContext data, FcsRecord gray, FcsRecord shifter)
+    {
+        var script = new Script(data, 1000);
+        string Them(string text, params string[] then) => script.Line(false, text, [], 0, 100, then);
+        string You(string text, Reply does, string answer, params (int, int, int)[] when) => script.Line(true, text, when, (Told, (int)does), 100, Them(answer));
+        string Ask(string text, string answer, params string[] then) => script.Line(true, text, [], 0, 100, Them(answer, then));
+        void Opens(FcsRecord talk, Errand when, string text, params string[] then) => Ref(talk, "lines", (script.Line(false, text, [(Errand, (int)when, 0)], 0, 100, then), 100, 0, 0));
+
+        string under = You("Bed one.", Reply.Yes, "Under the mattress. Well, under the bed. It's a big crate. I'll be back when somebody's slept on it.");
+        string never = You("My guests sleep in those.", Reply.No, "That's what makes it clever. Never mind. I was never here.");
+        string find = Ask("What if somebody finds it?", "Then you'll say something clever. I'd start thinking now.", under, never);
+        Opens(gray, Bar.Errand.Mattress, $"Nice beds. I hear nobody looks under them. I've a crate that needs a night off the road. There's {FavourBook.CratePay:N0} cats in it.", under, never, find);
+        Opens(gray, Bar.Errand.Fetch, "Morning. How did our friend sleep?", You("Like a crate.", Reply.Take, "Still nailed shut. Somebody's dribbled on it. I don't want to know. Your cats."));
+
+        var guest = data.Add(SleeperTalk, FcsRecordType.Dialogue, "Sleeper talk");
+        guest.Bools["monologue"] = true;
+        Always(guest);
+        Opens(guest, Bar.Errand.Stuffed, "I only came for the bed.");
+        Opens(guest, Bar.Errand.Found, "There's a crate in my bed. I thought it was the bed.",
+            You("That's the pillow.", Reply.Pillow, "It's got nails in. I've had worse. I'll be telling people, though."),
+            You($"What crate? Breakfast's on me. ({FavourBook.Breakfast} cats)", Reply.Hush, "What crate? I never said crate. I said breakfast.", (Money, FavourBook.Breakfast, AtLeast)),
+            You("Keep it. It's yours.", Reply.Perk, "Mine? I've never had a crate. I'll need somewhere to put it."));
+        string bed = You("Bed one. Pay in the morning.", Reply.Yes, "You won't regret it. People generally tell me if they do.");
+        string first = You("Cats first.", Reply.No, "They're in my other coat. It's a long way off, my other coat.");
+        string why = Ask("Why not now?", "The Blackshifters have my cats. I let them have some, one card at a time. Then they lent me some, and now they want those back, and twenty percent.", bed, first);
+        Opens(guest, Bar.Errand.Credit, "A bed for the night, please. I'll pay in the morning. I'm always there in the morning.", bed, first, why);
+        Opens(guest, Bar.Errand.Abed, "Can't talk. Asleep.");
+        string charge = You("You owe me for a bed.", Reply.Charge, $"There's {FavourBook.Boot} in this boot. Take it. It was making me limp.");
+        string go = You("Go on. I never saw you.", Reply.LetGo, "You're a good sort. I'd put that in writing, but I'd have to leave an address.");
+        string legs = Ask("What about the Blackshifters?", "They break legs. I've only the two, and I'm about to need them.", charge, go);
+        Opens(guest, Bar.Errand.Slips, "Ah. I was just coming to look for you. Out here. In the dark.", charge, go, legs);
+        Opens(guest, Bar.Errand.Away, "Nothing to see. Boots on the wrong feet, that's all.");
+        Opens(guest, Bar.Errand.Going, "I'm off. Somewhere with fewer people who know me.");
+
+        Opens(shifter, Bar.Errand.Debt, $"A drifter had a bed here. They also had a loan, at our tables, and went for a walk with it. {FavourBook.Debt} cats, with interest. Which way?",
+            You("Up the road. Boots on the wrong feet.", Reply.Tell, "Then we'll know the footprints. Something for your trouble."),
+            You("Never seen them.", Reply.Never, "Somebody in your bed, and you never saw them. Very private, your beds. I'll tell Big Darkbrow."),
+            You($"I'll pay it. ({FavourBook.Debt} cats)", Reply.Cover, "You'll pay it. For a stranger. Do you play cards at all?", (Money, FavourBook.Debt, AtLeast)));
+    }
+
+        static void Always(FcsRecord r) => (r.Floats["chance permanent"], r.Floats["chance temporary"]) = (100, 100);
 
     #endregion
 

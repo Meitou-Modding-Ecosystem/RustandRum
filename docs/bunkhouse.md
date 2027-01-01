@@ -1,6 +1,6 @@
 # The bunkhouse: beds for the guests
 
-Built, but not for sale yet: only with `THREELEGGEDBONEDOG_BUNK=1` in the environment, or in a build made with `-p:Bunk=1`. The favours are still to come. The idea is malebolgiabalaam's, who had Jame's
+Built, but not for sale yet: only with `THREELEGGEDBONEDOG_BUNK=1` in the environment, or in a build made with `-p:Bunk=1`. The idea is malebolgiabalaam's, who had Jame's
 Fiefdom in mind.
 
 **In one line:** a second building beside the bar, where the evening's drinkers pay a little to sleep it off.
@@ -57,13 +57,12 @@ The left page draws the building with what is next in red, as it does for the ba
 
 ## Favours (the swamp only)
 
-They come after the first five, one at a time as before. Who asks and how they would say it is **not checked yet**: each gets its own lore check before a word is written.
+They come after the first five, one at a time as before. What they are, who asks and the lore behind them is in [swamp-bar.md](swamp-bar.md#two-more-with-the-bunkhouse).
 
-1. **Under the mattress.** A parcel goes under one of the beds, and that night a guest rents that very bed. Move it while they drink, or hope they sleep soundly. It reuses the parcel's three hiding places.
-2. **Somebody's sleeping it off.** A gang wants one of its own kept in a bed for two nights, and no questions. On the second night another gang comes asking who is in bed four.
-3. **Gone by morning.** A guest slips out without paying. Let them go, or catch them on the road and choose between the cats and a favour owed.
-
-Two are enough for the first version: 1 and 3. The second needs the most lines and the most lore.
+1. **Under the mattress.** Built.
+2. **Gone by morning.** Built.
+3. **Somebody's sleeping it off.** Not built. A gang wants one of its own kept in a bed for two nights, and no questions. On the second night another gang comes asking who is in bed four. It needs the most lines
+   and the most lore.
 
 ## The order of work
 
@@ -71,7 +70,7 @@ Two are enough for the first version: 1 and 3. The second needs the most lines a
 2. Guests going to bed, sleeping, waking and leaving. Saved and loaded while they sleep.
 3. Waking and running when there is trouble.
 4. The ledger's page, its drawings and the other upgrades.
-5. Favours 1 and 3, after their lore check.
+5. Favours 1 and 2, after their lore check. Favour 3 after them.
 6. Long runs at both bars with and without trouble, then a play test.
 
 The Hub gets steps 1 to 4 and 6. Nothing in its bar changes for those who don't buy it.
@@ -84,5 +83,7 @@ In a running game driven by a script, with cats given and the clock moved on, in
 - A game saved with everybody asleep loads with everybody asleep.
 - Eight blood spiders put down by the swamp's door: all eight guests got up, reached the bar unhurt and went back to bed once it was over.
 - They get up around six. With a stove they have a drink before they go.
+- Both favours with a bed in them, from the first word to the last, in the swamp.
+- Somebody hostile who only stands about nearby gets everybody up for an hour. After that they go back to bed unless there is a fight.
 
 If something the player has built stands where it would go, the ledger says so and takes no cats.

@@ -60,6 +60,14 @@ static class GangPages
         Errand.Hunt => "The Twinblades are counting your guests.",
         Errand.Dues => "Two Stone Rats want protection money.",
         Errand.Lean => "Two Stone Rats are standing about. Nobody pays.",
+        Errand.Mattress => "A Grayflayer is asking about the beds.",
+        Errand.Stuffed or Errand.Found => "There's a crate under bed one. It gets fetched.",
+        Errand.Fetch => "A Grayflayer is back for a crate.",
+        Errand.Credit => "A drifter wants a bed, and to pay later.",
+        Errand.Abed => "Bed one pays in the morning.",
+        Errand.Slips => "Bed one is not paying in the morning.",
+        Errand.Away => "Bed one left early. Somebody will ask.",
+        Errand.Debt => "A Blackshifter is looking for somebody.",
         Errand.Seek => "A Hound is asking after a parcel.",
         Errand.Collect or Errand.Empty => "A Grayflayer is back for a parcel.",
         Errand.Feast => "The Hounds are drinking for nothing.",
@@ -84,6 +92,14 @@ static class GangPages
         Errand.Hidden or Errand.Hunt => new("Somebody at your tables", "a drifter", book.Sought && book.Now == Errand.Hidden ? "The Twinblades have been. Let them sit until morning."
             : "Let them sit with the others until morning. The Twinblades come at night.", "Whatever they have on them"),
         Errand.Dawn => new("Somebody at your tables", "a drifter", "It is morning, and they want to thank you.", "Whatever they have on them"),
+        Errand.Stuffed or Errand.Found or Errand.Fetch => new("Under the mattress", "The Grayflayers",
+            book.Now == Errand.Fetch ? "They are here for the crate. Give it back."
+            : book.Now == Errand.Found ? "Somebody found the crate in their bed, and wants a word."
+            : book.Mentioned ? "It is under bed one. Keep it there until they come back for it."
+            : "It is under bed one. Keep it there overnight, whoever sleeps on it.", $"{FavourBook.CratePay:N0} cats"),
+        Errand.Abed or Errand.Slips => new("Gone by morning", "a drifter", book.Now == Errand.Slips ? "They are leaving, by the bunkhouse steps. Have a word before the boots are on."
+            : "Bed one pays in the morning. See that it is still there.", "The price of a bed"),
+        Errand.Away or Errand.Debt => new("Gone by morning", "a drifter", book.Now == Errand.Debt ? "A Blackshifter wants to know which way they went." : "Bed one left early. Somebody will be asking.", ""),
         Errand.Lean => new("Two Stone Rats", "The Stone Rats", $"Pay them {FavourBook.Dues:N0} cats, find somebody they are afraid of, or wait until they get bored. Nobody pays for a drink next to them.", ""),
         _ => null,
     };

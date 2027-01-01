@@ -71,6 +71,23 @@ enum Errand
     /// </summary>
     Dues = 16,
     Lean = 17,
+
+    /// <summary>
+    /// A Grayflayer has a crate for under a bed, it is there and somebody sleeps on it, who has found it, and the Grayflayer is back for it.
+    /// </summary>
+    Mattress = 18,
+    Stuffed = 19,
+    Found = 20,
+    Fetch = 21,
+
+    /// <summary>
+    /// A drifter wants a bed and to pay in the morning, sleeps in it, creeps out before then, is gone, and a Blackshifter asks where to.
+    /// </summary>
+    Credit = 22,
+    Abed = 23,
+    Slips = 24,
+    Away = 25,
+    Debt = 26,
 }
 
 /// <summary>
@@ -113,6 +130,22 @@ enum Reply
     Grim = 17,
     Bluff = 18,
     Him = 19,
+
+    /// <summary>
+    /// What whoever found the crate in their bed is told: it's the pillow, breakfast is free, and they can have it.
+    /// </summary>
+    Pillow = 20,
+    Hush = 21,
+    Perk = 22,
+
+    /// <summary>
+    /// What the drifter with their boots in their hand is told, and the Blackshifter after them.
+    /// </summary>
+    Charge = 23,
+    LetGo = 24,
+    Tell = 25,
+    Never = 26,
+    Cover = 27,
 }
 
 /// <summary>
@@ -120,7 +153,8 @@ enum Reply
 /// </summary>
 sealed class FavourBook
 {
-    public const int Most = 5, ParcelPay = 1_000, KeptRenown = 3, FeastRenown = 3, Places = 3, Rounds = 4, Cut = 150, Loss = 500, CrookedRenown = 2, Bounty = 1_500, SoldRenown = 3, Thanks = 300, SavedRenown = 3, Dues = 1_500;
+    public const int Most = 5, ParcelPay = 1_000, KeptRenown = 3, FeastRenown = 3, Places = 3, Rounds = 4, Cut = 150, Loss = 500, CrookedRenown = 2, Bounty = 1_500, SoldRenown = 3, Thanks = 300, SavedRenown = 3, Dues = 1_500,
+        CratePay = 1_200, Breakfast = 200, Boot = 60, Tip = 400, Debt = 800, ToldRenown = 2;
 
     /// <summary>
     /// The game hours: an offer stands, a parcel is kept, the Hounds stay, they drink for nothing, between two favours, until another comes for one lost on the way, a night's cards, and the Stone Rats stand about.
@@ -128,9 +162,9 @@ sealed class FavourBook
     public const double Waits = 8, Keeps = 48, Stays = 8, Free = 24, Between = 24, Again = 6, Plays = 10, Leans = 6;
 
     /// <summary>
-    /// The favours in the order they come round; the cards only once there is a table for them. One seen through never comes back.
+    /// The favours in the order they come round; the cards only once there is a table for them, the last two a bunkhouse. One seen through never comes back.
     /// </summary>
-    static readonly Errand[] Round = [Errand.Parcel, Errand.Table, Errand.Cards, Errand.Hide, Errand.Dues];
+    static readonly Errand[] Round = [Errand.Parcel, Errand.Table, Errand.Cards, Errand.Hide, Errand.Dues, Errand.Mattress, Errand.Credit];
 
     readonly int[] _standing = new int[5];
     readonly string[] _last = ["", "", "", "", ""];
@@ -182,6 +216,8 @@ sealed class FavourBook
         Errand.Game or Errand.Sore => Errand.Cards,
         Errand.Hidden or Errand.Hunt or Errand.Dawn => Errand.Hide,
         Errand.Lean => Errand.Dues,
+        Errand.Stuffed or Errand.Found or Errand.Fetch => Errand.Mattress,
+        Errand.Abed or Errand.Slips or Errand.Away or Errand.Debt => Errand.Credit,
         Errand.Seek or Errand.Held or Errand.Collect or Errand.Empty => Errand.Parcel,
         _ => errand,
     });
@@ -204,8 +240,11 @@ sealed class FavourBook
     /// What the next visitor would come for at game hour <paramref name="now"/>; null for nobody. Asked only while the player is there to see it.
     /// </summary>
     /// <param name="cards">Whether there is a card table with its dealer at it.</param>
-    public Errand? Due(double now, bool cards = false)
+    /// <param name="beds">Whether there is a bunkhouse to sleep in.</param>
+    public Errand? Due(double now, bool cards = false, bool beds = false)
     {
+        if (Now == Errand.Stuffed) return Mentioned && now >= CollectAt ? Errand.Fetch : null;
+        if (Now == Errand.Away) return now >= CollectAt ? Errand.Debt : null;
         if (Now == Errand.Held)
             // However long the player was away, the owners look for it before it is fetched.
             return !Sought && Spot >= 0 ? now >= SeekAt ? Errand.Seek : null : now >= CollectAt ? Spot >= 0 ? Errand.Collect : Errand.Empty : null;
@@ -214,7 +253,8 @@ sealed class FavourBook
         if (Next < 0) Next = now + 6;
         if (now < Next) return null;
         for (int i = 0; i < Round.Length; i++)
-            if (Round[(Asked + i) % Round.Length] is var next && !Finished(next) && (next != Errand.Cards || cards)) return next;
+            if (Round[(Asked + i) % Round.Length] is var next && !Finished(next) && (next != Errand.Cards || cards) && (next != Errand.Mattress || beds)
+                && (next != Errand.Credit || beds && now % 24 is >= 18 and < 23)) return next;
         return null;
     }
 
@@ -326,9 +366,98 @@ sealed class FavourBook
                 Change(Gang.StoneRats, -1, "You have their Plank.");
                 Kept(now);
                 return 0;
+            case (Errand.Mattress, Reply.No):
+                Change(Gang.Grayflayers, -1, "You wouldn't put their crate under a bed.");
+                Rest(now);
+                return 0;
+            case (Errand.Mattress, Reply.Yes):
+                (Now, Sought, Mentioned, SeekAt) = (Errand.Stuffed, false, false, Following(now + 1, 21));
+                _last[(int)Gang.Grayflayers] = "Their crate is under one of your beds.";
+                return 0;
+            case (Errand.Found, Reply.Pillow or Reply.Hush):
+                (Now, Mentioned, CollectAt) = (Errand.Stuffed, true, now + Again);
+                return reply == Reply.Hush ? -Breakfast : 0;
+            case (Errand.Found, Reply.Perk):
+                Change(Gang.Grayflayers, -2, "You gave their crate to somebody who slept on it.");
+                Rest(now);
+                return 0;
+            case (Errand.Fetch, Reply.Take):
+                Change(Gang.Grayflayers, 2, "You let somebody sleep on their crate, and said nothing.");
+                Kept(now);
+                return CratePay;
+            case (Errand.Credit, Reply.No):
+                Rest(now);
+                return 0;
+            case (Errand.Credit, Reply.Yes):
+                (Now, CollectAt) = (Errand.Abed, Following(now + 2, 4));
+                return 0;
+            case (Errand.Slips, Reply.Charge or Reply.LetGo):
+                Slipped(now);
+                return reply == Reply.Charge ? Boot : 0;
+            case (Errand.Debt, Reply.Tell):
+                Change(Gang.Blackshifters, 2, "You told them which way somebody went.");
+                Kept(now);
+                return Tip;
+            case (Errand.Debt, Reply.Never):
+                Change(Gang.Blackshifters, -1, "Somebody slept in your bed, and you never saw them.");
+                Kept(now);
+                return 0;
+            case (Errand.Debt, Reply.Cover):
+                Change(Gang.Blackshifters, 1, "You paid what somebody else owed them.");
+                Kept(now);
+                return -Debt;
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// Whether somebody is here for a bed: on the way to it, in it, or up again with something still to say.
+    /// </summary>
+    public bool Sleeps => Now is Errand.Found or Errand.Abed or Errand.Slips || Now == Errand.Stuffed && !Mentioned;
+
+    /// <summary>
+    /// Whether the first bed is kept for them: from the evening they come, as others may still lie in it until then.
+    /// </summary>
+    public bool KeepsBed(double now) => Now == Errand.Abed || Now == Errand.Stuffed && !Mentioned && (Sought || now >= SeekAt - 3);
+
+    /// <summary>
+    /// Whether the crate is under the bed.
+    /// </summary>
+    public bool Crate => Now is Errand.Stuffed or Errand.Found or Errand.Fetch;
+
+    /// <summary>
+    /// Whoever rented the bed with the crate under it goes to sleep.
+    /// </summary>
+    public void TurnsIn(double now)
+    {
+        if (Now == Errand.Stuffed && !Sought) (Sought, CollectAt) = (true, Following(now + 2, 6));
+    }
+
+    /// <summary>
+    /// It is time to get up: to ask about a crate, or to be off before anybody asks for cats.
+    /// </summary>
+    public bool Wakes(double now)
+    {
+        if (!Sleeps || Now == Errand.Stuffed && !Sought || Now is Errand.Found or Errand.Slips || now < CollectAt) return false;
+
+        (Now, Until) = Now == Errand.Stuffed ? (Errand.Found, now + Waits) : (Errand.Slips, now + 1);
+        return true;
+    }
+
+    /// <summary>
+    /// The drifter is off. Somebody will be asking.
+    /// </summary>
+    public void Slipped(double now) => (Now, CollectAt) = (Errand.Away, now + 5);
+
+    /// <summary>
+    /// Whoever slept here is gone before their time: lost on the way, or the player's people went for them.
+    /// </summary>
+    public void Missing(double now, bool struck)
+    {
+        if (Now == Errand.Found || Now == Errand.Stuffed && struck) (Now, Mentioned, CollectAt) = (Errand.Stuffed, true, now + Again);
+        else if (Now == Errand.Stuffed) (Sought, SeekAt) = (false, now + Again);
+        else if (Now is Errand.Abed or Errand.Slips) Slipped(now);
     }
 
     /// <summary>
@@ -411,6 +540,8 @@ sealed class FavourBook
         else if (Now == Errand.Hunt) Now = Errand.Hidden;
         // The parcel is fetched another time.
         else if (Now == Errand.Collect) (Now, CollectAt) = (Errand.Held, now + 12);
+        else if (Now == Errand.Fetch) (Now, CollectAt) = (Errand.Stuffed, now + 12);
+        else if (Now == Errand.Debt) (Now, CollectAt) = (Errand.Away, now + 12);
         else Rest(now);
     }
 
@@ -421,6 +552,8 @@ sealed class FavourBook
     {
         if (Now == Errand.Seek) (Now, Sought, SeekAt) = (Errand.Held, false, now + Again);
         else if (Now is Errand.Collect or Errand.Empty) (Now, CollectAt) = (Errand.Held, now + Again);
+        else if (Now == Errand.Fetch) (Now, CollectAt) = (Errand.Stuffed, now + Again);
+        else if (Now == Errand.Debt) (Now, CollectAt) = (Errand.Away, now + Again);
         else if (Now == Errand.Hunt) (Now, Sought, SeekAt) = (Errand.Hidden, false, now + Again);
         else if (Array.IndexOf(Round, Now) is >= 0 and var turn) (Now, Asked, Next) = (Errand.None, turn, now + Again);
         else Over(now);
@@ -431,7 +564,7 @@ sealed class FavourBook
     /// </summary>
     public void Attacked(double now)
     {
-        if (Now != Errand.Hide) Change(Theirs, -3, "You drew a blade on them.");
+        if (Now is not (Errand.Hide or Errand.Credit)) Change(Theirs, -3, "You drew a blade on them.");
         if (Now == Errand.Hunt) { Now = Errand.Hidden; return; }
         if (Now == Errand.Seek) { Now = Errand.Held; return; }
 
@@ -454,7 +587,7 @@ sealed class FavourBook
     public Gang Theirs => Now switch
     {
         Errand.Seek or Errand.Table or Errand.Feast => Gang.Hounds,
-        Errand.Cards or Errand.Game or Errand.Sore => Gang.Blackshifters,
+        Errand.Cards or Errand.Game or Errand.Sore or Errand.Credit or Errand.Abed or Errand.Slips or Errand.Away or Errand.Debt => Gang.Blackshifters,
         Errand.Hide or Errand.Hidden or Errand.Hunt or Errand.Dawn => Gang.Twinblades,
         Errand.Dues or Errand.Lean => Gang.StoneRats,
         _ => Gang.Grayflayers,
@@ -491,6 +624,8 @@ sealed class FavourBook
     {
         if (Now == Errand.Held) { if (!Sought && Spot >= 0) SeekAt = now; else CollectAt = now; }
         else if (Now == Errand.Hidden) { if (!Sought) SeekAt = now; else CollectAt = now; }
+        else if (Now == Errand.Stuffed) { if (Sought) CollectAt = now; else SeekAt = now; }
+        else if (Now is Errand.Abed or Errand.Away) CollectAt = now;
         else if (Now is Errand.Feast or Errand.Lean) Until = now;
         else Next = now;
     }

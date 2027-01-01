@@ -177,6 +177,25 @@ sealed partial class BarPeople
                 (_called, _going) = (false, false);
                 world.Post("A drifter sits at your tables, and hopes to look like all the others.");
                 break;
+            case (Errand.Credit, Reply.Yes) when squad is not null:
+                (_loser, _loserSent, _loserSeen) = (_favours.Visitor, true, true);
+                squad.ModTag = LoserTag;
+                (_called, _going) = (false, false);
+                world.Post("A drifter has bed one, and pays in the morning.");
+                break;
+            case (Errand.Debt, Reply.Tell):
+                books.Lose(FavourBook.ToldRenown);
+                world.Post($"{FavourBook.Tip:N0} cats from the Blackshifters. Word gets round who told them.");
+                Guestbook.Note($"Told the Blackshifters which way a guest of {place.Called} went.");
+                break;
+            case (Errand.Debt, Reply.Never):
+                books.Earn(FavourBook.ToldRenown);
+                Guestbook.Note($"Never saw the guest the Blackshifters were after at {place.Called}.");
+                break;
+            case (Errand.Debt, Reply.Cover):
+                books.Earn(FavourBook.ToldRenown + 1);
+                Guestbook.Note($"Paid a stranger's debt to the Blackshifters at {place.Called}.");
+                break;
             case (Errand.Hunt, Reply.Give):
                 books.Lose(FavourBook.SoldRenown);
                 if (_hider >= 0)

@@ -57,12 +57,15 @@ sealed partial class BarPeople
     /// <summary>
     /// What the visitor is here for, as the talk asks.
     /// </summary>
-    public int ErrandNow => _favours.Now != Errand.Dawn && (_going || _looksAt >= 0) ? (int)Errand.Going : (int)_favours.Now;
+    public int ErrandNow => _favours.Now is not (Errand.Dawn or Errand.Found or Errand.Slips) && (_going || _looksAt >= 0) ? (int)Errand.Going : (int)_favours.Now;
 
     /// <summary>
     /// The parcel, where it is hidden.
     /// </summary>
-    public Piece? Parcel(bool second) => _favours.Spot is >= 0 and var spot && place.Shape.Hides(second) is { Count: > 0 } hides
+    public Piece? Parcel(bool second, IReadOnlySet<string> done) => _favours.Crate
+        // Under the first bed, with an end sticking out at its foot.
+        ? place.Shape.Of(second, done).FirstOrDefault(p => p.Key == Bunkhouse.Bed + "1") is { } bed ? bed with { Key = "parcel", Record = BarRecords.Parcel, Z = bed.Z + 17 } : null
+        : _favours.Spot is >= 0 and var spot && place.Shape.Hides(second) is { Count: > 0 } hides
         ? new Piece("parcel", BarRecords.Parcel, hides[spot].X, hides[spot].Z, hides[spot].Yaw) : null;
 
     void StepFavours(World world, BarSite bar, BuildSite site, BarState books, Vector3 post)
@@ -78,15 +81,17 @@ sealed partial class BarPeople
         if (bar.PlayerNear(world, Sight)) Rumour(world, now);
         StepLoserOut(world, site, post);
         StepHidden(world, bar, site, books, post, now);
+        StepSleeper(world, bar, site, books, post, now);
         if (Quips(world, now)) return;
 
         if (!_called)
         {
             if (!bar.Ready || !books.Pouring || books.Work == BarState.RaiseHouse || !bar.PlayerNear(world, Sight) || world.Fixtures.AllDoorsLocked(site.Id)) return;
-            if (_favours.Due(now, Dealing(world) is not null) is not { } errand || RoadEnd(world, site, post) is not { } road) return;
+            if (_favours.Due(now, Dealing(world) is not null, bar.Bunk(world) is not null) is not { } errand || RoadEnd(world, site, post) is not { } road) return;
 
             string template = errand switch { Errand.Table => BarRecords.HoundTable, Errand.Seek => BarRecords.HoundSquad, Errand.Cards => BarRecords.BlackshifterSquad,
-                Errand.Hide => BarRecords.RunawaySquad, Errand.Hunt => BarRecords.TwinbladeSquad, Errand.Dues => BarRecords.StoneRatSquad, _ => BarRecords.GrayflayerSquad };
+                Errand.Hide => BarRecords.RunawaySquad, Errand.Hunt => BarRecords.TwinbladeSquad, Errand.Dues => BarRecords.StoneRatSquad,
+                Errand.Credit => BarRecords.SleeperSquad, Errand.Debt => BarRecords.BlackshifterSquad, _ => BarRecords.GrayflayerSquad };
             if (!Send(world, bar, template, place.FavourTag + (_favours.Visitor + 1), road, 0, 80, 0)) return;
 
             _favours.Begin(errand, now);
@@ -124,7 +129,7 @@ sealed partial class BarPeople
         if (Struck(world, slots))
         {
             log($"favour: the player's people went for the visitor ({_favours.Now})");
-            if (_favours.Now == Errand.Hide) Turned(world, books);
+            if (_favours.Now is Errand.Hide or Errand.Credit) Turned(world, books);
             else world.Post($"The {(_favours.Theirs == Gang.StoneRats ? "Stone Rats" : _favours.Theirs)} won't forget that.");
             _favours.Attacked(now);
             // Once it is over whoever can walk goes home, or they would stand about in the bar for good.
@@ -182,7 +187,8 @@ sealed partial class BarPeople
 
             // Not spoken to: a seeker looks for himself, and a parcel that is there is fetched and paid for all the same.
             if (_favours.Now == Errand.Seek) { Deny(world, now); return; }
-            if (_favours.Now == Errand.Collect) { Answer(world, books, Reply.Take); return; }
+            if (_favours.Now == Errand.Debt) { Answer(world, books, Reply.Never); return; }
+            if (_favours.Now is Errand.Collect or Errand.Fetch) { Answer(world, books, Reply.Take); return; }
 
             log($"favour: nobody spoke to visitor {_favours.Visitor}");
             _favours.Over(now);
@@ -202,6 +208,9 @@ sealed partial class BarPeople
             Errand.Cards => $"A Blackshifter at {place.Called} has an offer.",
             Errand.Hide => $"A drifter at {place.Called} needs help.",
             Errand.Hunt => $"The Twinblades are at {place.Called}, and looking for somebody.",
+            Errand.Mattress => $"A Grayflayer at {place.Called} is asking about the beds.",
+            Errand.Credit => $"A drifter at {place.Called} wants a bed for the night.",
+            Errand.Debt => $"A Blackshifter at {place.Called} is looking for somebody.",
             Errand.Dues => $"Two Stone Rats at {place.Called} are here about protection.",
             Errand.Lean => "The Stone Rats are standing about, and nobody will pay for a drink next to them.",
             _ => $"A Grayflayer at {place.Called} wants a word.",
@@ -237,6 +246,10 @@ sealed partial class BarPeople
         Errand.Hunt => ["Evening, all. Don't get up. We'll come to you.", "Such healthy people in here.", "Somebody's a long way from their ransom."],
         Errand.Dues => ["Nice bar. Does it burn?", "You're not meant to ask them that.", "It's in danger, this bar.", "From us. He forgot to say from us."],
         Errand.Lean => ["We're leaning. This is us leaning.", "I'm not leaning. It's sticky.", "Is it working?", "Dunno. Ask Al."],
+        Errand.Mattress => ["Just looking at your beds.", "Firm, are they? Good. Firm's good."],
+        Errand.Fetch => ["I've come about the bed. Not to sleep in it.", "Somebody's had a lie-in."],
+        Errand.Credit => ["Any beds left? Quiet ones?", "Is there a back way out? I'm only asking."],
+        Errand.Debt => ["Somebody slept here. Somebody who owes us.", "I can wait. It's twenty percent a week."],
         Errand.Cards => ["Owner? I've an offer. It's about your table.", "I like this table. I like who sits at it.", "No hurry. The house never hurries."],
         _ => ["Who runs this place, eh?", "Hoy! Five of us, and nobody pouring!", "Dry walk from Shark. Very dry."],
     };
@@ -292,12 +305,13 @@ sealed partial class BarPeople
     {
         double now = world.GameHours;
         if (_favours.Now == Errand.Dawn) { Thanked(world, books, reply, now); return; }
+        if (_favours.Now is Errand.Found or Errand.Slips) { Woken(world, books, reply, now); return; }
         if (!_called || _going || _looksAt >= 0) return;
         if (reply == Reply.Deny && _favours.Now == Errand.Hunt) { (_looksAt, _looksUntil) = (Heads, now + Looks); return; }
         if (reply == Reply.Deny) { if (_favours.Now == Errand.Seek) Deny(world, now); return; }
 
         var asked = _favours.Now;
-        if (reply == Reply.Refund && world.Player.Money < FavourBook.Loss || reply == Reply.Pay && world.Player.Money < FavourBook.Dues || reply == Reply.Him && Minder(world) is null
+        if (reply == Reply.Refund && world.Player.Money < FavourBook.Loss || reply == Reply.Pay && world.Player.Money < FavourBook.Dues || reply == Reply.Him && Minder(world) is null || reply == Reply.Cover && world.Player.Money < FavourBook.Debt
             || _favours.Answer(reply, now) is not { } pays) return;
 
         log($"favour: {asked}, {reply}");
@@ -310,9 +324,16 @@ sealed partial class BarPeople
         }
         else if (reply == Reply.HandOver) Guestbook.Note($"Gave the Hounds back a parcel the Grayflayers had hidden at {place.Called}.");
 
+        else if (asked == Errand.Fetch)
+        {
+            books.Earn(FavourBook.KeptRenown);
+            world.Post($"{pays:N0} cats from the Grayflayers.");
+            Guestbook.Note($"Let somebody sleep on a Grayflayer crate at {place.Called}, and said it was the pillow.");
+        }
+
         if (asked == Errand.Sore) Settled(world, books, reply);
-        if (asked is Errand.Hide or Errand.Hunt or Errand.Dues or Errand.Lean) After(world, books, asked, reply);
-        if (_favours.Now == Errand.Hidden && asked == Errand.Hide) return;
+        if (asked is Errand.Hide or Errand.Hunt or Errand.Dues or Errand.Lean or Errand.Credit or Errand.Debt) After(world, books, asked, reply);
+        if (_favours.Now == Errand.Hidden && asked == Errand.Hide || _favours.Now == Errand.Abed) return;
         if (_favours.Now == Errand.Lean) (_mutter, _mutters) = (0, now + 0.2);
         else if (_favours.Now == Errand.Game) (_loser, _loserSent, _rounds, _mutter, _mutters) = (_favours.Visitor, false, 0, 0, now + 0.2);
         else if (_favours.Now == Errand.Feast)

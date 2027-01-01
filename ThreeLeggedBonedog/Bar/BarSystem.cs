@@ -324,7 +324,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// </summary>
     void Follow(World world, bool people = true)
     {
-        if (_site is not null) _site.Extra = _people!.Parcel(_bar.Stage == BarStage.House);
+        if (_site is not null) _site.Extra = _people!.Parcel(_bar.Stage == BarStage.House, _bar.Done);
         if (_site?.Step(world, _bar) is { } site)
         {
             if (people) _people!.Step(world, _site, site, _bar);

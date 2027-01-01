@@ -63,6 +63,11 @@ whichever gang was pleased. One refused, or cut short, doesn't, and another alwa
 | The drifter, sold | Twinblades, 1,500 cats | 3 renown |
 | The drifter, "Never seen them" | 3 renown and 300 cats, or 4 renown | Nobody |
 | The drifter, stood up for | 4 renown and 300 cats, or 5 renown | Twinblades |
+| The crate, kept | Grayflayers, 1,200 cats, 3 renown | 1 renown for "That's the pillow", or 200 cats for breakfast |
+| The crate, given to whoever slept on it | 1 renown | Grayflayers |
+| The sleeper's trail, told | Blackshifters, 400 cats | 2 renown |
+| The sleeper, never seen | 2 renown | Blackshifters a little |
+| The sleeper's debt, paid | Blackshifters a little, 3 renown | 800 cats |
 | Protection, paid | Stone Rats | 1,500 cats |
 | Protection, refused | 1 renown | Stone Rats twice over, and nobody pays for a drink while they stand about |
 | Protection, and the bouncer | Nobody | Stone Rats a little |
@@ -96,7 +101,19 @@ One at a time, every two or three days, and only while your squad is near. Sayin
    them once, and they are glad to see him.
 
 The next favour comes 24 hours after the last one is over, however it ended. One seen through never comes back. One turned down, failed or
-missed comes round again after the others, so nobody can be stuck short of the Inn. With all five done no more visitors come.
+missed comes round again after the others, so nobody can be stuck short of the Inn. With all of them done no more visitors come.
+
+## Two more, with the bunkhouse
+
+Built, and asked only once the bunkhouse stands, which isn't for sale yet ([bunkhouse.md](bunkhouse.md)). `Bar/BarPeople.Sleeper.cs`.
+
+6. **Under the mattress** (Grayflayers). A crate goes under bed one for a night. A drifter comes that evening, is given that very bed, and wants a word in the morning. Tell them it's the pillow, buy them breakfast,
+   or let them have it. Later the Grayflayer is back for it.
+7. **Gone by morning** (a drifter, and the Blackshifters). Asked between six and eleven in the evening: a bed, to be paid for in the morning. At four they creep out and put their boots on at the foot of the steps.
+   Catch them there for what is in a boot, or wave them off, or sleep through it. Hours later a Blackshifter asks which way they went: say so, say nothing, or pay the 800 cats.
+
+Lore, checked 2027-01-01 against the gangs' pages on the wiki and the game's own lines: the Grayflayers' smugglers move things quietly and steal "only from the bad". The Blackshifters run the casinos, lend at
+twenty percent for seven days and threaten legs, and the game has drifters with casino debts who need to skip town. Both gangs and the drifters speak in the base game.
 
 ## Renown
 

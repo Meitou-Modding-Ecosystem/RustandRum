@@ -159,7 +159,7 @@ sealed partial class BarPeople
     /// </summary>
     void StepLoserOut(World world, BuildSite site, Vector3 post)
     {
-        if (!_loserSent || _favours.Now is Errand.Hidden or Errand.Hunt or Errand.Dawn || _called && !_going && _favours.Now is Errand.Game or Errand.Sore || _quips.Count > 0) return;
+        if (!_loserSent || _favours.Now is Errand.Hidden or Errand.Hunt or Errand.Dawn || _called && !_going && _favours.Now is Errand.Game or Errand.Sore || _quips.Count > 0 || _favours.Sleeps) return;
 
         if (Find(world, LoserTag) is not { } squad) { _loserSent = false; return; }
 
