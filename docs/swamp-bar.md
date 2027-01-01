@@ -161,6 +161,12 @@ Built: the game's own swamp lookout tower, scaled down (`BarRecords.WatchPost`),
 - **What Squint shoots at:** whoever the bouncer would step in against (`BarPeople.Trouble`), besides what a gunner of the game's shoots at by themselves:
   their own faction's enemies. They are told of it, since a lookout only looks where the barrel points. The crossbow works from 1.4 m over where it is
   seen: a turret a mod hands out doesn't know what it stands on, and lower down the tower's own floor holds back most shots at the path.
+- **Nobody to hit:** the game's turret never gives up a target it can't hit, and stays pointed at the last one. So a loaded crossbow aimed ten seconds at somebody (twenty if they are fighting) without a shot drops them until they move or start to fight
+  (`BarPeople.Aim`, refused through the engagement filter), and after ten seconds with nobody it turns to the front (`TurretRest`, which reads the
+  engine's turret state by name and does nothing where a game has none). With the lookout down it stays as it was last aimed, as any turret of
+  the game's does, and turns once they are back up.
+- **No trees:** the game grows trees with no look at buildings, but never on a road. `Clearing` lays the least weight of road there is, which can't be
+  seen, under the bar, the watch post and the bunkhouse, through the game's own map patches. The save keeps the patch.
 - **A better crossbow** later: on the Inn's page for 8,000 cats, with the watch post standing. The game's Mounted Crossbow Mk II (`BarRecords.BetterCrossbow`) takes
   the first one's place; no renown, and it stays when the lookout is lost.
 - **Lost:** a dead lookout is gone. The page then offers another for 1,000 cats, with no renown for it.

@@ -61,7 +61,7 @@ sealed record BarSign(string Site, Vector3 At, bool NoteUp, string Counter = "",
 /// <see cref="BarSite"/> and <see cref="BarPeople"/> follow the books. Without a population to belong to (a test's bare world) there are only books.
 /// </summary>
 sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? data = null, ConstructionSystem? construction = null,
-    PopulationSystem? population = null, ProductionSystem? production = null, Action<SimCommand>? enqueue = null, BarPlace? place = null)
+    PopulationSystem? population = null, ProductionSystem? production = null, Action<SimCommand>? enqueue = null, BarPlace? place = null, ModMaps? maps = null)
     : ITickSystem, IModSaveData, IWorldReady, IRemovalVeto, ICombatEngageFilter
 {
     readonly BarPlace _place = place ?? BarPlace.Hub;
@@ -82,7 +82,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
     /// </summary>
     const int PlaceFormat = 13;
 
-    readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log);
+    readonly BarSite? _site = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, construction, enqueue, log) { Maps = maps };
     readonly BarPeople? _people = data is null || construction is null || population is null || enqueue is null ? null : new(place ?? BarPlace.Hub, data, population, production, log);
     BarState _bar = new() { Prices = (place ?? BarPlace.Hub).Prices, Favours = (place ?? BarPlace.Hub).Asks ? 0 : null };
     volatile BarSign? _sign;

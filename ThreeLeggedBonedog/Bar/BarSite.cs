@@ -1,6 +1,7 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.World;
+using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Population;
@@ -90,6 +91,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         Ready = false;
         if (Stand(world) is not { } site) return null;
 
+        ClearTrees();
         Own(world, site, books.Stage != BarStage.ForSale);
         bool house = books.Stage == BarStage.House || books.Work == BarState.RaiseHouse;
         string shape = house ? place.Shape.Second : place.Shape.First;
@@ -108,6 +110,32 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         Ready = site.Complete && books.Open;
         if (Ready) Furnish(world, site, place.Shape.Between(house, books.Done, books.Coming, (float)Math.Min(done, 0.99)), Extra);
         return site;
+    }
+
+    /// <summary>
+    /// The maps of the running world, for the trees; null in a world without.
+    /// </summary>
+    public ModMaps? Maps { get; init; }
+
+    MapPatch? _clearing;
+
+    /// <summary>
+    /// Keeps trees off the bar's ground. Once a game for each place it stands: a save brings the patch back.
+    /// </summary>
+    void ClearTrees()
+    {
+        if (Maps is not { } maps || place.Shape.Treeless is not { Count: > 0 } parts) return;
+
+        string id = "trees-" + place.Key;
+        var wanted = Clearing.Under(id, _at, _yaw, parts);
+        if (Clearing.Same(_clearing, wanted)) return;
+
+        if (!Clearing.Same(maps.Find(MapKind.Paint, id), wanted))
+        {
+            if (!maps.Set(wanted)) return;
+            log($"no trees on {place.Called}'s ground: {wanted.Columns} by {wanted.Rows} samples");
+        }
+        _clearing = wanted;
     }
 
     static float Between(float from, double done) => from + (1 - from) * (float)Math.Min(done, 0.99);

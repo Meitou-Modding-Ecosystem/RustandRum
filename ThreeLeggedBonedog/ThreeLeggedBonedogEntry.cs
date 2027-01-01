@@ -48,7 +48,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
                 ledger.BookOf(place.Key).View = null;
                 // By now every mod is loaded, whatever their order.
                 if (number == 0) wrestles = Minigames.Host(BarRecords.Wrestler, context.Log);
-                return _bars[number] = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue, place) { Wrestles = wrestles, Times = () => settings.Takings };
+                return _bars[number] = new BarSystem(ledger, context.Log, c.Data, c.Find<ConstructionSystem>(), c.Find<PopulationSystem>(), c.Find<ProductionSystem>(), context.Enqueue, place, context.Maps) { Wrestles = wrestles, Times = () => settings.Takings };
             }, SystemAnchor.End);
         }
 

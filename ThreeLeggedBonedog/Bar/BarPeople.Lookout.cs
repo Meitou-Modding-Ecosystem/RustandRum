@@ -43,6 +43,28 @@ sealed partial class BarPeople
     long _shotAt;
 
     /// <summary>
+    /// Turns the crossbow back to the front after <see cref="QuietAfter"/> ticks without anybody to aim at, counted from here.
+    /// </summary>
+    readonly TurretRest _rest = new(log);
+    long _aimedAt;
+
+    /// <summary>
+    /// Whom the crossbow aims at, and since when without a shot.
+    /// </summary>
+    CharacterId _aimedFor = CharacterId.None;
+    long _aimedSince;
+
+    /// <summary>
+    /// Those the lookout has given up on, where they were and whether they fought; replaced whole, as <see cref="Allows"/> reads it on any thread.
+    /// </summary>
+    volatile (CharacterId Who, Vector3 Where, bool Fighting)[] _passed = [];
+
+    /// <summary>
+    /// How far somebody given up on has to get before the lookout looks at them again.
+    /// </summary>
+    const float Moved = 15;
+
+    /// <summary>
     /// The ticks without a shot after which it is quiet again, about ten seconds.
     /// </summary>
     const int QuietAfter = 600;
@@ -108,6 +130,8 @@ sealed partial class BarPeople
         bool shot = bolts < _bolts;
         _bolts = bolts;
         if (shot) _shotAt = world.Tick;
+        // With nobody on it the game keeps it as it was: it turns once the lookout is back up.
+        if (cold.CarriedTurret is { } manned && world.SystemOf<CombatSystem>() is { } combat) Aim(world, combat, manned, shot || bolts == 0);
         if (shot && !_shooting) Say(true, lookout.Sights);
         else if (_shooting && world.Tick - _shotAt > QuietAfter && Free(world, _gunner)) Say(false, lookout.Quiet);
 
@@ -118,6 +142,43 @@ sealed partial class BarPeople
             if (CharacterFacts.Conscious(cold)) world.Bark(world.Characters.IdOf(_gunner), lines[(int)(world.Tick / QuietAfter % lines.Count)]);
         }
     }
+
+    /// <summary>
+    /// Gives up on whoever the loaded crossbow has aimed at for <see cref="QuietAfter"/> ticks without a shot, and turns it back to the front once
+    /// there is nobody. The game never gives up on anybody by itself.
+    /// </summary>
+    void Aim(World world, CombatSystem combat, CarriedTurret crossbow, bool busy)
+    {
+        var table = world.Characters;
+        if (_passed.Length > 0 && _passed.Any(p => !StillPassed(world, p))) _passed = [.. _passed.Where(p => StillPassed(world, p))];
+
+        int target = _rest.TargetOf(combat, crossbow.Key);
+        if (target < 0)
+        {
+            _aimedFor = CharacterId.None;
+            if (world.Tick - _aimedAt > QuietAfter && _rest.Ahead(combat, crossbow.Key, crossbow.Position, crossbow.Yaw)) log("the crossbow is turned back to the front");
+            return;
+        }
+
+        _aimedAt = world.Tick;
+        var who = table.IdOf(target);
+        // Longer in the middle of a fight: whoever stands in the line of fire then will move.
+        bool fighting = table.Cold(target) is { InCombat: true };
+        if (who != _aimedFor || busy) (_aimedFor, _aimedSince) = (who, world.Tick);
+        else if (world.Tick - _aimedSince > (fighting ? 2 * QuietAfter : QuietAfter))
+        {
+            _passed = [.. _passed, (who, table.Next[target].Position, fighting)];
+            _aimedAt = world.Tick - QuietAfter;
+            log("the lookout can't get a shot at somebody, and looks elsewhere");
+        }
+    }
+
+    /// <summary>
+    /// Whether somebody given up on is where they were, and has not joined a fight since.
+    /// </summary>
+    static bool StillPassed(World world, (CharacterId Who, Vector3 Where, bool Fighting) passed) =>
+        world.Characters.TryResolveNext(passed.Who, out int slot) && world.Characters.Cold(slot) is { } cold && (passed.Fighting || !cold.InCombat)
+        && Vector3.DistanceSquared(world.Characters.Previous[slot].Position, passed.Where) < Moved * Moved;
 
     /// <summary>
     /// Whether anybody the bar looks after is attacked near it.
@@ -140,6 +201,12 @@ sealed partial class BarPeople
             if (Vector3.Distance(up, top) <= UpThere && MathF.Abs(world.Characters.Next[ask.Attacker.Slot].Position.Y - up.Y) >= UpThere) return false;
         }
 
+        if (_gunner >= 0 && ask.Attacker.Slot == _gunner && ask.Kind == EngageKind.Choice && !ask.Picked && _passed is { Length: > 0 } passed
+            && world.Characters.Cold(_gunner) is { InCombat: false })
+        {
+            foreach (var p in passed) if (p.Who == ask.Target && StillPassed(world, p)) return false;
+        }
+
         if (_gunner >= 0 && ask.Attacker.Slot == _gunner && ask.Kind != EngageKind.Choice && _stand is { } post)
         {
             // Down on the ground already, whoever comes is fought.
@@ -156,5 +223,6 @@ sealed partial class BarPeople
     {
         _lookout.Set(0, false, 0, -1);
         (_gunner, _barkeep, _outside, _crossbow, _stand, _bolts, _shooting) = (-1, -1, -1, null, null, 0, false);
+        (_passed, _aimedFor) = ([], CharacterId.None);
     }
 }

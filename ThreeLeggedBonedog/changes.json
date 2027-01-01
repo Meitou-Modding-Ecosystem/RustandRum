@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.1",
+    "lines": [
+      "Trees no longer grow through the Drowned Rat, its watch post or its bunkhouse.",
+      "The crossbow on the watch post turns back to the front after a fight, so Squint stands behind it again. Squint also gives up on people the crossbow can't hit and looks for somebody else.",
+      "The sketch on the Drowned Rat's back wall no longer hangs over a window.",
+      "Bars you already own get all of this when you load your save."
+    ]
+  },
+  {
     "version": "0.5.0",
     "lines": [
       "A second bar. The Drowned Rat stands in the Swamp outside Rot, and Sedge will sell it to you for 4,000 cats. It goes up once you have been near Rot.",

@@ -39,6 +39,11 @@ abstract class BarShape
     public virtual (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => null;
 
     /// <summary>
+    /// The ground no tree may grow on, in the building's own measure: under all that is or will be built; empty where trees are no bother.
+    /// </summary>
+    public virtual IReadOnlyList<(Vector2 From, Vector2 To)> Treeless => [];
+
+    /// <summary>
     /// The building beside it with beds for the guests.
     /// </summary>
     public abstract Bunkhouse Bunk { get; }
@@ -159,6 +164,10 @@ sealed class SwampShape : BarShape
         new("post-watch-crossbow", BarRecords.MountedCrossbow, -27, 50, Lift: 80.5f, On: Rests.Tower), new(-27, 80.5f, 38));
     public override (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => Lookout;
     public override Bunkhouse Bunk => Bunkhouse.Swamp;
+
+    // The larger building with its deck and steps, the watch post, the bunkhouse, each with a little round it.
+    static readonly (Vector2 From, Vector2 To)[] Clear = [(new(-140, -85), new(185, 200)), (new(-175, 80), new(-15, 225)), (new(150, -70), new(430, 130))];
+    public override IReadOnlyList<(Vector2 From, Vector2 To)> Treeless => Clear;
     public override IReadOnlyList<Vector3> Standing => Room;
     public override Vector3 Barkeep(bool second) => new(second ? 79 : 65, Floors[0], 0);
     public override Vector3 Visitor(bool second) => new(second ? 26 : 20, Floors[0], 2);
