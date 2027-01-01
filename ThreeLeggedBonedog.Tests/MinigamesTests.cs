@@ -46,8 +46,8 @@ namespace ThreeLeggedBonedog.Tests
             var bar = new BarState();
             Assert.True(Listed(bar, true));
             Assert.False(Listed(bar, false));
-            Assert.Equal(Upgrades.House.Count - 1, LedgerView.Of(bar, 0, 0).On(Upgrades.HousePage).Count());
-            Assert.Equal(Upgrades.House.Count, LedgerView.Of(bar, 0, 0, true).On(Upgrades.HousePage).Count());
+            Assert.Equal(BarStateTests.HubsHouse.Length - 1, LedgerView.Of(bar, 0, 0).On(Upgrades.HousePage).Count());
+            Assert.Equal(BarStateTests.HubsHouse.Length, LedgerView.Of(bar, 0, 0, true).On(Upgrades.HousePage).Count());
         }
     }
 }

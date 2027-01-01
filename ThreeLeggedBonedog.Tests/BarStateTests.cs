@@ -339,7 +339,7 @@ public sealed class BarStateTests
     /// <summary>
     /// A Dive with everything on the first page done and renown enough for the choices, at game hour <see cref="Known"/>.
     /// </summary>
-    static BarState KnownDive()
+    internal static BarState KnownDive()
     {
         var bar = Dive();
         long cats = 8_000;
@@ -361,6 +361,35 @@ public sealed class BarStateTests
     /// The first page of a bar that isn't in the gangs' way.
     /// </summary>
     internal static Upgrade[] ForTheHub { get; } = [.. Upgrades.First.Where(u => new BarState().Sells(u.Id))];
+
+    /// <summary>
+    /// The House's page of the same bar.
+    /// </summary>
+    internal static Upgrade[] HubsHouse { get; } = [.. Upgrades.House.Where(u => new BarState().Sells(u.Id))];
+
+    [Fact]
+    public void The_better_crossbow_waits_for_the_inn_and_the_watch_post_and_outlives_the_lookout()
+    {
+        long cats = 1_000_000;
+        Assert.False(new BarState().Sells(Upgrades.WatchCrossbow));
+        var bar = KnownDive();
+        bar.Favours = 99;
+        Assert.Equal(BarAnswer.NotNow, bar.CanStart(Upgrades.WatchCrossbow, cats));
+        double now = 24 * 40;
+        bar.Advance(now);
+        Assert.Equal(BarAnswer.Done, bar.StartHouse(ref cats, now));
+        bar.Rush(ref cats, now);
+        Assert.Equal(BarAnswer.NeedsAnother, bar.CanStart(Upgrades.WatchCrossbow, cats));
+        bar.Start(Upgrades.Watch, ref cats, now);
+        bar.Rush(ref cats, now);
+
+        (long had, int renown) = (cats, bar.Renown);
+        Assert.Equal((BarAnswer.TooDear, BarAnswer.Done), (bar.CanStart(Upgrades.WatchCrossbow, 7_999), bar.Start(Upgrades.WatchCrossbow, ref cats, now)));
+        Assert.Equal(8_000, had - cats);
+        bar.Rush(ref cats, now);
+        bar.LoseLookout();
+        Assert.Equal((renown, true, true), (bar.Renown, bar.Done.Contains(Upgrades.WatchCrossbow), bar.Sells(Upgrades.WatchCrossbow)));
+    }
 
     [Fact]
     public void The_watch_post_is_for_the_swamp_and_a_lost_lookout_is_paid_for_again()
@@ -486,14 +515,14 @@ public sealed class BarStateTests
 
         int renown = bar.Renown;
         Assert.All(Upgrades.OwnRoom.Skip(1), u => Assert.Equal(BarAnswer.NeedsAnother, bar.CanStart(u.Id, cats)));
-        foreach (var u in Upgrades.OwnRoom.Concat(Upgrades.House).Concat(Upgrades.Roof))
+        foreach (var u in Upgrades.OwnRoom.Concat(HubsHouse).Concat(Upgrades.Roof))
         {
             Assert.Equal(BarAnswer.Done, bar.Start(u.Id, ref cats, now));
             bar.Rush(ref cats, now);
         }
 
         // The room and the roof are nobody else's business; the first page's barrels and the top shelf fill the till.
-        Assert.Equal((renown + 2 * Upgrades.House.Count, 460), (bar.Renown, bar.Takings));
+        Assert.Equal((renown + 2 * HubsHouse.Length, 460), (bar.Renown, bar.Takings));
         Assert.All(Upgrades.House.Concat(Upgrades.OwnRoom), u => Assert.InRange(u.Price, 4_000, 15_000));
         Assert.Equal(Upgrades.Listed.Count + Upgrades.Choices.Count, Upgrades.Listed.Concat(Upgrades.Choices).Select(u => u.Id).Distinct().Count());
     }

@@ -356,6 +356,41 @@ public sealed class LedgerTests : IDisposable
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
     [InlineData(1024, 768)]
+    public void The_inns_page_has_room_for_the_better_crossbow(int width, int height)
+    {
+        _ledger.Turn("rot");
+        foreach (bool watched in (bool[])[false, true])
+        {
+            var bar = BarStateTests.KnownDive();
+            bar.Favours = 99;
+            (long free, double now) = (1_000_000, 24 * 40);
+            bar.Advance(now);
+            bar.StartHouse(ref free, now);
+            bar.Rush(ref free, now);
+            if (watched)
+            {
+                bar.Start(Upgrades.Watch, ref free, now);
+                bar.Rush(ref free, now);
+            }
+
+            _ledger.View = LedgerView.Of(bar, 9_000, now, true);
+            Arrange(width, height);
+            Click("tab-" + Upgrades.HousePage);
+            CheckPage(width, height);
+            var row = Arrange(width, height).Single(c => c.Name == "row-" + Upgrades.WatchCrossbow);
+            if (row.Action.Length > 0) Click(row.Name);
+            CheckPage(width, height);
+            Assert.Equal(7, Arrange(width, height).Count(c => c.Name.StartsWith("row-", StringComparison.Ordinal)));
+            Assert.All(Arrange(width, height).SelectMany(c => c.Properties).Where(p => p.Key == "ImageTexture" && p.Value is { Length: > 0 }),
+                p => Assert.True(File.Exists(p.Value!.Replace("file:", "", StringComparison.Ordinal)), p.Value));
+            if (!watched) Assert.Equal("A watch post first.", _ledger.View.Note(_ledger.View.On(Upgrades.HousePage).Single(r => r.Upgrade.Id == Upgrades.WatchCrossbow)));
+        }
+    }
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(1024, 768)]
     public void The_swamps_first_page_has_room_for_the_watch_post(int width, int height)
     {
         _ledger.Turn("rot");
@@ -437,7 +472,7 @@ public sealed class LedgerTests : IDisposable
         finally { CultureInfo.CurrentCulture = before; }
     }
 
-    static readonly string[] AllFirst = [.. BarStateTests.ForTheHub.Select(u => u.Id)], AllHouse = [.. Upgrades.House.Select(u => u.Id)],
+    static readonly string[] AllFirst = [.. BarStateTests.ForTheHub.Select(u => u.Id)], AllHouse = [.. BarStateTests.HubsHouse.Select(u => u.Id)],
         AllRoom = [.. Upgrades.OwnRoom.Select(u => u.Id)];
 
     [Fact]

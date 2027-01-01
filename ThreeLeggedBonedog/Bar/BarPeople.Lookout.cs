@@ -70,7 +70,7 @@ sealed partial class BarPeople
         if (bar.Pieces.GetValueOrDefault(watch.Crossbow.Key) is not { } id || world.Buildings.Find(id) is not { Complete: true } there) { _crossbow = null; return; }
 
         // By the building's own id, so that the crossbow that is seen turns with the aim.
-        if (_crossbow?.Key != id) _crossbow = new(id, there.Record);
+        if (_crossbow?.Key != id || _crossbow.Building != there.Record) _crossbow = new(id, there.Record);
         // Somewhat over where it is seen: a turret a mod hands out does not know the building it stands on, and each shot down at the path would be held
         // for the tower's own floor.
         _crossbow.Position = there.Position + Vector3.UnitY * OverTheEdge;

@@ -34,7 +34,7 @@ public static class Upgrades
 {
     public const string FirstPage = "first", HousePage = "house", RoomPage = "room", RoofPage = "roof";
 
-    public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels", Cards = "cards", Watch = "watch", Lookout = "watch-lookout";
+    public const string Junk = "junk", Lamps = "lamps", Table = "table", Sign = "sign", Barrels = "barrels", Cards = "cards", Watch = "watch", Lookout = "watch-lookout", WatchCrossbow = "watch-crossbow";
 
     public const string Counter = "counter", Seating = "seating", Outside = "outside", Portrait = "portrait";
 
@@ -98,6 +98,7 @@ public static class Upgrades
         new(TopShelf, "A top shelf", "The good bottles. More in the till each day", 9000, TillPercent: 10, Renown: 2, Page: HousePage),
         new(Upstairs, "Seats upstairs", "For those who like to look down on people", 15000, Hours: 18, Renown: 2, Page: HousePage),
         new(Wrestling, "An arm wrestling table", "Upstairs. A Shek comes with it, and wants your arm", 8000, Renown: 2, Page: HousePage),
+        new(WatchCrossbow, "A better crossbow", "For the watch post. Squint has been asking", 8000, After: Watch, Renown: 0, Page: HousePage),
     ];
 
     /// <summary>

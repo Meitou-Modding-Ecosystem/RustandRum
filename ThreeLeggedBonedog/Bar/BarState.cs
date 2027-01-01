@@ -199,12 +199,13 @@ public sealed class BarState
 
     /// <summary>
     /// Whether the ledger lists <paramref name="upgrade"/> here: the watch post is for a bar where trouble comes by every day, the same as gangs do,
-    /// and another lookout takes its line when the last is lost.
+    /// and another lookout takes its line when the last is lost. The better crossbow for it comes with the larger building.
     /// </summary>
     public bool Sells(string upgrade) => upgrade switch
     {
         Upgrades.Watch => Favours is not null && !Unwatched,
         Upgrades.Lookout => Unwatched,
+        Upgrades.WatchCrossbow => Favours is not null,
         _ => true,
     };
 

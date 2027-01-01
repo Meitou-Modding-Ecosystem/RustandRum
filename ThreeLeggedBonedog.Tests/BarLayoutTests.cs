@@ -75,6 +75,9 @@ public sealed class BarLayoutTests
         Assert.Equal(post, shape.Of(second, new HashSet<string> { Upgrades.Watch }).Where(p => p.Key.StartsWith("post-watch", StringComparison.Ordinal)));
         Assert.DoesNotContain(shape.Of(second, new HashSet<string>()), p => post.Contains(p));
         Assert.Equal((Rests.Ground, Rests.Tower, watch.Crossbow.Lift), (watch.Tower.On, watch.Crossbow.On, watch.Behind.Y));
+        // The better one stands in the first one's place.
+        Assert.Equal([watch.Tower, watch.Crossbow with { Record = BarRecords.BetterCrossbow }],
+            shape.Of(second, new HashSet<string> { Upgrades.Watch, Upgrades.WatchCrossbow }).Where(p => p.Key.StartsWith("post-watch", StringComparison.Ordinal)));
         // Nothing else stands on the ground where its legs and stairs come down.
         string[] all = [.. Upgrades.Listed.Concat(Upgrades.Choices).Select(u => u.Id)];
         Assert.DoesNotContain(shape.Of(second, all.ToHashSet()), p => p.On == Rests.Ground && p != watch.Tower && MathF.Abs(p.X - watch.Tower.X) < 62 && MathF.Abs(p.Z - watch.Tower.Z) < 62);

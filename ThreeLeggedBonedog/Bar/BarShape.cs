@@ -311,7 +311,7 @@ sealed class SwampShape : BarShape
 
         if (done.Contains(Upgrades.Sign)) to.AddRange([On("sign", BarRecords.Sign, second ? -2 : -9, second ? 94 : 89, 270, 56), On("sign-board", BarRecords.Board, second ? 38 : 37, second ? 98 : 92, lift: 9)]);
         if (done.Contains(Upgrades.LampPosts)) to.AddRange([new("post-1", BarRecords.LampPost, -24, 142, On: Rests.Ground), new("post-2", BarRecords.LampPost, 38, 142, On: Rests.Ground)]);
-        if (done.Contains(Upgrades.Watch)) to.AddRange([Lookout.Tower, Lookout.Crossbow]);
+        if (done.Contains(Upgrades.Watch)) to.AddRange([Lookout.Tower, done.Contains(Upgrades.WatchCrossbow) ? Lookout.Crossbow with { Record = BarRecords.BetterCrossbow } : Lookout.Crossbow]);
         if (done.Contains(Upgrades.Canopy))
         {
             float z = second ? 80 : 74;

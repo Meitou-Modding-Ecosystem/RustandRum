@@ -24,7 +24,7 @@ static class BarRecords
     public const string Plank = "320-ThreeLeggedBonedog.mod", PlankSquad = "321-ThreeLeggedBonedog.mod";
     public const string Squint = "372-ThreeLeggedBonedog.mod", SquintSquad = "373-ThreeLeggedBonedog.mod";
     const string SquintTalk = "374-ThreeLeggedBonedog.mod", SquintStats = "375-ThreeLeggedBonedog.mod";
-    public const string WatchPost = "309-ThreeLeggedBonedog.mod";
+    public const string WatchPost = "309-ThreeLeggedBonedog.mod", BetterCrossbow = "378-ThreeLeggedBonedog.mod";
     // What the swamp's bar keeps behind the counter, and whoever pours it after Sedge.
     public const string SwampShelf = "376-ThreeLeggedBonedog.mod", SwampKeeperSquad = "377-ThreeLeggedBonedog.mod";
     const string PlankTalk = "322-ThreeLeggedBonedog.mod", PlankStats = "323-ThreeLeggedBonedog.mod";
@@ -369,6 +369,7 @@ static class BarRecords
         Copy(data, "3464-otto.mod", Safe, "Safe", holds: true);
         Copy(data, "50606-Newwworld.mod", Rug, "Rug");
         Copy(data, "2881-gamedata.base", MountedCrossbow, "Mounted crossbow");
+        Copy(data, "2887-gamedata.base", BetterCrossbow, "Better mounted crossbow");
 
         // The game has no cabinet for just anything: the weapon cabinet's shape with the chest's insides.
         if (Copy(data, "3466-otto.mod", Cabinet, "Cabinet", holds: true) is { } cabinet && data.Data.Find("3462-otto.mod")?.ToFcsRecord() is { } shape)
