@@ -38,6 +38,11 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     /// </summary>
     const int Patience = 60;
 
+    /// <summary>
+    /// Everything of a bar stands this near its middle.
+    /// </summary>
+    const float Yard = 500;
+
     readonly Dictionary<string, string> _pieces = new(StringComparer.Ordinal);
     Vector3 _at;
     float _yaw;
@@ -310,6 +315,31 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         (site.Materials, site.Complete, site.Upgrading) = ([], false, true);
         world.Buildings.Changed();
         log($"the building is now {record}");
+    }
+
+    /// <summary>
+    /// Bars of this place that are in nobody's books, and all that was put up with them: a game imported before the mod knew of importing had its bar
+    /// left standing and a new wreck put up beside it. They are the player's to take apart from then on, cleared of everything but what
+    /// somebody may keep things in. Whether there was any.
+    /// </summary>
+    public bool FreeLeftovers(World world)
+    {
+        if (data.Sites.FirstOrDefault(s => s.Record.Id == place.Town)?.Position is not { } hub) return false;
+
+        bool Ours(BuildSite b) => b.TownBuilt && b.InNoTown && b.Owner == world.Player.Faction && b.Id != Id && !_pieces.ContainsValue(b.Id);
+        var old = world.Buildings.All.Where(b => Ours(b) && (b.Record == place.Shape.First || b.Record == place.Shape.Second) && Flat(b.Position, hub) < 9000).ToList();
+        if (old.Count == 0) return false;
+
+        foreach (var b in world.Buildings.All.Where(b => Ours(b) && old.Any(o => Flat(o.Position, b.Position) < Yard)).ToList())
+        {
+            b.TownBuilt = false;
+            // No building comes down with its furniture in it, and the bar has dozens of pieces.
+            if (!old.Contains(b) && b.Record is not (BarRecords.Chest or BarRecords.Safe or BarRecords.Cabinet or BarRecords.WeaponBoard)) enqueue(new DebugRemovePlayerBuilding(b.Id) { Tick = 0 });
+        }
+
+        world.Buildings.Changed();
+        log($"{old.Count} left from before an import, now the player's to dismantle");
+        return true;
     }
 
     static void Build(World world, BuildSite site, float share)

@@ -159,7 +159,35 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         log(Guestbook.Announce(_place.GuestTag) ? "The Wasteland Remembers knows the guests" : "no other mod to tell of the guests");
         // They have something of their own to say, and no rumours to pass on.
         if (_place.Shape.Hides(false).Count > 0) Guestbook.Announce(_place.FavourTag, talks: false);
+        if (world.Start is { Kind: WorldStartKind.Import, SaveFolder: { } folder }) Recover(world, folder);
+        if (fromSave && _site?.FreeLeftovers(world) == true)
+            world.Post($"An old bar still stands near {_place.TownName}. Nobody runs it, so you can dismantle it: first any chests and cabinets inside, then the building.");
         Follow(world);
+    }
+
+    /// <summary>
+    /// An imported game has the bar's building but not its books: they are read from the save it came from, unless the building was left behind.
+    /// </summary>
+    void Recover(World world, string folder)
+    {
+        using var fresh = new MemoryStream();
+        Write(fresh);
+        string why = "its building was not imported";
+        try
+        {
+            if (ImportedSave.Entry(folder, ThreeLeggedBonedogEntry.Id, _place.System) is not { } saved) return;
+
+            Read(new MemoryStream(saved, writable: false));
+            if (_site?.Find(world) is not null) { log($"{_place.Called} came over with the imported game, {_bar.Stage}"); return; }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or FormatException)
+        {
+            why = e.Message;
+        }
+
+        fresh.Position = 0;
+        Read(fresh);
+        log($"{_place.Called} starts anew in the imported game: {why}");
     }
 
     bool IRemovalVeto.Keep(World world, in RemovalAsk ask) => _people?.Keeps(world, ask) == true;
