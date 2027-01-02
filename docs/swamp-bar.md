@@ -165,10 +165,13 @@ Built: the game's own swamp lookout tower, scaled down (`BarRecords.WatchPost`),
   (`BarPeople.Aim`, refused through the engagement filter), and after ten seconds with nobody it turns to the front (`TurretRest`, which reads the
   engine's turret state by name and does nothing where a game has none). With the lookout down it stays as it was last aimed, as any turret of
   the game's does, and turns once they are back up.
-- **The ground:** the game grows trees with no look at buildings, but never on a road. `Grounds` lays a little road under each building, and worn tracks: one from the steps toward
-  Rot that fades into the grass after about 40 meters, and a short one to the watch post and to the bunkhouse, each once it is bought. Only the road changes: the grass and dirt the
+- **The ground:** the game grows trees with no look at buildings, but never on a road. `Grounds` lays a little road under each building, and worn tracks: one from the steps
+  toward Rot that fades into the grass after about 65 meters, and a short one to the watch post and to the bunkhouse, each once it is bought. The one toward Rot follows the way the game's
+  own pathfinder takes (`BarSite.Way`): a straight one ran into a tree root as large as a hill. The save keeps that way, since the pathfinder's answer differs a little between loads. Its boards lie further apart the further out they are. Only the road changes: the grass and dirt the
   world has there stay. The game paints the ground in squares 3.6 meters wide, so the narrow part of a path is boards: the walkboard the game lays in its own swamp towns, made narrow
   enough to be a footpath. They are only drawn, so nobody trips over them and no save holds them. While the bar is for sale every other board is gone.
+- **Plants that reach over the bar from outside:** the game tests only where a plant's stem is, and a few are large enough to hang over the watch post from 70 meters off. Those known to
+  are kept off at their stem (`BarShape.Overhanging`), at the two spots the bar has been seen to choose. At another spot one could still hang over it.
 - **A better crossbow** later: on the Inn's page for 8,000 cats, with the watch post standing. The game's Mounted Crossbow Mk II (`BarRecords.BetterCrossbow`) takes
   the first one's place; no renown, and it stays when the lookout is lost.
 - **Lost:** a dead lookout is gone. The page then offers another for 1,000 cats, with no renown for it.

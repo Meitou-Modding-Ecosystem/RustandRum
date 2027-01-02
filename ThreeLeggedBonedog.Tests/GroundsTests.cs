@@ -11,8 +11,10 @@ public class GroundsTests
     static readonly Vector3 At = new(51234, 120, -20345);
     static readonly HashSet<string> None = [], Watch = [Upgrades.Watch], Both = [Upgrades.Watch, Upgrades.Bunk];
 
+    static readonly Vector2[] Ahead = [new(8, 215), new(8, 1000)];
+
     static MapPatch Patch(float yaw, IReadOnlySet<string> built, bool read = true) =>
-        Grounds.Under("ground-rot", At, yaw, BarPlace.Rot.Shape.Treeless(built), BarPlace.Rot.Shape.Tracks(built, Vector2.UnitY, 0.9f), (_, _) => read ? Grass : null);
+        Grounds.Under("ground-rot", At, yaw, BarPlace.Rot.Shape.Treeless(built), BarPlace.Rot.Shape.Tracks(built, Ahead, 0.9f), (_, _) => read ? Grass : null);
 
     static uint? There(MapPatch patch, float yaw, float x, float z)
     {
@@ -53,8 +55,8 @@ public class GroundsTests
         MapPatch bare = Patch(0, None), all = Patch(0, Both);
         Assert.True(Worn(bare, 3, 180) > 60);
         Assert.True((There(bare, 0, 3, 180) & 0xFF) < (Grass & 0xFF));
-        Assert.True(Worn(bare, 8, 500) < Worn(bare, 3, 180) / 2);
-        Assert.Equal(0u, Worn(bare, 8, 660));
+        Assert.True(Worn(bare, 8, 600) < Worn(bare, 3, 180) / 2);
+        Assert.Equal(0u, Worn(bare, 8, 850));
         var foot = BarPlace.Rot.Shape.Bunk.Foot;
         Assert.True(Worn(bare, foot.X, foot.Y) == 0 && Worn(all, foot.X, foot.Y) > 20);
     }
@@ -66,14 +68,30 @@ public class GroundsTests
     public void Boards_lie_on_the_ground_along_the_tracks()
     {
         static float Hill(float x, float z) => 100 + (x - At.X) * 0.1f;
-        Matrix4x4[] Lay(IReadOnlySet<string> built) => Grounds.Boards(At, 0.7f, BarPlace.Rot.Shape.Tracks(built, Vector2.UnitY, 0.9f), Hill);
-        Assert.Equal((4, 6, 10), (Lay(None).Length, Lay(Watch).Length, Lay(Both).Length));
+        Matrix4x4[] Lay(IReadOnlySet<string> built) => Grounds.Boards(At, 0.7f, BarPlace.Rot.Shape.Tracks(built, Ahead, 0.9f), Hill);
+        Assert.Equal((5, 7, 11), (Lay(None).Length, Lay(Watch).Length, Lay(Both).Length));
         foreach (var board in Lay(Both))
             foreach (float along in new[] { 0f, 111, 222 })
             {
                 var plank = Vector3.Transform(new(0, 7, along), board);
                 Assert.InRange(plank.Y - Hill(plank.X, plank.Z), 1f, 2f);
             }
+    }
+
+    /// <summary>
+    /// The track to the town goes the way there is to walk, and its boards lie further and further apart until there are none; with no way there is
+    /// none to follow.
+    /// </summary>
+    [Fact]
+    public void The_track_to_the_town_follows_the_way_and_thins_out()
+    {
+        Vector2[] round = [new(8, 215), new(208, 215), new(208, 900)];
+        var track = BarPlace.Rot.Shape.Tracks(None, round, 0.9f)[0];
+        var boards = track.Boards(Grounds.BoardLength);
+        var gaps = boards.Zip(boards.Skip(1), (a, b) => Vector2.Distance(a.To, b.From)).ToList();
+        Assert.True(gaps[^1] > 50 && gaps.Zip(gaps.Skip(1)).All(g => g.Second > g.First - 2), string.Join(" ", gaps));
+        Assert.True(boards[^1].To.X > 200 && boards[^1].To.Y > 300);
+        Assert.Single(BarPlace.Rot.Shape.Tracks(None, [], 0.9f)[0].Boards(Grounds.BoardLength));
     }
 
     [Fact]
@@ -94,4 +112,46 @@ public class GroundsTests
 
     [Fact]
     public void The_game_still_has_what_turns_the_crossbow_back() => Assert.True(TurretRest.Known);
+
+    [Fact]
+    public void A_plant_that_reaches_over_the_bar_is_kept_off_at_its_stem_and_one_of_another_spot_is_left_alone()
+    {
+        Vector3 at = new(-38704, 100, 32533);
+        Vector2 near = new(-38415, 31890), far = new(-38717, 29493);
+        var patch = Grounds.Under("t", at, 3.4f, [(new(-50, -50), new(50, 50))], [], (_, _) => 0x00FF00FF, [near, far]);
+        var (c, r) = MapPatch.ToSample(MapKind.Paint, near.X, near.Y);
+        Assert.True(patch.TryGet(c, r, out uint stem));
+        Assert.Equal(1u, stem >> 24);
+        Assert.Equal(0x00FF00FFu, stem & 0xFFFFFF);
+        Assert.False(patch.TryGet(c, r + 2, out _));
+        (c, r) = MapPatch.ToSample(MapKind.Paint, far.X, far.Y);
+        Assert.False(patch.TryGet(c, r, out _));
+    }
+
+    [Fact]
+    public void The_way_to_the_town_is_saved_so_that_the_track_stays_where_it_is()
+    {
+        static BarSite Site() => new(BarPlace.Rot, null!, null!, _ => { }, _ => { });
+        static byte[] Way(BarSite site)
+        {
+            var stream = new MemoryStream();
+            site.WriteWay(new(stream));
+            return stream.ToArray();
+        }
+        var place = new MemoryStream();
+        Site().Write(new(place));
+        var way = new MemoryStream();
+        BinaryWriter w = new(way);
+        foreach (object part in new object[] { 2, 8f, 215f, 170f, 332f })
+            if (part is int n) w.Write(n); else w.Write((float)part);
+
+        var site = Site();
+        site.Read(new(new MemoryStream(place.ToArray())));
+        Assert.Equal(new byte[4], Way(site));
+        site.ReadWay(new(new MemoryStream(way.ToArray())));
+        Assert.Equal(way.ToArray(), Way(site));
+        // Another save's is not carried over.
+        site.Read(new(new MemoryStream(place.ToArray())));
+        Assert.Equal(new byte[4], Way(site));
+    }
 }

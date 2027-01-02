@@ -9,17 +9,62 @@ namespace ThreeLeggedBonedog.Bar;
 /// A worn track on the ground, in the building's own measure: its line, and how worn it is at its start and its end (0 to 1).
 /// </summary>
 /// <param name="Boarded">How much of it, from its start, has boards laid over the mud.</param>
-readonly record struct Track(IReadOnlyList<Vector2> Line, float From, float To, float Boarded = 0)
+/// <param name="Thinning">Whether its boards lie further and further apart, for a track that ends nowhere in particular.</param>
+readonly record struct Track(IReadOnlyList<Vector2> Line, float From, float To, float Boarded = 0, bool Thinning = false)
 {
     /// <summary>
     /// The ends of each board, all alike and about <paramref name="length"/> long, with a step of mud between them.
     /// </summary>
     public IReadOnlyList<(Vector2 From, Vector2 To)> Boards(float length)
     {
+        if (Thinning)
+        {
+            List<(Vector2, Vector2)> thin = [];
+            float end = MathF.Min(Boarded, Length(Line)), gap = 4;
+            for (float from = 2; from + length <= end; from += length + gap)
+            {
+                thin.Add((Along(from), Along(from + length - 4)));
+                if (thin.Count > 2) gap = gap * 2 + 12;
+            }
+            return thin;
+        }
+
         int count = Boarded <= 0 ? 0 : Math.Max(1, (int)MathF.Round(Boarded / length));
         var boards = new (Vector2, Vector2)[count];
         for (int i = 0; i < count; i++) boards[i] = (Along(Boarded * i / count + 2), Along(Boarded * (i + 1) / count - 2));
         return boards;
+    }
+
+    static float Length(IReadOnlyList<Vector2> line) => line.Skip(1).Select((p, i) => Vector2.Distance(line[i], p)).Sum();
+
+    /// <summary>
+    /// The first <paramref name="length"/> of <paramref name="line"/>, its corners rounded a little: feet don't turn on a point.
+    /// </summary>
+    public static IReadOnlyList<Vector2> Trodden(IReadOnlyList<Vector2> line, float length)
+    {
+        const float corner = 22;
+        List<Vector2> round = [line[0]];
+        for (int i = 1; i < line.Count - 1; i++)
+        {
+            Vector2 Towards(Vector2 to) => line[i] + (to - line[i]) * MathF.Min(0.4f, corner / MathF.Max(1, Vector2.Distance(line[i], to)));
+            round.AddRange([Towards(line[i - 1]), Towards(line[i + 1])]);
+        }
+        round.Add(line[^1]);
+
+        List<Vector2> cut = [round[0]];
+        for (int i = 1; i < round.Count; i++)
+        {
+            float step = Vector2.Distance(round[i - 1], round[i]);
+            if (step >= length)
+            {
+                cut.Add(Vector2.Lerp(round[i - 1], round[i], length / step));
+                break;
+            }
+
+            length -= step;
+            cut.Add(round[i]);
+        }
+        return cut;
     }
 
     Vector2 Along(float gone)
@@ -56,7 +101,8 @@ static class Grounds
     /// <summary>
     /// The patch for a bar at <paramref name="at"/> turned by <paramref name="yaw"/>, over the ground <paramref name="ground"/> gives for a column and row of the map.
     /// </summary>
-    public static MapPatch Under(string id, Vector3 at, float yaw, IReadOnlyList<(Vector2 From, Vector2 To)> parts, IReadOnlyList<Track> tracks, Func<int, int, uint?> ground)
+    public static MapPatch Under(string id, Vector3 at, float yaw, IReadOnlyList<(Vector2 From, Vector2 To)> parts, IReadOnlyList<Track> tracks, Func<int, int, uint?> ground,
+        IReadOnlyList<Vector2>? stems = null)
     {
         float cell = MapPatch.SampleSize(MapKind.Paint);
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
@@ -73,6 +119,10 @@ static class Grounds
                     wear.TryAdd(MapPatch.ToSample(MapKind.Paint, p.X, p.Y), 0);
                 }
         }
+
+        // A plant further off than this does not reach the bar: it is some other spot's.
+        foreach (var stem in stems ?? [])
+            if (Vector2.Distance(stem, Flat(at)) < 900) wear.TryAdd(MapPatch.ToSample(MapKind.Paint, stem.X, stem.Y), 0);
 
         foreach (var track in tracks)
         {
@@ -139,7 +189,7 @@ static class Grounds
         // Where two tracks meet one board is enough.
         List<(Vector2 From, Vector2 To)> laid = [];
         foreach (var board in tracks.SelectMany(t => t.Boards(BoardLength)))
-            if (laid.All(l => Vector2.Distance(l.From + l.To, board.From + board.To) / 2 > BoardLength / 2)) laid.Add(board);
+            if (laid.All(l => Vector2.Distance(l.From + l.To, board.From + board.To) / 2 > BoardLength * 0.4f)) laid.Add(board);
         return [.. laid.Select(b =>
         {
             Vector3 from = Out(b.From), way = Out(b.To) - from;

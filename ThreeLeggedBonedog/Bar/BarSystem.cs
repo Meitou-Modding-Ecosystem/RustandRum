@@ -387,6 +387,8 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         w.Write(PlaceFormat);
         _site.Write(w);
         _people!.Write(w);
+        // Last, where a version before 0.5.1 stops reading.
+        _site.WriteWay(w);
     }
 
     public void Read(Stream stream)
@@ -404,6 +406,7 @@ sealed class BarSystem(LedgerWindow ledger, Action<string> log, PopulationData? 
         if (format is < 1 or > PlaceFormat) throw new InvalidDataException($"The bar was saved by another version of the mod (place format {format}).");
         _site.Read(r);
         _people!.Read(r, format);
+        if (r.PeekChar() >= 0) _site.ReadWay(r);
         (_bar.DryFrom, _bar.DryUntil) = (_people.Favours.DryFrom, _people.Favours.DryUntil);
         if (_place.Asks) _bar.Favours = _people.Favours.Done;
     }

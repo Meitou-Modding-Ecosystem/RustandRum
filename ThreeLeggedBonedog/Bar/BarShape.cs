@@ -44,9 +44,21 @@ abstract class BarShape
     public virtual IReadOnlyList<(Vector2 From, Vector2 To)> Treeless(IReadOnlySet<string> built) => [];
 
     /// <summary>
-    /// The tracks worn to what is <paramref name="built"/>, the first of them off towards the town, which lies towards <paramref name="town"/>.
+    /// Where in the world plants stand that reach over the bar from well outside <see cref="Treeless"/>: the game keeps a plant off by where its stem is,
+    /// so each of these is kept off at its stem.
     /// </summary>
-    public virtual IReadOnlyList<Track> Tracks(IReadOnlySet<string> built, Vector2 town, float worn) => [];
+    public virtual IReadOnlyList<Vector2> Overhanging(IReadOnlySet<string> built) => [];
+
+    /// <summary>
+    /// The tracks worn to what is <paramref name="built"/>, the first of them off to the town by <paramref name="way"/>, which starts at the
+    /// <see cref="Gate"/>; empty where there is no way to walk.
+    /// </summary>
+    public virtual IReadOnlyList<Track> Tracks(IReadOnlySet<string> built, IReadOnlyList<Vector2> way, float worn) => [];
+
+    /// <summary>
+    /// Where the track to the town leaves the bar, in front of its steps.
+    /// </summary>
+    public virtual Vector2 Gate => default;
 
     /// <summary>
     /// The building beside it with beds for the guests.
@@ -159,6 +171,16 @@ sealed class SwampShape : BarShape
 
     public override string First => BarRecords.SwampBar;
     public override string Second => BarRecords.SwampInn;
+
+    // At the two spots the bar has been seen to choose: hanging roots 70 metres off with a loose log of theirs over the path and the watch post, a piece of
+    // melted tower through the watch post's legs, and a tree over the bunkhouse's roof.
+    public override IReadOnlyList<Vector2> Overhanging(IReadOnlySet<string> built)
+    {
+        List<Vector2> stems = [new(-38415, 31890)];
+        if (built.Contains(Upgrades.Watch)) stems.Add(new(-38717, 29493));
+        if (built.Contains(Upgrades.Bunk)) stems.Add(new(-39162, 32621));
+        return stems;
+    }
     public override IReadOnlyList<float> FloorAt => Floors;
     public override Vector3 Post => new(3, 0, 172);
     public override Vector3 Doorside => new(27, 0, 67);
@@ -179,12 +201,13 @@ sealed class SwampShape : BarShape
         return parts;
     }
 
-    // From the foot of the steps and off to Rot, gone in the grass after some 45 metres; from it to the foot of the watch post's stairs and the bunkhouse's.
-    public override IReadOnlyList<Track> Tracks(IReadOnlySet<string> built, Vector2 town, float worn)
+    public override Vector2 Gate => new(8, 215);
+
+    // From the foot of the steps and off to Rot, gone in the grass after some 65 metres; from it to the foot of the watch post's stairs and the bunkhouse's.
+    public override IReadOnlyList<Track> Tracks(IReadOnlySet<string> built, IReadOnlyList<Vector2> way, float worn)
     {
-        var aside = new Vector2(town.Y, -town.X);
-        Vector2 foot = new(3, 140), bend = new(8, 215);
-        Track main = new([foot, new(-2, 180), bend, bend + 90 * town + 10 * aside, bend + 190 * town - 8 * aside, bend + 290 * town + 9 * aside, bend + 380 * town], worn, 0, 275);
+        Vector2 foot = new(3, 140), bend = Gate;
+        Track main = way.Count > 1 ? new(Track.Trodden([foot, new(-2, 180), .. way], 650), worn, 0, 470, Thinning: true) : new([foot, new(-2, 180), bend], worn, worn / 2, 75);
         List<Track> tracks = [main];
         if (built.Contains(Upgrades.Watch)) tracks.Add(new([bend, new(-42, 218), new(-88, 204)], worn * 0.85f, worn * 0.8f, 97));
         if (built.Contains(Upgrades.Bunk)) tracks.Add(new([new(3, 195), new(70, 188), new(150, 172), new(205, 150), Bunk.Foot - new Vector2(0, 26)], worn * 0.85f, worn * 0.8f, 270));

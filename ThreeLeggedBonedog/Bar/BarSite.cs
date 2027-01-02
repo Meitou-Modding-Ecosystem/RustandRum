@@ -144,10 +144,15 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         _reading ??= Task.Run(() => Grounds.Read(at, 1200, log));
         if (!_reading.IsCompleted) return;
 
-        var town = Vector3.Transform(hub - _at, Quaternion.Conjugate(Turn(_yaw)));
-        var tracks = place.Shape.Tracks(built, Vector2.Normalize(new(town.X, town.Z)), sale ? 0.45f : 0.9f);
+        if (_way is not { } known || known.At != _at || known.Yaw != _yaw)
+        {
+            if (Way(world, hub) is not { } found) return;
+            _way = (_at, _yaw, found);
+        }
+
+        var tracks = place.Shape.Tracks(built, _way.Value.Line, sale ? 0.45f : 0.9f);
         string id = "trees-" + place.Key;
-        var wanted = Grounds.Under(id, _at, _yaw, parts, tracks, _reading.Result);
+        var wanted = Grounds.Under(id, _at, _yaw, parts, tracks, _reading.Result, place.Shape.Overhanging(built));
         if (!Grounds.Same(_ground ?? maps.Find(MapKind.Paint, id), wanted))
         {
             if (!maps.Set(wanted)) return;
@@ -156,6 +161,44 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         // Of a wreck's boards every other one is gone.
         _boards = [.. Grounds.Boards(_at, _yaw, tracks, world.Walkability.TerrainHeight).Where((_, i) => !sale || i % 2 == 0)];
         (_ground, _laid) = (wanted, now);
+    }
+
+    (Vector3 At, float Yaw, IReadOnlyList<Vector2> Line)? _way;
+    int _wayTry;
+
+    /// <summary>
+    /// The way people walk from the bar to <paramref name="hub"/>, as far as the ground there is loaded, in the building's own measure: a track straight
+    /// to the town ran into the foot of a tree as large as a hill. Null while it is still to be asked for; empty when there is none.
+    /// </summary>
+    IReadOnlyList<Vector2>? Way(World world, Vector3 hub)
+    {
+        const float enough = 700, wide = 30;
+        const int tries = 40;
+        var walk = world.Walkability;
+        var gate = place.Shape.Gate;
+        var from = _at + Vector3.Transform(new(gate.X, 0, gate.Y), Turn(_yaw));
+        if (walk.AwaitsMesh(from.X, from.Z)) return null;
+
+        from.Y = walk.GroundHeight(from.X, from.Z);
+        hub.Y = walk.GroundHeight(hub.X, hub.Z);
+        // For somebody broad, so that the boards keep clear of what the way goes round.
+        var path = walk is IAgentWalkability agents ? agents.FindPath(from, hub, wide, default) : walk.FindPath(from, hub);
+        var back = Quaternion.Conjugate(Turn(_yaw));
+        List<Vector2> line = [gate];
+        float length = 0;
+        foreach (var point in path.Points.Take(path.Exact).Skip(1))
+        {
+            var local = Vector3.Transform(point - _at, back);
+            Vector2 next = new(local.X, local.Z);
+            length += Vector2.Distance(line[^1], next);
+            line.Add(next);
+            if (length >= enough) break;
+        }
+        if (length >= enough) { log($"the way from {place.Called}: {string.Join(" ", line.Select(p => $"{p.X:0},{p.Y:0}"))}"); return line; }
+        if (++_wayTry < tries) return null;
+
+        log($"no way found from {place.Called} to the town");
+        return [];
     }
 
     static float Between(float from, double done) => from + (1 - from) * (float)Math.Min(done, 0.99);
@@ -623,6 +666,31 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         _yaw = r.ReadSingle();
         _pieces.Clear();
         for (int n = r.ReadInt32(); n > 0; n--) _pieces[r.ReadString()] = r.ReadString();
+        _way = null;
+    }
+
+    /// <summary>
+    /// The way to the town, kept so that the track lies where it did: the pathfinder's own answer differs a little from one load to the next.
+    /// </summary>
+    public void WriteWay(BinaryWriter w)
+    {
+        var line = _way is { } known && known.At == _at && known.Yaw == _yaw ? known.Line : [];
+        w.Write(line.Count);
+        foreach (var p in line)
+        {
+            w.Write(p.X);
+            w.Write(p.Y);
+        }
+    }
+
+    /// <summary>
+    /// What <see cref="WriteWay"/> wrote, after <see cref="Read"/>. None is asked for again.
+    /// </summary>
+    public void ReadWay(BinaryReader r)
+    {
+        var line = new Vector2[r.ReadInt32()];
+        for (int i = 0; i < line.Length; i++) line[i] = new(r.ReadSingle(), r.ReadSingle());
+        _way = line.Length > 0 ? (_at, _yaw, line) : null;
     }
 
     #endregion

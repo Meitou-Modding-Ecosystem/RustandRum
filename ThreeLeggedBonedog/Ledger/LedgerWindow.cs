@@ -34,6 +34,16 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     const float Left = 56, Right = 640, PageWide = 502;
 
+    /// <summary>
+    /// How far apart the lines ruled on the pages are.
+    /// </summary>
+    internal const float Ruled = 34;
+
+    /// <summary>
+    /// The baseline of what is written on the page's <paramref name="line"/>th ruled line, the title's the first: just over the line, with room for the tails of its letters.
+    /// </summary>
+    internal static float On(int line) => 47 + Ruled * line - 6;
+
     static readonly Vector4 Ink = Colour(0x2b2018), Faint = Colour(0x46301c), Gone = Colour(0x4f3c20), Red = Colour(0x8a2a1c), Cream = Colour(0xead9b4);
 
     static readonly (string Page, string Name)[] Tabs =
@@ -241,11 +251,11 @@ public sealed class LedgerWindow(string art) : IUiExtension
 
     void LeftPage(Sheet sheet, LedgerView view, string next)
     {
-        Text(sheet, _look.Name, view.Book == "stained" ? Face.Hand : Face.Roman, view.Book == "stained" ? 31 : 30, Left, 78, Ink);
+        Text(sheet, _look.Name, view.Book == "stained" ? Face.Hand : Face.Roman, view.Book == "stained" ? 31 : 30, Left, On(1), Ink);
         Picture(sheet, "bonedog", "bonedog.png", Left + PageWide - 104, 40, 104, 78);
-        Text(sheet, $"{_look.Where} Day {Math.Max(1, view.Day)} since opening.", Face.Italic, 19, Left, 110, Faint);
+        Text(sheet, $"{_look.Where} Day {Math.Max(1, view.Day)} since opening.", Face.Italic, 19, Left, On(2), Faint);
 
-        Line(sheet, Left, 132, PageWide, 2);
+        Line(sheet, Left, 117, PageWide, 2);
         (string Name, string Value)[] numbers =
         [
             ("In your purse", Cats(view.Cats)), ("In the till", Cats(view.Till)),
@@ -254,16 +264,16 @@ public sealed class LedgerWindow(string art) : IUiExtension
         ];
         for (int i = 0; i < numbers.Length; i++)
         {
-            Text(sheet, numbers[i].Name, Face.Roman, 17, Left + i * 167, 159, Faint);
-            Text(sheet, numbers[i].Value, Face.Roman, 27, Left + i * 167, 188, Ink);
+            Text(sheet, numbers[i].Name, Face.Roman, 17, Left + i * 167, On(3), Faint);
+            Text(sheet, numbers[i].Value, Face.Roman, 27, Left + i * 167, On(4), Ink);
         }
 
-        Line(sheet, Left, 206, PageWide, 1);
+        Line(sheet, Left, 184, PageWide, 1);
 
-        if (view.KeeperNote.Length > 0) Text(sheet, view.KeeperNote, Face.Italic, 19, Left, 232, Red);
+        if (view.KeeperNote.Length > 0) Text(sheet, view.KeeperNote, Face.Italic, 19, Left, On(5), Red);
         foreach (string layer in view.Layers(next)) Picture(sheet, layer, layer + ".png", Left - 6, 236, 514, 330);
 
-        if (next == BarState.RaiseHouse) Text(sheet, "In red: the House", Face.Italic, 19, Left, 588, Red);
+        if (next == BarState.RaiseHouse) Text(sheet, "In red: the House", Face.Italic, 19, Left, On(16), Red);
         else if (Upgrades.Find(next) is { } drawn && !(drawn.Page == Upgrades.BunkPage && view.Has(next)))
             Text(sheet, next switch
             {
@@ -273,7 +283,7 @@ public sealed class LedgerWindow(string art) : IUiExtension
                 _ when drawn.Slot == Upgrades.Portrait => $"In red: the {drawn.Name.ToLowerInvariant()} portrait",
                 _ when drawn.Slot.Length > 0 => $"In red: the {drawn.Name.ToLowerInvariant()}",
                 _ => $"In red: {char.ToLowerInvariant(drawn.Name[0])}{drawn.Name[1..]}",
-            }, Face.Italic, 19, Left, 588, Red);
+            }, Face.Italic, 19, Left, On(16), Red);
         Button(sheet, "till", "Empty the till", Left, 618, view.Till > 0);
         if (view.Hire is BarAnswer.Done or BarAnswer.TooDear)
             Button(sheet, "hire", $"Hire a barkeep, {Cats(BarState.HirePrice)}", Left + PageWide, 618, view.Hire == BarAnswer.Done, fromRight: true);
@@ -292,19 +302,18 @@ public sealed class LedgerWindow(string art) : IUiExtension
             Upgrades.BunkPage => ("The bunkhouse", "Next door. They pay by the night, and mostly they wake."),
             _ => ("First things", "Paid from the purse. The bar stays open meanwhile."),
         };
-        Text(sheet, title, Face.Roman, 30, Right, 72, Ink);
-        Text(sheet, line, Face.Italic, 19, Right, 102, Faint);
-        Line(sheet, Right, 118, PageWide, 2);
+        Text(sheet, title, Face.Roman, 30, Right, On(1), Ink);
+        Text(sheet, line, Face.Italic, 19, Right, On(2), Faint);
+        Line(sheet, Right, 117, PageWide, 2);
 
-        // Five rows are as tall as a page likes them; a sixth has them all move up.
-        float top = 120, high = Math.Min(84, 420f / view.On(_page).Count());
+        float top = RowsTop;
         foreach (var row in view.On(_page))
         {
-            Row(sheet, view, row, row == picked, top, high);
-            top += high;
+            Row(sheet, view, row, row == picked, top);
+            top += RowHigh;
         }
 
-        Foot(sheet, view, picked);
+        Foot(sheet, view, picked, full: top > On(16) - Ruled);
     }
 
     /// <summary>
@@ -312,20 +321,20 @@ public sealed class LedgerWindow(string art) : IUiExtension
     /// </summary>
     void SalePage(Sheet sheet, LedgerView view)
     {
-        Text(sheet, "The House", Face.Roman, 30, Right, 72, Ink);
-        Text(sheet, "The shack comes down and something better goes up.", Face.Italic, 19, Right, 102, Faint);
-        Line(sheet, Right, 118, PageWide, 2);
+        Text(sheet, "The House", Face.Roman, 30, Right, On(1), Ink);
+        Text(sheet, "The shack comes down and something better goes up.", Face.Italic, 19, Right, On(2), Faint);
+        Line(sheet, Right, 117, PageWide, 2);
         Picture(sheet, "sale-house", "sale-house.png", Right, 130, 500, 240);
 
-        float y = 404;
+        float y = On(10);
         foreach (string line in (string[])["Two floors, and room for a proper crowd.", "Four times the takings of the Dive.", "A room upstairs that could be yours.", "The bar shuts for two days while it goes up."])
         {
             Text(sheet, line, Face.Roman, 20, Right, y, Faint);
-            y += 29;
+            y += Ruled;
         }
 
-        if (view.Raising) Text(sheet, "at work", Face.Hand, 28, Right, 536, Red);
-        else Text(sheet, Cats(view.Prices.House), Face.Roman, 28, Right, 536, Ink);
+        if (view.Raising) Text(sheet, "at work", Face.Hand, 28, Right, On(15), Red);
+        else Text(sheet, Cats(view.Prices.House), Face.Roman, 28, Right, On(15), Ink);
         Foot(sheet, view, view.HouseNote, view.House, "house", view.Prices.House);
     }
 
@@ -336,20 +345,20 @@ public sealed class LedgerWindow(string art) : IUiExtension
     {
         if (view.Gangs.FirstOrDefault(g => g.Name == _pick) is { } gang)
         {
-            Text(sheet, gang.Name, Face.Roman, 30, Right, 72, Ink);
-            Text(sheet, gang.Standing + ".", Face.Italic, 19, Right, 102, gang.Trouble ? Red : Faint);
-            Line(sheet, Right, 118, PageWide, 2);
-            float y = 154;
+            Text(sheet, gang.Name, Face.Roman, 30, Right, On(1), Ink);
+            Text(sheet, gang.Standing + ".", Face.Italic, 19, Right, On(2), gang.Trouble ? Red : Faint);
+            Line(sheet, Right, 117, PageWide, 2);
+            float y = On(4);
             foreach (var (text, face, size) in ((string, Face, float)[])[(gang.About, Face.Roman, 21), ("They want: " + char.ToLowerInvariant(gang.Wants[0]) + gang.Wants[1..], Face.Italic, 20), (gang.Last, Face.Hand, 24)])
             {
                 if (text.Length == 0) continue;
                 foreach (string line in _letters.Wrap(text, face, size, PageWide))
                 {
                     Text(sheet, line, face, size, Right, y, face == Face.Hand ? Red : face == Face.Italic ? Faint : Ink);
-                    y += 30;
+                    y += Ruled;
                 }
 
-                y += 16;
+                y += Ruled;
             }
 
             Button(sheet, "pick:", "All the gangs", Right, 562, true);
@@ -357,26 +366,25 @@ public sealed class LedgerWindow(string art) : IUiExtension
             return;
         }
 
-        Text(sheet, "The gangs", Face.Roman, 30, Right, 72, Ink);
-        Text(sheet, view.Favours is > 0 and var done ? $"Five of them. Favours done: {done}." : "Five of them. You can't please everyone.", Face.Italic, 19, Right, 102, Faint);
-        Line(sheet, Right, 118, PageWide, 2);
-        float top = 120;
-        const float high = 82;
+        Text(sheet, "The gangs", Face.Roman, 30, Right, On(1), Ink);
+        Text(sheet, view.Favours is > 0 and var done ? $"Five of them. Favours done: {done}." : "Five of them. You can't please everyone.", Face.Italic, 19, Right, On(2), Faint);
+        Line(sheet, Right, 117, PageWide, 2);
+        float top = RowsTop;
         foreach (var g in view.Gangs)
         {
             sheet.Add(new UiNode("gang-" + g.Name.Replace(' ', '-'), UiNodeKind.Button)
             {
-                Placement = sheet.At(Right - 12, top, PageWide + 24, high - 1), Style = _styles["row"], Action = _press, Argument = "pick:" + g.Name,
+                Placement = sheet.At(Right - 12, top, PageWide + 24, RowHigh - 1), Style = _styles["row"], Action = _press, Argument = "pick:" + g.Name,
             });
-            Text(sheet, g.Name, Face.Roman, 24, Right, top + 37, Ink);
-            Text(sheet, g.Standing, Face.Italic, 18, Right, top + 61, Faint);
-            if (g.Trouble) Text(sheet, "trouble", Face.Hand, 23, Right + PageWide, top + 48, Red, fromRight: true);
-            Line(sheet, Right, top + high - 1, PageWide, 1, "thin");
-            top += high;
+            Text(sheet, g.Name, Face.Roman, 24, Right, top + RowFirst, Ink);
+            Text(sheet, g.Standing, Face.Italic, 18, Right, top + RowFirst + Ruled, Faint);
+            if (g.Trouble) Text(sheet, "trouble", Face.Hand, 23, Right + PageWide, top + RowFirst, Red, fromRight: true);
+            Line(sheet, Right, top + RowHigh - 2, PageWide, 1, "thin");
+            top += RowHigh;
         }
 
         // The button for the work under way takes the line's right half.
-        if (view.Work.Length > 0) Text(sheet, view.Under, Face.Italic, 19, Right, 548, Faint);
+        if (view.Work.Length > 0) Text(sheet, view.Under, Face.Italic, 19, Right, On(15), Faint);
         Foot(sheet, view, view.Work.Length > 0 ? "" : view.Under, null, "", 0);
     }
 
@@ -386,10 +394,10 @@ public sealed class LedgerWindow(string art) : IUiExtension
     void ChoicePage(Sheet sheet, LedgerView view, LedgerRow? picked)
     {
         string stands = view.Chosen(_page);
-        Text(sheet, _page switch { Upgrades.Counter => "The counter", Upgrades.Seating => "The seating", Upgrades.Portrait => "The portrait", _ => "Outside" }, Face.Roman, 30, Right, 72, Ink);
+        Text(sheet, _page switch { Upgrades.Counter => "The counter", Upgrades.Seating => "The seating", Upgrades.Portrait => "The portrait", _ => "Outside" }, Face.Roman, 30, Right, On(1), Ink);
         Text(sheet, _page == Upgrades.Outside ? "There is room out here for both." : stands.Length > 0 ? "You can change it for the price of the new one." : "Pick one. You can change it later for the price of the new one.",
-            Face.Italic, 19, Right, 102, Faint);
-        Line(sheet, Right, 118, PageWide, 2);
+            Face.Italic, 19, Right, On(2), Faint);
+        Line(sheet, Right, 117, PageWide, 2);
 
         float x = Right;
         foreach (var row in view.Choices.Where(r => r.Upgrade.Slot == _page))
@@ -402,16 +410,16 @@ public sealed class LedgerWindow(string art) : IUiExtension
                 Action = done ? "" : _press, Argument = done ? "" : "pick:" + u.Id,
             });
             Picture(sheet, "choice-" + u.Id, $"choice-{u.Id}.png", x + 2, 150, 230, 160);
-            Text(sheet, u.Name, Face.Roman, 27, x + 4, 352, Ink);
-            float y = 382;
+            Text(sheet, u.Name, Face.Roman, 27, x + 4, On(9), Ink);
+            float y = On(10);
             foreach (string line in _letters.Wrap(_look.Say(u.Line), Face.Italic, 19, 230))
             {
                 Text(sheet, line, Face.Italic, 19, x + 4, y, Faint);
-                y += 26;
+                y += Ruled;
             }
 
-            if (done || view.Work == u.Id) Text(sheet, done ? "paid" : "at work", Face.Hand, 26, x + 4, 500, Red);
-            else Text(sheet, Cats(u.Price), Face.Roman, 26, x + 4, 500, Ink);
+            if (done || view.Work == u.Id) Text(sheet, done ? "paid" : "at work", Face.Hand, 26, x + 4, On(14), Red);
+            else Text(sheet, Cats(u.Price), Face.Roman, 26, x + 4, On(14), Ink);
             x += 260;
         }
 
@@ -421,38 +429,45 @@ public sealed class LedgerWindow(string art) : IUiExtension
     /// <summary>
     /// The foot of the right page: what the picked thing takes, and the button that pays for it or hurries it.
     /// </summary>
-    void Foot(Sheet sheet, LedgerView view, LedgerRow? picked)
+    void Foot(Sheet sheet, LedgerView view, LedgerRow? picked, bool full = false)
     {
         string note = picked is null && view.Work.Length == 0 && view.Choices.Any(r => r.Upgrade.Slot == _page && r.Answer != BarAnswer.AlreadyDone) ? "Pick one to see it in the drawing." : view.Note(picked);
-        Foot(sheet, view, note, picked?.Answer, "buy:" + picked?.Upgrade.Id, picked?.Upgrade.Price ?? 0);
+        Foot(sheet, view, note, picked?.Answer, "buy:" + picked?.Upgrade.Id, picked?.Upgrade.Price ?? 0, full);
     }
 
-    void Foot(Sheet sheet, LedgerView view, string note, BarAnswer? answer, string argument, int price)
+    void Foot(Sheet sheet, LedgerView view, string note, BarAnswer? answer, string argument, int price, bool full = false)
     {
-        Text(sheet, note, Face.Italic, 19, Right, 589, Faint);
-        if (view.Work.Length > 0) Button(sheet, "rush", $"Finish now, {LedgerView.Number(view.RushPrice)} cats", Right + PageWide, 562, view.Cats >= view.RushPrice, fromRight: true);
-        else if (answer is not null) Button(sheet, argument, $"Pay {LedgerView.Number(price)} cats", Right + PageWide, 562, answer == BarAnswer.Done, fromRight: true);
+        // Under a page full of rows the words and the button stand a line lower.
+        float pay = full ? 595 : 562;
+        Text(sheet, note, Face.Italic, 19, Right, On(full ? 17 : 16), Faint);
+        if (view.Work.Length > 0) Button(sheet, "rush", $"Finish now, {LedgerView.Number(view.RushPrice)} cats", Right + PageWide, pay, view.Cats >= view.RushPrice, fromRight: true);
+        else if (answer is not null) Button(sheet, argument, $"Pay {LedgerView.Number(price)} cats", Right + PageWide, pay, answer == BarAnswer.Done, fromRight: true);
 
-        Line(sheet, Right, 628, PageWide, 1, "thin");
-        Text(sheet, view.Ahead, Face.Italic, 19, Right, 659, Faint);
+        if (!full) Line(sheet, Right, 625, PageWide, 1, "thin");
+        Text(sheet, view.Ahead, Face.Italic, 19, Right, On(18), Faint);
         Button(sheet, "close", "Close the book", Right + PageWide, 682, true, fromRight: true);
     }
 
-    void Row(Sheet sheet, LedgerView view, LedgerRow row, bool picked, float top, float high)
+    /// <summary>
+    /// A row takes two ruled lines, its name on the one and the words under it on the other.
+    /// </summary>
+    const float RowsTop = 117, RowHigh = 2 * Ruled, RowFirst = 26;
+
+    void Row(Sheet sheet, LedgerView view, LedgerRow row, bool picked, float top)
     {
         var u = row.Upgrade;
         bool done = row.Answer == BarAnswer.AlreadyDone, working = view.Work == u.Id;
         sheet.Add(new UiNode("row-" + u.Id, done ? UiNodeKind.Panel : UiNodeKind.Button)
         {
-            Placement = sheet.At(Right - 12, top, PageWide + 24, high - 1), Style = _styles[picked && !done ? "picked-" + BookStyle : done ? "clear" : "row"],
+            Placement = sheet.At(Right - 12, top, PageWide + 24, RowHigh - 1), Style = _styles[picked && !done ? "picked-" + BookStyle : done ? "clear" : "row"],
             Action = done ? "" : _press, Argument = done ? "" : "pick:" + u.Id,
         });
-        Picture(sheet, "icon-" + u.Id, $"icon-{u.Id}.png", Right, top + (high - 60) / 2, 60, 60, done ? 0.6f : 1);
-        Text(sheet, u.Name, Face.Roman, 23, Right + 76, top + high / 2 - 4, done ? Gone : Ink);
-        Text(sheet, u.Line, Face.Italic, 17, Right + 76, top + high / 2 + 19, done ? Gone : Faint);
-        if (done || working) Text(sheet, done ? "paid" : "at work", Face.Hand, 23, Right + PageWide, top + high / 2 + 7, Red, fromRight: true);
-        else Text(sheet, Cats(u.Price), Face.Roman, 24, Right + PageWide, top + high / 2 + 7, Ink, fromRight: true);
-        Line(sheet, Right, top + high - 1, PageWide, 1, "thin");
+        Picture(sheet, "icon-" + u.Id, $"icon-{u.Id}.png", Right, top + 6, 56, 56, done ? 0.6f : 1);
+        Text(sheet, u.Name, Face.Roman, 23, Right + 76, top + RowFirst, done ? Gone : Ink);
+        Text(sheet, u.Line, Face.Italic, 17, Right + 76, top + RowFirst + Ruled, done ? Gone : Faint);
+        if (done || working) Text(sheet, done ? "paid" : "at work", Face.Hand, 23, Right + PageWide, top + RowFirst, Red, fromRight: true);
+        else Text(sheet, Cats(u.Price), Face.Roman, 24, Right + PageWide, top + RowFirst, Ink, fromRight: true);
+        Line(sheet, Right, top + RowHigh - 2, PageWide, 1, "thin");
     }
 
     #endregion
