@@ -53,6 +53,7 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         }
 
         context.AddUi(ledger);
+        context.AddFrame(_ => DrawBoards(context));
         // Tick 0 is long run, so an order applies at the next tick.
         void Order(BarOrder order, string upgrade, string bar) => context.Enqueue(new BarCommand(order, upgrade, bar) { Tick = 0 });
         context.AddUi(new BarPanel(() => Bars, (order, bar) => Order(order, "", bar), (who, bar) => context.Enqueue(new ReadLedger(who, bar) { Tick = 0 })));
@@ -71,6 +72,19 @@ public sealed class ThreeLeggedBonedogEntry : IMod, IModDataPhase
         context.AddPlacementRule(new PlacementRule { Refuse = Refuse });
         AddTestRows(context, ledger, Order);
         context.Log("loaded");
+    }
+
+    /// <summary>
+    /// The boards on the tracks to a bar: the swamp's own, and only to look at, so that nobody trips over them and no save holds them.
+    /// </summary>
+    void DrawBoards(ModContext context)
+    {
+        foreach (var bar in Bars)
+        {
+            if (bar.Site?.Boards is not { } boards) continue;
+
+            for (int i = 0; i < boards.Count; i++) context.Meshes.DrawBuilding($"board-{bar.Place.Key}-{i}", BarRecords.Walkboard, boards[i]);
+        }
     }
 
     /// <summary>

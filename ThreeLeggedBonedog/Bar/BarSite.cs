@@ -91,7 +91,7 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
         Ready = false;
         if (Stand(world) is not { } site) return null;
 
-        ClearTrees();
+        Wear(world, books);
         Own(world, site, books.Stage != BarStage.ForSale);
         bool house = books.Stage == BarStage.House || books.Work == BarState.RaiseHouse;
         string shape = house ? place.Shape.Second : place.Shape.First;
@@ -117,25 +117,45 @@ sealed class BarSite(BarPlace place, PopulationData data, ConstructionSystem con
     /// </summary>
     public ModMaps? Maps { get; init; }
 
-    MapPatch? _clearing;
+    MapPatch? _ground;
+    Task<Func<int, int, uint?>>? _reading;
+    (Vector3 At, float Yaw, string Built)? _laid;
+    volatile Matrix4x4[] _boards = [];
 
     /// <summary>
-    /// Keeps trees off the bar's ground. Once a game for each place it stands: a save brings the patch back.
+    /// Where the boards over the mud lie, for the frame to draw; replaced whole.
     /// </summary>
-    void ClearTrees()
+    public IReadOnlyList<Matrix4x4> Boards => _boards;
+
+    /// <summary>
+    /// Keeps trees off where the bar's buildings stand or are going up, and wears the tracks to them: faint ones while the bar is a wreck for sale. A save brings
+    /// the patch back; it is laid again only when something is built, or the bar stands elsewhere.
+    /// </summary>
+    void Wear(World world, BarState books)
     {
-        if (Maps is not { } maps || place.Shape.Treeless is not { Count: > 0 } parts) return;
+        if (Maps is not { } maps || data.Sites.FirstOrDefault(s => s.Record.Id == place.Town)?.Position is not { } hub) return;
 
+        var built = books.Coming;
+        bool sale = books.Stage == BarStage.ForSale;
+        var now = (_at, _yaw, $"{sale} {built.Contains(Upgrades.Watch)} {built.Contains(Upgrades.Bunk)}");
+        if (_laid == now || place.Shape.Treeless(built) is not { Count: > 0 } parts) return;
+
+        var at = _at;
+        _reading ??= Task.Run(() => Grounds.Read(at, 1200, log));
+        if (!_reading.IsCompleted) return;
+
+        var town = Vector3.Transform(hub - _at, Quaternion.Conjugate(Turn(_yaw)));
+        var tracks = place.Shape.Tracks(built, Vector2.Normalize(new(town.X, town.Z)), sale ? 0.45f : 0.9f);
         string id = "trees-" + place.Key;
-        var wanted = Clearing.Under(id, _at, _yaw, parts);
-        if (Clearing.Same(_clearing, wanted)) return;
-
-        if (!Clearing.Same(maps.Find(MapKind.Paint, id), wanted))
+        var wanted = Grounds.Under(id, _at, _yaw, parts, tracks, _reading.Result);
+        if (!Grounds.Same(_ground ?? maps.Find(MapKind.Paint, id), wanted))
         {
             if (!maps.Set(wanted)) return;
-            log($"no trees on {place.Called}'s ground: {wanted.Columns} by {wanted.Rows} samples");
+            log($"the ground round {place.Called}: {wanted.Columns} by {wanted.Rows} samples");
         }
-        _clearing = wanted;
+        // Of a wreck's boards every other one is gone.
+        _boards = [.. Grounds.Boards(_at, _yaw, tracks, world.Walkability.TerrainHeight).Where((_, i) => !sale || i % 2 == 0)];
+        (_ground, _laid) = (wanted, now);
     }
 
     static float Between(float from, double done) => from + (1 - from) * (float)Math.Min(done, 0.99);

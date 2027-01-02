@@ -165,8 +165,10 @@ Built: the game's own swamp lookout tower, scaled down (`BarRecords.WatchPost`),
   (`BarPeople.Aim`, refused through the engagement filter), and after ten seconds with nobody it turns to the front (`TurretRest`, which reads the
   engine's turret state by name and does nothing where a game has none). With the lookout down it stays as it was last aimed, as any turret of
   the game's does, and turns once they are back up.
-- **No trees:** the game grows trees with no look at buildings, but never on a road. `Clearing` lays the least weight of road there is, which can't be
-  seen, under the bar, the watch post and the bunkhouse, through the game's own map patches. The save keeps the patch.
+- **The ground:** the game grows trees with no look at buildings, but never on a road. `Grounds` lays a little road under each building, and worn tracks: one from the steps toward
+  Rot that fades into the grass after about 40 meters, and a short one to the watch post and to the bunkhouse, each once it is bought. Only the road changes: the grass and dirt the
+  world has there stay. The game paints the ground in squares 3.6 meters wide, so the narrow part of a path is boards: the walkboard the game lays in its own swamp towns, made narrow
+  enough to be a footpath. They are only drawn, so nobody trips over them and no save holds them. While the bar is for sale every other board is gone.
 - **A better crossbow** later: on the Inn's page for 8,000 cats, with the watch post standing. The game's Mounted Crossbow Mk II (`BarRecords.BetterCrossbow`) takes
   the first one's place; no renown, and it stays when the lookout is lost.
 - **Lost:** a dead lookout is gone. The page then offers another for 1,000 cats, with no renown for it.

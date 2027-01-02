@@ -39,9 +39,14 @@ abstract class BarShape
     public virtual (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => null;
 
     /// <summary>
-    /// The ground no tree may grow on, in the building's own measure: under all that is or will be built; empty where trees are no bother.
+    /// The ground no tree may grow on, in the building's own measure: under what is <paramref name="built"/> or being built; empty where the ground is left alone.
     /// </summary>
-    public virtual IReadOnlyList<(Vector2 From, Vector2 To)> Treeless => [];
+    public virtual IReadOnlyList<(Vector2 From, Vector2 To)> Treeless(IReadOnlySet<string> built) => [];
+
+    /// <summary>
+    /// The tracks worn to what is <paramref name="built"/>, the first of them off towards the town, which lies towards <paramref name="town"/>.
+    /// </summary>
+    public virtual IReadOnlyList<Track> Tracks(IReadOnlySet<string> built, Vector2 town, float worn) => [];
 
     /// <summary>
     /// The building beside it with beds for the guests.
@@ -165,9 +170,27 @@ sealed class SwampShape : BarShape
     public override (Piece Tower, Piece Crossbow, Vector3 Behind)? Watch => Lookout;
     public override Bunkhouse Bunk => Bunkhouse.Swamp;
 
-    // The larger building with its deck and steps, the watch post, the bunkhouse, each with a little round it.
-    static readonly (Vector2 From, Vector2 To)[] Clear = [(new(-140, -85), new(185, 200)), (new(-175, 80), new(-15, 225)), (new(150, -70), new(430, 130))];
-    public override IReadOnlyList<(Vector2 From, Vector2 To)> Treeless => Clear;
+    // The larger building with its deck and steps, the watch post, the bunkhouse with its steps, each with a little round it.
+    public override IReadOnlyList<(Vector2 From, Vector2 To)> Treeless(IReadOnlySet<string> built)
+    {
+        List<(Vector2, Vector2)> parts = [(new(-140, -85), new(185, 155))];
+        if (built.Contains(Upgrades.Watch)) parts.Add((new(-175, 80), new(-15, 225)));
+        if (built.Contains(Upgrades.Bunk)) parts.Add((new(150, -70), new(430, 130)));
+        return parts;
+    }
+
+    // From the foot of the steps and off to Rot, gone in the grass after some 45 metres; from it to the foot of the watch post's stairs and the bunkhouse's.
+    public override IReadOnlyList<Track> Tracks(IReadOnlySet<string> built, Vector2 town, float worn)
+    {
+        var aside = new Vector2(town.Y, -town.X);
+        Vector2 foot = new(3, 140), bend = new(8, 215);
+        Track main = new([foot, new(-2, 180), bend, bend + 90 * town + 10 * aside, bend + 190 * town - 8 * aside, bend + 290 * town + 9 * aside, bend + 380 * town], worn, 0, 275);
+        List<Track> tracks = [main];
+        if (built.Contains(Upgrades.Watch)) tracks.Add(new([bend, new(-42, 218), new(-88, 204)], worn * 0.85f, worn * 0.8f, 97));
+        if (built.Contains(Upgrades.Bunk)) tracks.Add(new([new(3, 195), new(70, 188), new(150, 172), new(205, 150), Bunk.Foot - new Vector2(0, 26)], worn * 0.85f, worn * 0.8f, 270));
+        return tracks;
+    }
+
     public override IReadOnlyList<Vector3> Standing => Room;
     public override Vector3 Barkeep(bool second) => new(second ? 79 : 65, Floors[0], 0);
     public override Vector3 Visitor(bool second) => new(second ? 26 : 20, Floors[0], 2);

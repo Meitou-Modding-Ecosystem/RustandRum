@@ -24,6 +24,11 @@ static class BarRecords
     public const string Plank = "320-ThreeLeggedBonedog.mod", PlankSquad = "321-ThreeLeggedBonedog.mod";
     public const string Squint = "372-ThreeLeggedBonedog.mod", SquintSquad = "373-ThreeLeggedBonedog.mod";
     const string SquintTalk = "374-ThreeLeggedBonedog.mod", SquintStats = "375-ThreeLeggedBonedog.mod";
+    /// <summary>
+    /// The boards the game lays over the mud in the swamp's towns, as large as they were modelled: what draws them gives them their size.
+    /// </summary>
+    public const string Walkboard = "398-ThreeLeggedBonedog.mod";
+
     public const string WatchPost = "309-ThreeLeggedBonedog.mod", BetterCrossbow = "378-ThreeLeggedBonedog.mod", SwampBunkhouse = "379-ThreeLeggedBonedog.mod";
     // What the swamp's bar keeps behind the counter, and whoever pours it after Sedge.
     public const string SwampShelf = "376-ThreeLeggedBonedog.mod", SwampKeeperSquad = "377-ThreeLeggedBonedog.mod";
@@ -118,6 +123,7 @@ static class BarRecords
 
         // The lookout tower the game has in its swamps, not as large: it stands between the path and the deck's end.
         if (Copy(data, "50625-Newwworld.mod", WatchPost, "Watch post") is { } tower) tower.Floats["scale"] = 0.62f;
+        if (Copy(data, "50627-Newwworld.mod", Walkboard, "Walkboard") is { } board) board.Floats["scale"] = 1;
 
         // One of the game's gunners for hire, who wait for work in Shark's bars: their clothes, and their aim with somewhat more of a body to it.
         var squint = Barkeep(data, Squint, "Squint", SquintTalk, 50, ("17-gamedata.quack", 100, 0, 0), ("18019-gamedata.base", 50, 0, 0));

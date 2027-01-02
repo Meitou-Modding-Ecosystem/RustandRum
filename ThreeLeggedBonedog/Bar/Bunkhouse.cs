@@ -13,6 +13,11 @@ namespace ThreeLeggedBonedog.Bar;
 sealed record Bunkhouse(Piece House, float Floor, Vector2 Door, Vector2 Step, Vector2 Reach)
 {
     /// <summary>
+    /// The foot of its steps, in the bar's measure, for one that is not turned.
+    /// </summary>
+    public Vector2 Foot => new(House.X + Step.X, House.Z + Step.Y);
+
+    /// <summary>
     /// What the keys of its beds start with, and the building's own key.
     /// </summary>
     public const string Bed = "bunk-bed-", Key = "bunk";
